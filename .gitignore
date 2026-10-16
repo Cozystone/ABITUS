@@ -1,0 +1,17 @@
+node_modules/
+.next/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+# REA raw targets and bulk evidence (kept locally, not committed)
+research/targets/
+research/rea/_phase0/evidence-bundle.json
+research/rea/**/evidence/*.json
+!research/rea/**/evidence/*.summary.json
+.pnpm-store/
+coverage/
+test-results/
+playwright-report/
