@@ -52,7 +52,10 @@ Tested at 1440 / 1024 / 768 / 390 (`e2e/ui.spec.ts` GATE G): rail at ≥ 768 (ic
 - Typography check in the browser: body computes to Inter, quote/note text to Newsreader (the serif stack is defined on `:root` as a plain variable because the `@theme inline` block is not readable at runtime).
 - Interpretation model: no hosted key in this environment, so Insights were re-run on the best local model (llama3.1 8B via Ollama); see `docs/GATE4-LLM-EVAL.md`. This is the model the user chose for now.
 
-## 8. Known gaps
+## 8. Deployment
+Production: https://motive-blue.vercel.app (Vercel, Neon Postgres, private Blob, `MOTIVE_AI_PROVIDER=none`). Deployed 2026-10-16; the first build reused a stale CSS chunk from Vercel's build cache (v1 tokens, board collapsed), fixed with `vercel deploy --prod --force`; `e2e/prod-smoke.spec.ts` passes against the live site.
+
+## 9. Known gaps
 - Short quotes in the fixed-height "Lately" strip leave empty space under the text (masonry cards size to content; the strip does not).
 - Remote cover images (Cover Art Archive, Wikimedia) load slowly; cards show the blur state until then. A server-side cache of covers would fix it (not built).
 - Collections (named sets inside the gallery) are not yet a UI; the data model has them.

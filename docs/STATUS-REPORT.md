@@ -12,7 +12,7 @@
 | UI-G Responsive | **GREEN** | GATE G at 1440 / 1024 / 768 / 390: rail or bottom nav, no horizontal overflow on five screens + phone capture |
 | UI-H Regression | **GREEN** | unit 23/23 · e2e 23/23 — gates G0–G5 6/6, Gate 4 LLM 3/3, mobile 4/4, UI A–G 10/10 (GATE 5 ported to the v2 capture modal and re-run alone after the suite) (same server, sequential) |
 | Interpretation model | **YELLOW** | No hosted key; the user chose the best local model (llama3.1 8B via Ollama). Pipeline and labelling are honest; wording quality remains modest (`docs/GATE4-LLM-EVAL.md`). |
-| Production | __PROD__ | |
+| Production | **GREEN** | https://motive-blue.vercel.app — `e2e/prod-smoke.spec.ts` 1/1 after a forced redeploy: register 2.7 s, Blob upload 0.83 s, webp served 0.31 s, board load 0.47 s, reload restore 0.37 s. The first deploy served the v1 stylesheet from Vercel's restored build cache (no `--topbar`, board collapsed to 108 px); `vercel deploy --prod --force` rebuilt it. |
 
 ## COMPLETED (this phase)
 - New IA: Home · My World (Gallery / Board / Constellation / Insights on one URL) · Discover · Studio, global Capture (modal, phone screen, share target). Legacy routes redirect with their parameters.
@@ -32,7 +32,7 @@
 Every row above links to an executed Playwright test on the local PGlite stack with the gate-tester account, run after the last code change. Screenshots in `docs/screenshots/` come from the same build. Browser-computed fonts checked: body = Inter, quotes = Newsreader.
 
 ## UNVERIFIED
-- Production behaviour of the new UI beyond the smoke test (register → upload → board → restore → delete).
+- Production behaviour of the new UI beyond the smoke test (register → upload → board → restore → delete); three throwaway accounts from failed smoke/diagnostic runs remain in the production database (deleting them needs the owner's approval).
 - Real-device share sheet, HEIC, touch gestures on Board/Constellation at phone size.
 - Whether the sample world and Home actually make a first session feel like "a life that feels like yours" (Gate 6 user sessions not run).
 - Interpretation quality with a stronger model.
@@ -89,6 +89,7 @@ See the table above; every row links to an executed test or captured evidence. I
 
 ## RISKS
 - Product: interpretation stays modest with local 8B models; must not be oversold.
+- Ops: a cached Vercel build can ship a stale Tailwind CSS chunk after large `globals.css` changes; verify the live stylesheet (or deploy with `--force`) whenever tokens change.
 - Ops: `vercel env pull` always rewrites `.env.local` with production credentials; the development override file must stay in place.
 - Performance: cose layout at scale; the Constellation redesign must adopt focus-first expansion.
 

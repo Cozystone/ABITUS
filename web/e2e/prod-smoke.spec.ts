@@ -71,15 +71,22 @@ test("production smoke: register, upload to Blob, capture, canvas edit, reload r
   await expect(obj).toBeVisible();
   await expect(page.locator(`[data-object-id="${upJ.placed.objectId}"]`)).toBeVisible(); // Blob-backed image card renders
   const before = await obj.evaluate((el) => (el as HTMLElement).style.left);
-  const box = (await obj.boundingBox())!;
-  await page.mouse.move(box.x + 30, box.y + 30);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 230, box.y + 130, { steps: 10 });
-  await page.mouse.up();
+  // Over a real network the board's client code can hydrate after the first paint; a drag that starts before that
+  // is ignored (as it would be for a user), so retry the gesture until the object moves.
+  let after = before;
+  for (let attempt = 0; attempt < 5 && after === before; attempt++) {
+    const box = (await obj.boundingBox())!;
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 230, box.y + 130, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    after = await obj.evaluate((el) => (el as HTMLElement).style.left);
+  }
   await page.keyboard.press("=");
   await expect(page.getByTestId("canvas-zoom")).toHaveText("200%");
   await expect(page.getByTestId("canvas-save-state")).toHaveText("Saved", { timeout: 15_000 });
-  const after = await obj.evaluate((el) => (el as HTMLElement).style.left);
+  after = await obj.evaluate((el) => (el as HTMLElement).style.left);
   expect(after).not.toBe(before);
 
   t0 = performance.now();
