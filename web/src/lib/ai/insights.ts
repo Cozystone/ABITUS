@@ -6,7 +6,7 @@
 import { z } from "zod";
 import type { Entity, Relation } from "@/lib/db/schema";
 import { getAiProvider } from "./providers";
-import { AiUnavailableError } from "./types";
+import { AiUnavailableError, type AiProvider } from "./types";
 import { ruleCandidates } from "@/lib/ontology/rules";
 
 const JUDGE_SYSTEM = `You are a strict fact checker for MOTIVE. For each evidence note you receive the note and the listed data of the items it cites.
@@ -57,7 +57,9 @@ async function verifyGrounding(
   candidates.forEach((h, hi) => h.evidence.forEach((ev, ei) => {
     if (GENERAL_KNOWLEDGE.test(ev.note)) return;
     const data = ev.entityIds.map((id) => (byId.get(id) ? describe(byId.get(id)!, relations, titles) : `- id=${id} (unknown)`)).join("\n");
-    notes.push({ h: hi, e: ei, text: `NOTE ${notes.length}: "${ev.note}"\nCITED ITEMS:\n${data}`, data: normalizeForMatch(data) });
+    // Quotable data excludes ids, titles and kinds: quoting an item's own name proves nothing about the claim.
+    const quotable = data.replace(/id=\S+/g, " ").replace(/title="[^"]*"/g, " ").replace(/kind=\S+/g, " ");
+    notes.push({ h: hi, e: ei, text: `NOTE ${notes.length}: "${ev.note}"\nCITED ITEMS:\n${data}`, data: normalizeForMatch(quotable) });
   }));
   if (!notes.length) return { drafts: candidates, dropped: 0, judged: 0 };
   const res = await ai.complete({ system: JUDGE_SYSTEM, user: notes.map((n) => n.text).join("\n\n") + "\n\nRespond with JSON only.", json: true, maxTokens: 1400 });
@@ -84,7 +86,9 @@ async function verifyGrounding(
       if (!ok) dropped++;
       return ok;
     });
-    if (!kept.length) return; // nothing grounded → hypothesis dropped
+    // A hypothesis must rest on at least one note grounded in the user's data; "(general knowledge)" alone is not enough
+    // (small models learn to prefix everything with it).
+    if (!kept.length || kept.length === generalCount) return;
     const penalty = (h.evidence.length - kept.length) * 0.15 + generalCount * 0.1;
     drafts.push({ ...h, evidence: kept, confidence: Math.max(0.05, Math.round((h.confidence - penalty) * 100) / 100) });
   });
@@ -101,15 +105,27 @@ export interface InsightDraft {
   model: string | null;
 }
 
+/** Small models vary field names (entityIds/ids, reason) and omit notes; normalise before strict validation. */
+const Cited = z.preprocess(
+  (v) => {
+    if (!v || typeof v !== "object") return v;
+    const o = v as Record<string, unknown>;
+    const ids = o.entity_ids ?? o.entityIds ?? o.ids ?? o.items ?? [];
+    const note = o.note ?? o.reason ?? o.explanation ?? "";
+    return { entity_ids: Array.isArray(ids) ? ids.map(String) : typeof ids === "string" ? [ids] : [], note: typeof note === "string" ? note.slice(0, 300) : "" };
+  },
+  z.object({ entity_ids: z.array(z.string()), note: z.string().max(300) }),
+);
+
 const LlmOut = z.object({
   hypotheses: z
     .array(
       z.object({
         title: z.string().min(3).max(120),
         statement: z.string().min(10).max(600),
-        evidence: z.array(z.object({ entity_ids: z.array(z.string()).min(1), note: z.string().max(300) })).min(1),
-        counterexamples: z.array(z.object({ entity_ids: z.array(z.string()), note: z.string().max(300) })).default([]),
-        confidence: z.number().min(0).max(1),
+        evidence: z.array(Cited).min(1),
+        counterexamples: z.array(Cited).default([]),
+        confidence: z.preprocess((v) => (typeof v === "string" ? parseFloat(v) : v), z.number().min(0).max(1)),
       }),
     )
     .max(6),
@@ -143,7 +159,7 @@ function describe(e: Entity, rels: Relation[], titles: Map<string, string>): str
 /**
  * @param entities every workspace entity (saved items AND provider fact nodes) — fact nodes supply titles for world paths
  */
-export async function generateInsights(entities: Entity[], relations: Relation[]): Promise<{ drafts: InsightDraft[]; provider: string; model: string | null; note?: string }> {
+export async function generateInsights(entities: Entity[], relations: Relation[], opts: { provider?: AiProvider } = {}): Promise<{ drafts: InsightDraft[]; provider: string; model: string | null; note?: string }> {
   const allowed = entities.filter((e) => e.privacy !== "excluded_from_ai" && !e.deletedAt);
   const visible = allowed.filter((e) => !(e.attributes as { isFactNode?: boolean }).isFactNode);
   const titles = new Map(allowed.map((e) => [e.id, e.title]));
@@ -174,7 +190,7 @@ export async function generateInsights(entities: Entity[], relations: Relation[]
     });
   }
 
-  const ai = await getAiProvider();
+  const ai = opts.provider ?? (await getAiProvider());
   if (ai.id === "none") {
     return { drafts, provider: "rules", model: null, note: "No LLM provider configured; only rule-derived hypotheses were produced." };
   }

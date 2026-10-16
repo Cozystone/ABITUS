@@ -25,9 +25,12 @@ class AnthropicProvider implements AiProvider {
 /* ---------- Ollama (local) ---------- */
 const OLLAMA = () => process.env.OLLAMA_URL ?? "http://127.0.0.1:11434";
 
-class OllamaProvider implements AiProvider {
+export class OllamaProvider implements AiProvider {
   id = "ollama";
-  model = process.env.OLLAMA_MODEL ?? "llama3.1";
+  model: string;
+  constructor(model?: string) {
+    this.model = model ?? process.env.OLLAMA_MODEL ?? "llama3.1";
+  }
   async available() {
     try {
       const r = await fetch(`${OLLAMA()}/api/tags`, { signal: AbortSignal.timeout(4000) });
@@ -130,6 +133,12 @@ export async function getEmbeddingProvider(): Promise<EmbeddingProvider> {
   const chosen = ok ? p : new NoneEmbeddings();
   cachedEmbed = { at: ok ? Date.now() : Date.now() - TTL + 3000, p: chosen }; // negative result expires in 3 s
   return chosen;
+}
+
+/** Evaluation helper: a specific local Ollama model, bypassing the cached default (used by Gate 4 model comparison). */
+export async function getOllamaProviderFor(model: string): Promise<AiProvider | null> {
+  const p = new OllamaProvider(model);
+  return (await p.available()) ? p : null;
 }
 
 export async function aiStatus(): Promise<{ text: { provider: string; model: string }; embeddings: { provider: string; model: string } }> {

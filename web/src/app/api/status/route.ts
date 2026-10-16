@@ -8,7 +8,7 @@ export async function GET() {
   await getDb();
   return NextResponse.json({
     ok: true,
-    db: { driver: dbDriverName(), readyMs: Date.now() - t0 },
+    db: { driver: dbDriverName(), readyMs: Date.now() - t0, databaseUrlSet: !!process.env.DATABASE_URL, storage: process.env.STORAGE_DRIVER ?? (process.env.BLOB_READ_WRITE_TOKEN ? "blob(auto)" : "fs(auto)") },
     ai: await aiStatus(),
     providers: { opengraph: true, musicbrainz: true, wikidata: true, tmdb: tmdbEnabled() },
     version: "0.1.0",

@@ -14,7 +14,7 @@ export type Db = import("drizzle-orm/pg-core").PgDatabase<
   typeof schema
 >;
 
-type Holder = { db?: Db; ready?: Promise<Db> };
+type Holder = { db?: Db; ready?: Promise<Db>; driver?: "postgres" | "pglite" };
 const g = globalThis as unknown as { __motiveDb?: Holder };
 const holder: Holder = (g.__motiveDb ??= {});
 
@@ -54,7 +54,11 @@ async function createPglite(): Promise<Db> {
 export function getDb(): Promise<Db> {
   if (holder.db) return Promise.resolve(holder.db);
   if (!holder.ready) {
-    holder.ready = (process.env.DATABASE_URL ? createPg() : createPglite()).then((db) => {
+    // MOTIVE_DB=pglite|memory forces the embedded database even when DATABASE_URL is present (local safety switch).
+    const forced = process.env.MOTIVE_DB;
+    const driver = process.env.DATABASE_URL && forced !== "pglite" && forced !== "memory" ? "postgres" : "pglite";
+    holder.driver = driver;
+    holder.ready = (driver === "postgres" ? createPg() : createPglite()).then((db) => {
       holder.db = db;
       return db;
     });
@@ -62,8 +66,9 @@ export function getDb(): Promise<Db> {
   return holder.ready;
 }
 
+/** The driver actually in use (the holder survives env reloads in dev, so this must not re-read the env). */
 export function dbDriverName(): "postgres" | "pglite" {
-  return process.env.DATABASE_URL ? "postgres" : "pglite";
+  return holder.driver ?? (process.env.DATABASE_URL && process.env.MOTIVE_DB !== "pglite" && process.env.MOTIVE_DB !== "memory" ? "postgres" : "pglite");
 }
 
 export { schema };

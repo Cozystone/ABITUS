@@ -4,7 +4,7 @@
  * MOTIVE Infinite Canvas — DOM-rendered objects on a transformed layer, own camera math (canvas-core),
  * reversible-diff history, R-tree culling, debounced batch persistence (350 ms, flushed on unload).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   type Camera,
@@ -474,7 +474,7 @@ export function CanvasEditor({
       else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelected(); }
       else if (e.key === "Escape") { setSelection(new Set()); setProposal(null); setPicker(false); }
       else if (e.key.toLowerCase() === "f") zoomToFit();
-      else if (e.key === "0") updateCamera({ ...cameraRef.current, z: 1 });
+      else if (e.key === "0") updateCamera(zoomAround(cameraRef.current, 1, { x: viewport.w / 2, y: viewport.h / 2 }));
       else if (e.key === "=" || e.key === "+") updateCamera(zoomAround(cameraRef.current, nextZoomStep(cameraRef.current.z, 1), { x: viewport.w / 2, y: viewport.h / 2 }));
       else if (e.key === "-") updateCamera(zoomAround(cameraRef.current, nextZoomStep(cameraRef.current.z, -1), { x: viewport.w / 2, y: viewport.h / 2 }));
       else if (e.key.toLowerCase() === "n") addNote();
@@ -653,7 +653,8 @@ export function CanvasEditor({
   );
 }
 
-function CanvasObjectView({
+/** Memoised so a drag re-renders only the moving cards, not every object on the canvas. */
+const CanvasObjectView = memo(function CanvasObjectView({
   o,
   entity,
   selected,
@@ -752,4 +753,4 @@ function CanvasObjectView({
       {ghost}
     </div>
   );
-}
+});

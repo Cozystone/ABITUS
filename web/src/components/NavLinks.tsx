@@ -8,7 +8,7 @@ const LINKS = [
   { href: "/w/canvas", label: "Canvas" },
   { href: "/w/graph", label: "Connections" },
   { href: "/w/discover", label: "Discover" },
-  { href: "/w/dashboard", label: "Dashboard" },
+  { href: "/w/dashboard", label: "Reflect" },
 ];
 
 export function NavLinks() {

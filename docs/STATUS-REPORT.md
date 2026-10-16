@@ -1,46 +1,46 @@
-# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 2, after Gate 4 and deployment)
+# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 3, post-MVP stabilization)
 
 ## CURRENT STATUS
-**GREEN** — MVP core (capture, canvas, ontology, rule-based insight, embeddings, provider-backed discovery, persistence on PostgreSQL), production deployment, test suites.
-**RED (model, not pipeline)** — llama3.1 8B as the taste-interpretation model: structurally valid but roughly half of its evidence is ungrounded; under strict grounding almost nothing survives (`docs/GATE4-LLM-EVAL.md`).
-**YELLOW** — user validation (Gate 6 not started); LLM path with a frontier model not yet run (no Anthropic key supplied).
+| Priority | Verdict | Evidence |
+|---|---|---|
+| 1 Local/production separation | **GREEN** | `web/.env.development.local` forces `MOTIVE_DB=pglite`, `STORAGE_DRIVER=fs`; `/api/status` reports the driver actually bound; production holds only the owner's account + throwaway smoke accounts |
+| 2 Production end-to-end | **GREEN** | `e2e/prod-smoke.spec.ts` on https://motive-blue.vercel.app: register 1.1 s, Blob upload 0.54 s, webp served 0.27 s, canvas drag/zoom, reload restore, delete — 6.3 s total |
+| 3 Interpretation re-evaluation | **RED for 8B local models, pipeline GREEN** | No hosted key available (user decision). Compared llama3.1 / dolphin3 / exaone3.5 on the eval archive (`docs/GATE4-LLM-EVAL.md`, Pass 5): exaone cannot load, dolphin3 games the general-knowledge escape, llama3.1 is the only usable one. Grounding hardened twice. |
+| 4 Performance | **GREEN** (canvas) / **YELLOW** (graph ≥ 400 nodes) | `docs/PERFORMANCE.md`: 1,000 objects load 233 ms, pan p95 31.7 ms all-visible, 17.8 ms culled; graph 400 nodes blocks 4.1 s in cose layout |
+| 5 Mobile capture | **GREEN (emulated)** / YELLOW on real devices | PWA manifest + share target + `/m/capture` + bottom nav; `e2e/mobile-capture.spec.ts` 4/4 (Pixel 7 emulation); REA evidence `research/rea/pwa-share-target/` |
+| 6 UX evaluation | **GREEN for this pass**, meaning still unproven | `docs/UX-REVIEW.md`: Dashboard → Reflect, archive → masonry wall, phone shell; full reconstruction directive received and starts next |
 
-## COMPLETED (since rev. 1)
-- **Deployment**: https://motive-blue.vercel.app on Vercel (Next.js 16, Node 24, pnpm 12), Neon Postgres with pgvector 0.8.6 provisioned via the Vercel Marketplace, private Vercel Blob store `motive-uploads` for images, `MOTIVE_AI_PROVIDER=none` in production (rules + embeddings only). Two build failures fixed along the way (pnpm 12 `allowBuilds` policy denying sharp/unrs-resolver).
-- **Storage adapter**: `web/src/lib/storage/blob.ts` (private blobs served through the workspace-gated `/api/files` route); fs adapter stays the local default.
-- **Embeddings**: `web/src/lib/ai/embeddings.ts` — entity text builder, embed-on-save, `/api/embeddings` backfill, pgvector cosine similarity candidates (`semantically_similar`, provider "embeddings", model recorded in evidence, identical titles excluded).
-- **LLM interpretation hardening**: tolerant JSON extraction and one retry with validation feedback; deterministic grounding pass (the judge must quote a verbatim data fragment that the code verifies; "(general knowledge)" notes allowed at a confidence penalty); prompt no longer contains example phrases (8B models parrot them).
-- **Local LLM environment**: Ollama 0.40.3 with `llama3.1` and `nomic-embed-text` on an RTX 5080. The user's `~/.ollama/models` is an NTFS junction, which Ollama 0.40 cannot read manifests through; running the server with `OLLAMA_MODELS` set to the real directory (port 11435) fixed it.
-- **Rules cleanup**: fact nodes and bookkeeping attributes (`instanceOf`, generic kind tags) no longer generate shared-attribute noise; stale proposals can be cleared.
-- **Tests**: `e2e/gate4-llm.spec.ts` (image upload with 401 for strangers; LLM labelling/citation; embeddings evidence) — 3/3 with Ollama; `e2e/gates.spec.ts` G0–G5 6/6 now executed against Neon Postgres; unit 23/23.
+## COMPLETED (this phase)
+- Environment: explicit local switches, driver diagnostics, Playwright config that excludes perf/prod specs from the default run.
+- Production: smoke spec; Blob adapter verified on the live site.
+- Gate 4: `?model=` override, `scripts/gate4-compare.ts`, schema normalisation for small models, grounding rule: ≥ 1 data-grounded note, no title/id quotes.
+- Performance: `e2e/perf.spec.ts`; two fixes (memoised canvas cards, centre-anchored reset zoom).
+- Mobile: manifest, icons, share-target route, capture screen, bottom nav, login `?next=`.
+- UX: Reflect page, masonry archive, phone shell; docs `MOBILE-CAPTURE.md`, `UX-REVIEW.md`, `PERFORMANCE.md`.
+- Tests: unit 23/23; default e2e 13/13 (gates, Gate 4 LLM, mobile); perf 5/5; prod smoke 1/1.
 
 ## REA EVIDENCE
-Unchanged: `research/rea/_phase0/README.md` and the five target documents. No new REA runs were needed for this phase (AI providers and hosting are not reverse-engineering targets).
+- New: `research/rea/pwa-share-target/web-share-target-manifest.md` (`ev_9d797db4…`, Squoosh manifest, sha256 `34d556b9…`).
+- Reused: tldraw / Excalidraw / Are.na / Cytoscape / Sigma documents from Phase 1.
 
 ## VERIFIED
-- PostgreSQL + pgvector mode end to end (gates on Neon), Vercel production responds (`/api/status` 200, auth redirect 307), Blob adapter compiles and is selected under `VERCEL`.
-- Embedding backfill (67 fact nodes + 16 items in the eval archive), cross-domain similarity candidates with model evidence.
-- LLM path with a real model: provider/model labels, citation enforcement, grounding check (true claim passes, false claim rejected in a probe), feedback persists.
-- Image upload end to end in the automated suite.
+See the table above; every row links to an executed test or captured evidence. Important correction: earlier claims that the gate suite ran on Neon were wrong (status endpoint re-read the env while the connection stayed PGlite); the only PostgreSQL verification is the production smoke test, which is real.
 
 ## UNVERIFIED
-- Blob adapter at runtime in production (no upload was performed on the live site yet; local runs use fs).
-- Interpretation quality with a frontier model (Claude Sonnet 5.5) — the prompt and grounding pipeline are ready; needs `ANTHROPIC_API_KEY`.
-- Embedding similarity as *insight*: it clusters by language/region/genre more than sensibility.
-- Canvas performance above a few hundred objects; graph view above a few hundred nodes.
+- Real-device share sheet (Android/iOS) and HEIC uploads.
+- Interpretation quality with a frontier model (no key).
+- Memoised-drag re-measurement at 1,000 objects; graph progressive expansion (planned in the reconstruction).
+- Whether the archive-first framing earns return visits (Gate 6).
 
 ## RISKS
-- **Product**: with only an 8B local model, the "interpretation" layer is not trustworthy; shipping it unguarded would violate the directive's no-false-understanding rule. The grounding check makes it safe but sparse.
-- **Cost**: a hosted LLM makes interpretations cost real money per run (~2–6k tokens generation + ~1–3k judge); budget per workspace before Gate 6.
-- **Ops**: local dev currently points at the production Neon database (`web/.env.local` from `vercel env pull`); use a Neon branch or `MOTIVE_DB=memory` for local experiments to keep production clean. The gate-tester account on Neon contains test data.
-- **Legal/privacy**: unchanged (private by default; Blob private; TMDB attribution still pending when enabled).
+- Product: interpretation stays modest with local 8B models; must not be oversold.
+- Ops: `vercel env pull` always rewrites `.env.local` with production credentials; the development override file must stay in place.
+- Performance: cose layout at scale; the Constellation redesign must adopt focus-first expansion.
 
 ## DECISION
-**CONTINUE** — with the explicit condition that the LLM interpretation feature stays in "rules + embeddings + grounded LLM" mode and is re-evaluated with a frontier model before Gate 6.
+**CONTINUE** into the UI/UX reconstruction directive with the existing data model, tests and production deployment as the regression baseline.
 
 ## NEXT STEPS
-1. Add `ANTHROPIC_API_KEY` (locally and as a Vercel env var) and re-run the four passes in `docs/GATE4-LLM-EVAL.md`; record verdicts.
-2. Create a Neon branch for development and point `.env.local` at it; clean test data from production.
-3. Perform one real image upload on the live site to verify the Blob adapter in production.
-4. Gate 6: five to eight real users through the first-session loop on https://motive-blue.vercel.app with the four validation questions.
-5. Performance tests (1,000 canvas objects; 500-node graph) and the post-MVP backlog (scene capture, extension, account sync, Taste Portrait).
+1. UI/UX reconstruction (Phases 0–7 of the new directive) with gates A–H.
+2. Real-device mobile verification on the production URL.
+3. Gate 6 user sessions after the reconstruction.

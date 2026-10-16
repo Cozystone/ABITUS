@@ -13,6 +13,9 @@ A Personal Taste Operating System. Capture anything you are drawn to, understand
 | `docs/GATES.md` | Feasibility gates G0–G6, pass criteria and current status |
 | `docs/STATUS-REPORT.md` | Latest status report in the PART 15 format |
 | `docs/GATE4-LLM-EVAL.md` | Gate 4 evaluation of the LLM interpretation path with llama3.1 + nomic-embed-text |
+| `docs/PERFORMANCE.md` | Canvas 100/500/1,000 and graph 100/500 measurements |
+| `docs/MOBILE-CAPTURE.md` | Mobile capture design, flows and verification |
+| `docs/UX-REVIEW.md` | UX review: what read as a SaaS dashboard and what changed |
 | `research/rea/` | REA (Reverse Engineer Anything) evidence: one document per target/mechanism, Phase 0 verification, exported evidence bundle (git-ignored, 309 MB) |
 | `research/targets/` | Shipped npm artifacts analyzed by REA (git-ignored; reproduce with `npm pack`) |
 
@@ -63,5 +66,7 @@ Unit tests cover canvas-core math (camera, reversible diffs/undo, R-tree index),
 6. Taste insights with evidence, counterexamples, confidence, provider/model labelling and four-way feedback that flows back into taste signals.
 7. Discovery in three modes (adjacent via Wikidata SPARQL / MusicBrainz browse, cross-domain bridges, serendipity) with reasons, evidence and provenance; save / tried / dismiss.
 8. Experiences log, privacy per item (exclude from AI), delete, data stays local.
+9. Mobile capture: installable PWA with an OS share target (`/capture/share`), a four-tile capture screen (`/m/capture`: camera, photos, link, note) and a bottom tab bar on phones. See `docs/MOBILE-CAPTURE.md`.
+10. Reflect (formerly Dashboard): an editorial page about what you keep, with interpretations and lived experiences; the archive is a masonry wall of things (`docs/UX-REVIEW.md`).
 
 Post-MVP (designed for, not built): scene capture (vision), browser extension, mobile camera, Pinterest/Spotify account sync, Taste Portrait/Film generation, Life Translation, collaboration, public archives.

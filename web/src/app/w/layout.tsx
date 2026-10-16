@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/app/(auth)/actions";
 import { CaptureBar } from "@/components/CaptureBar";
 import { NavLinks } from "@/components/NavLinks";
+import { MobileNav } from "@/components/MobileNav";
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -14,7 +15,9 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         <Link href="/w/archive" className="serif text-lg">
           MOTIVE
         </Link>
-        <NavLinks />
+        <div className="hidden md:block">
+          <NavLinks />
+        </div>
         <div className="ml-auto flex items-center gap-3">
           <span className="label hidden sm:inline">{user.displayName}</span>
           <form action={logoutAction}>
@@ -24,8 +27,11 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           </form>
         </div>
       </header>
-      <CaptureBar />
-      <main className="min-h-0 flex-1 overflow-auto">{children}</main>
+      <div className="hidden md:block">
+        <CaptureBar />
+      </div>
+      <main className="min-h-0 flex-1 overflow-auto pb-16 md:pb-0">{children}</main>
+      <MobileNav />
     </div>
   );
 }

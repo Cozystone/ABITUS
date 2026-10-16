@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import type { AuthState } from "./actions";
 
-export function AuthForm({ mode, action }: { mode: "login" | "register"; action: (prev: AuthState, form: FormData) => Promise<AuthState> }) {
+export function AuthForm({ mode, action, next, notice }: { mode: "login" | "register"; action: (prev: AuthState, form: FormData) => Promise<AuthState>; next?: string; notice?: string }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
@@ -12,7 +12,9 @@ export function AuthForm({ mode, action }: { mode: "login" | "register"; action:
         MOTIVE
       </Link>
       <h1 className="serif text-3xl">{mode === "login" ? "Open your archive" : "Start an archive"}</h1>
+      {notice && <p className="mt-3 text-sm text-ink-2">{notice}</p>}
       <form action={formAction} className="mt-8 flex flex-col gap-4" data-testid="auth-form">
+        {next && <input type="hidden" name="next" value={next} />}
         {mode === "register" && (
           <label className="flex flex-col gap-1">
             <span className="label">Name</span>

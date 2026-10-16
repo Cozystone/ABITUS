@@ -7,6 +7,9 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // perf.spec and prod-smoke.spec are run on purpose: `pnpm exec playwright test e2e/perf.spec.ts`,
+  // `MOTIVE_BASE_URL=https://… pnpm exec playwright test e2e/prod-smoke.spec.ts`
+  testIgnore: process.env.MOTIVE_ALL_SPECS ? [] : ["**/perf.spec.ts", "**/prod-smoke.spec.ts"],
   timeout: 90_000,
   retries: 0,
   workers: 1,

@@ -3,7 +3,7 @@ import { withUser } from "@/lib/api";
 import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
 import { generateInsights } from "@/lib/ai/insights";
-import { aiStatus } from "@/lib/ai/providers";
+import { aiStatus, getOllamaProviderFor } from "@/lib/ai/providers";
 import { listEntities, listRelations } from "@/lib/services/workspace";
 
 export async function GET() {
@@ -15,11 +15,15 @@ export async function GET() {
 }
 
 /** Generate new hypotheses from the current archive. */
-export async function POST() {
+export async function POST(req: Request) {
   return withUser(async (user) => {
+    // ?model=<ollama model> lets the Gate 4 comparison run several local models against the same archive
+    const modelParam = new URL(req.url).searchParams.get("model");
+    const provider = modelParam ? await getOllamaProviderFor(modelParam) : undefined;
+    if (modelParam && !provider) return { created: [], provider: "none", model: modelParam, note: `Ollama model ${modelParam} is not available.` };
     const entities = await listEntities(user.workspaceId, { limit: 400, includeFactNodes: true });
     const relations = await listRelations(user.workspaceId);
-    const result = await generateInsights(entities, relations);
+    const result = await generateInsights(entities, relations, provider ? { provider } : {});
     const db = await getDb();
     const existing = await db.select({ statement: schema.hypotheses.statement }).from(schema.hypotheses).where(eq(schema.hypotheses.workspaceId, user.workspaceId));
     const seen = new Set(existing.map((h) => h.statement));

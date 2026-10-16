@@ -54,3 +54,17 @@ Result on the eval archive: **10 of 10 data-backed notes dropped**, 2 hypotheses
 2. `web/.env.local`: `OLLAMA_URL=http://127.0.0.1:11434` (or the port you used), optional `DATABASE_URL`.
 3. `pnpm dev --port 3131`; register the eval account; capture the 16 items above; `POST /api/embeddings`; `POST /api/relations?action=propose`; `POST /api/insights` (repeat to see variance).
 4. `pnpm exec playwright test e2e/gate4-llm.spec.ts`.
+
+## Pass 5 — local model comparison (2026-10-16, after the stabilization directive; no hosted key available)
+
+Candidates installed in Ollama: `llama3.1` (8B), `dolphin3` (8B, Llama-3.1 finetune), `exaone3.5:7.8b`. Harness: `web/scripts/gate4-compare.ts` (logs in as the eval account, calls `POST /api/insights?model=…`, two runs each). The grounding check was hardened first: quotes of an item's own title/id/kind no longer count.
+
+| model | run | time | grounding | surviving hypotheses | assessment |
+|---|---|---|---|---|---|
+| exaone3.5:7.8b | — | — | — | — | **cannot run**: Ollama 0.40 runner fails to load the model ("llm server error", HTTP 500) |
+| dolphin3 | 1 | 12.1 s | all notes prefixed "(general knowledge)" → bypassed the data check | 3 | every note misattributes (cites the Eames chair in an evidence set that does not contain it; "Blue in Green cover") — exploits the general-knowledge escape hatch |
+| dolphin3 | 2 | 20.8 s | 4 of 4 dropped | 0 | — |
+| llama3.1 | 1 | 19.7 s | 7 of 9 dropped | 2 | survivors are defensible ("quiet, contemplative spaces": Rothko Chapel, Barbican, Teshima); statement lists items beyond its surviving evidence |
+| llama3.1 | 2 | 14.3 s | 5 of 6 dropped | 1 | survivor pairs the user's own note (morning light on concrete) with a jazz record; plausible but thin |
+
+Decision: **llama3.1 stays the default local model** — it is the only one that is both runnable and conservative enough to survive grounding with sensible residue. Two rule changes came out of this pass: a hypothesis must keep at least one *data-grounded* note (general-knowledge notes alone no longer carry it), and title/id/kind text cannot serve as a grounding quote. The RED verdict on 8B-class models as the interpretation layer stands; interpretations shown to users remain few, labelled and cited.
