@@ -114,7 +114,7 @@ export function ImportPanel({ initialJobs }: { initialJobs: JobView[] }) {
                 e.target.value = "";
               }}
             />
-            <button className="btn-primary mt-3" type="button" disabled={busy === s.id} onClick={() => inputs.current[s.id]?.click()} data-testid={`import-pick-${s.id}`}>
+            <button className="btn btn-primary mt-3" type="button" disabled={busy === s.id} onClick={() => inputs.current[s.id]?.click()} data-testid={`import-pick-${s.id}`}>
               {busy === s.id ? "Reading…" : "Choose file"}
             </button>
           </div>

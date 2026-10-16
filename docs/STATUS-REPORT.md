@@ -8,7 +8,7 @@
 | OAuth imports (Spotify, Apple Music, Pinterest, YouTube, Google Photos, Instagram) | **RED / YELLOW per provider** | Spotify dev mode ≤ 5 users + owner Premium, extended needs ≥ 250k MAU; Pinterest manual review; YouTube sensitive-scope verification; Google Photos picker only; Instagram saved posts not exposed — see Step 4 table |
 | Gemma 4 evaluation (§11) | **YELLOW — not started** | No gemma4 model installed (llama3.1, dolphin3, exaone3.5, nomic-embed-text only); tags e2b 4.6–7.5 GB … 31b 19–20 GB; needs a download approval before Gate 4 runs |
 | Regression | **GREEN** | unit 40/40; Playwright 25/25 (gates 6, Gate 4 LLM 3, mobile 4, UI 10, import 2) on the local PGlite stack after the last change; one phone-tile overflow found and fixed (long note titles now wrap) |
-| Production | __PROD__ | |
+| Production | **GREEN** | Deployed `b33f502` (+ button fix); migration `0001` applied by the runtime migrator on the first cold start (Neon now lists `import_job`, migration id 2); prod smoke 1/1 (register 3.6 s, upload 1.0 s, webp 0.28 s, board 0.65 s, restore 0.38 s). One smoke run during the switchover failed with "Failed to find Server Action" (old page, new deployment) — transient, not a defect. |
 
 ## COMPLETED (this phase)
 - `docs/VISION-ALIGNMENT.md`: Steps 1–5 of the directive (verified capability matrix, gaps, reuse/extend/replace decisions, official integration feasibility table with classifications, dependency-aware roadmap M0–M9 with fail-fast rows).
