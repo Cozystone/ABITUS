@@ -10,11 +10,13 @@
 | UI-E Insights | **GREEN** | GATE E: count matches `/api/entities`, no personality/score wording, model is labelled |
 | UI-F Capture | **GREEN** | GATE F: note saved from the modal, failure shown, card appears, survives re-login |
 | UI-G Responsive | **GREEN** | GATE G at 1440 / 1024 / 768 / 390: rail or bottom nav, no horizontal overflow on five screens + phone capture |
-| UI-H Regression | **GREEN** | unit 23/23 · e2e 23/23 — gates G0–G5 6/6, Gate 4 LLM 3/3, mobile 4/4, UI A–G 10/10 (GATE 5 ported to the v2 capture modal and re-run alone after the suite) (same server, sequential) |
+| UI-H Regression | **GREEN** | unit 30/30 · e2e 23/23 — gates G0–G5 6/6, Gate 4 LLM 3/3, mobile 4/4, UI A–G 10/10 (GATE 5 ported to the v2 capture modal and re-run alone after the suite) (same server, sequential) |
 | Interpretation model | **YELLOW** | No hosted key; the user chose the best local model (llama3.1 8B via Ollama). Pipeline and labelling are honest; wording quality remains modest (`docs/GATE4-LLM-EVAL.md`). |
+| Cover cache | **GREEN** | `cover-cache.test.ts` 7/7; GATE B: saved track → local webp in 30 s poll, card src `/api/files/…`; eval archive backfill: 84 scanned, 8 cached, 0 failed, 4.3 s; second run 0 cached (idempotent) |
 | Production | **GREEN** | https://motive-blue.vercel.app — `e2e/prod-smoke.spec.ts` 1/1 after a forced redeploy: register 2.7 s, Blob upload 0.83 s, webp served 0.31 s, board load 0.47 s, reload restore 0.37 s. The first deploy served the v1 stylesheet from Vercel's restored build cache (no `--topbar`, board collapsed to 108 px); `vercel deploy --prod --force` rebuilt it. |
 
 ## COMPLETED (this phase)
+- Cover cache: remote covers copied into the archive after each save (`lib/media/cover-cache.ts`, `POST /api/covers`, Settings button); gallery cards no longer wait on Cover Art Archive / Wikimedia / og:image hosts.
 - New IA: Home · My World (Gallery / Board / Constellation / Insights on one URL) · Discover · Studio, global Capture (modal, phone screen, share target). Legacy routes redirect with their parameters.
 - App shell with top bar, collapsible rail, right detail panel; Swiss type scale on Inter + Pretendard with Newsreader reserved for quotes/notes; tokens in `globals.css` (`docs/DESIGN-SYSTEM.md`).
 - Typed media cards in a JS masonry (Pinterest/Cosmos REA), sample world for empty archives, honest Studio, Home as "what you kept lately", Insights opening with a sentence.
@@ -39,7 +41,7 @@ Every row above links to an executed Playwright test on the local PGlite stack w
 
 ## RISKS
 - Interpretation copy from an 8B model can read as generic; the UI labels model and evidence, but the view's value depends on the model the user eventually chooses.
-- Remote covers are fetched live from third parties; slow or missing covers leave tinted cards.
+- Covers are now cached; a provider that refuses the server-side fetch (rate limit, hotlink policy) leaves that item on its remote URL until a retry.
 - The gate-tester workspace keeps growing with every run; tests now tolerate it, but a periodic reset keeps timings representative.
 
 ## DECISION
@@ -47,7 +49,7 @@ Every row above links to an executed Playwright test on the local PGlite stack w
 
 ## NEXT STEPS
 1. Gate 6: three real first sessions on the production URL (phone and desktop), notes in `docs/UX-REVIEW.md`.
-2. Server-side cover cache (Cover Art Archive / Wikimedia) so cards do not depend on third-party latency.
+2. Run the cover backfill on the production account once (Settings → Cache covers now) and watch Blob usage.
 3. Collections UI inside Gallery; Korean UI strings.
 4. Re-run Gate 4 with a hosted model when a key exists.
 

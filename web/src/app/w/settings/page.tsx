@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { aiStatus } from "@/lib/ai/providers";
 import { dbDriverName } from "@/lib/db/client";
 import { logoutAction } from "@/app/(auth)/actions";
+import { CoverCacheButton } from "@/components/settings/CoverCacheButton";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,11 @@ export default async function SettingsPage() {
         <a className="btn mt-3" href="/api/export">
           Download archive (JSON)
         </a>
+      </section>
+      <section className="card mt-4 p-4">
+        <div className="label">Cover images</div>
+        <p className="t-small mt-1 text-ink-2">New items copy their cover (album art, posters, page previews) into your archive so cards do not wait on other sites. Run this once for items saved before the cache existed.</p>
+        <CoverCacheButton />
       </section>
       <section className="card mt-4 p-4">
         <div className="label">Engines</div>

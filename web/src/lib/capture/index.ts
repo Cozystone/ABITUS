@@ -11,6 +11,8 @@ import { fetchUrlMeta, urlMetaToCandidate, searchMusic, searchWikidata, searchFi
 import type { EntityCandidate, WorldFact } from "@/lib/providers";
 import type { Entity, EntityKind, Source } from "@/lib/db/schema";
 import { embedEntity } from "@/lib/ai/embeddings";
+import { after } from "next/server";
+import { cacheCover } from "@/lib/media/cover-cache";
 
 export interface ResolveResult {
   input: ReturnType<typeof classifyInput>;
@@ -117,7 +119,19 @@ export async function saveCandidate(workspaceId: string, cand: EntityCandidate, 
   await db.insert(schema.tasteSignals).values({ id: newId("sig"), workspaceId, entityId, kind: "saved", weight: 1 });
   const worldRelations = await materializeWorldFacts(workspaceId, entity, cand.worldFacts ?? [], cand.provider);
   await embedEntity(entity).catch((e) => console.warn("embedding skipped:", (e as Error).message));
+  scheduleCoverCache(entity);
   return { entity, source, worldRelations };
+}
+
+/** Cache a remote cover after the response is sent (never delays a save; falls back to a detached promise outside a request). */
+function scheduleCoverCache(entity: Entity) {
+  if (!entity.coverUrl || entity.coverUrl.startsWith("/api/files/")) return;
+  const run = () => cacheCover(entity).then((r) => { if (r.status === "failed") console.warn("cover cache failed:", r.error); });
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
 }
 
 /** Find-or-create fact objects (people, genres, places…) and link them in the WORLD layer with provenance. */

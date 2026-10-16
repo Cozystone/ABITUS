@@ -40,7 +40,8 @@ test("GATE A — app shell: top bar, rail, four destinations, legacy redirects, 
 test("GATE B — gallery: mixed kinds as typed cards in a masonry, search, filter, detail panel", async ({ page }) => {
   await login(page);
   await saveManual(page, { kind: "film", title: "UI Film", year: 1962, attributes: {} });
-  await saveManual(page, { kind: "music", title: "UI Track", attributes: { artist: "Someone" } });
+  // a remote cover (Cover Art Archive, published for embedding) is cached server-side after the save
+  const track = await saveManual(page, { kind: "music", title: "UI Track", attributes: { artist: "Someone" }, coverUrl: "https://coverartarchive.org/release-group/1b022e01-4da6-387b-8658-8678046e4cef/front-250" });
   await saveManual(page, { kind: "text", title: "UI quote", attributes: { text: "A line worth keeping", isQuote: true, author: "Nobody" } });
   await saveManual(page, { kind: "place", title: "UI Place", attributes: {} });
   await page.goto(`${BASE}/w/world?view=gallery`);
@@ -67,6 +68,17 @@ test("GATE B — gallery: mixed kinds as typed cards in a masonry, search, filte
   await page.getByTestId("gallery-filters").click();
   await expect(page.getByRole("menuitem", { name: "Film" })).toBeVisible();
   await noOverflow(page);
+  // cover cache: the track's cover is now served from our own storage as webp, and the card uses that URL
+  await expect
+    .poll(async () => (await page.request.get(`${BASE}/api/entities/${track.entity.id}`).then((r) => r.json())).entity.coverUrl as string, { timeout: 30_000, message: "cover cached locally" })
+    .toMatch(/^\/api\/files\//);
+  const ent = await page.request.get(`${BASE}/api/entities/${track.entity.id}`).then((r) => r.json());
+  const cover = await page.request.get(`${BASE}${ent.entity.coverUrl}`);
+  expect(cover.ok()).toBeTruthy();
+  expect(cover.headers()["content-type"]).toBe("image/webp");
+  expect(ent.entity.attributes.coverSource).toContain("coverartarchive.org");
+  await page.goto(`${BASE}/w/world?view=gallery&q=UI+Track`);
+  await expect(page.locator("[data-testid=media-card] img").first()).toHaveAttribute("src", /^\/api\/files\//);
 });
 
 test("GATE C — board inside My World: objects, drag, undo, persistence across reload", async ({ page }) => {
@@ -122,8 +134,12 @@ test("GATE E — insights: built from the user's rows, labelled model, no fake s
   await login(page);
   await page.goto(`${BASE}/w/world?view=insights`);
   await expect(page.getByTestId("insights-view")).toBeVisible();
+  // the headline count is the real total; /api/entities is capped at 300 rows, so compare as a lower bound
   const entities = await page.request.get(`${BASE}/api/entities`).then((r) => r.json());
-  await expect(page.getByTestId("insights-view").locator(".t-display")).toContainText(String(entities.entities.length));
+  const headline = await page.getByTestId("insights-view").locator(".t-display").innerText();
+  const shown = Number(headline.match(/(\d+) things/)?.[1]);
+  expect(shown).toBeGreaterThanOrEqual(entities.entities.length);
+  expect(shown).toBeGreaterThan(0);
   const text = await page.getByTestId("insights-view").innerText();
   expect(text).not.toMatch(/personality|introvert|extrovert|score:/i);
   expect(text).toMatch(/Interpretation runs on/);

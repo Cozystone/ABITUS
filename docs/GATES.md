@@ -19,6 +19,7 @@ Each gate has a pass criterion and a reproducible test. "Test" refers to `web/e2
 | UI-E Insights | Built from the user's rows, model labelled, no fake scores | GATE E | **GREEN** |
 | UI-F Capture | Modal saves, failure shown, gallery reflects, survives re-login | GATE F | **GREEN** |
 | UI-G Responsive | 1440 / 1024 / 768 / 390: shell adapts, no overflow | GATE G (4 sizes) | **GREEN** |
+| UI-I Cover cache | Remote covers copied into local storage after save; card uses the local webp; policy (https, no private hosts, timeout, size cap) unit-tested | `src/lib/media/cover-cache.test.ts` (7); `e2e/ui.spec.ts` GATE B cover assertion | **GREEN** |
 | UI-H Regression | Vitest + original Playwright suites still pass after the rebuild | unit 23/23; gates, Gate 4, mobile suites (see STATUS-REPORT rev. 4) | **GREEN** |
 | G6 User validation | Real users answer: new/useful? better than search/chat? reason to return? willingness to pay? | Not run — requires people, not code | **YELLOW (not started)** |
 

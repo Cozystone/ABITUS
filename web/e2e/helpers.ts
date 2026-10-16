@@ -25,7 +25,7 @@ export async function api(page: Page): Promise<APIRequestContext> {
   return page.request;
 }
 
-export async function saveManual(page: Page, cand: { kind: string; title: string; year?: number; attributes?: Record<string, unknown>; tags?: string[]; worldFacts?: unknown[] }, placeOnCanvas = false) {
+export async function saveManual(page: Page, cand: { kind: string; title: string; year?: number; attributes?: Record<string, unknown>; tags?: string[]; worldFacts?: unknown[]; coverUrl?: string }, placeOnCanvas = false) {
   const res = await page.request.post("/api/capture/save", {
     data: { candidate: { provider: "manual", externalIds: {}, attributes: {}, confidence: 1, ...cand }, placeOnCanvas },
   });

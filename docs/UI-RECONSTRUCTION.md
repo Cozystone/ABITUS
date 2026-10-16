@@ -52,15 +52,17 @@ Tested at 1440 / 1024 / 768 / 390 (`e2e/ui.spec.ts` GATE G): rail at ≥ 768 (ic
 - Typography check in the browser: body computes to Inter, quote/note text to Newsreader (the serif stack is defined on `:root` as a plain variable because the `@theme inline` block is not readable at runtime).
 - Interpretation model: no hosted key in this environment, so Insights were re-run on the best local model (llama3.1 8B via Ollama); see `docs/GATE4-LLM-EVAL.md`. This is the model the user chose for now.
 
-## 8. Deployment
+## 8. Cover cache (added after the reconstruction)
+Remote covers (Cover Art Archive, Wikimedia Commons `Special:FilePath`, TMDB posters, a page's own `og:image`) are fetched once on the server after the save response (`after()` from `next/server`), converted to the same thumb/display webp variants as uploads, stored through the storage adapter (fs locally, private Blob in production) and served from `/api/files`, with the original URL kept in `attributes.coverSource`. Policy: https only, no private/loopback hosts (also after redirects), 8 s timeout, 8 MB cap; any failure leaves the entity unchanged and records `coverCacheError`. Backfill: `POST /api/covers` (`?retry=1`) or Settings → "Cache covers now", four fetches at a time. Tests: `src/lib/media/cover-cache.test.ts` (policy, redirect, non-image, size cap, timeout, private host) and `e2e/ui.spec.ts` GATE B (a saved track's cover becomes a local webp and the card uses it).
+
+## 9. Deployment
 Production: https://motive-blue.vercel.app (Vercel, Neon Postgres, private Blob, `MOTIVE_AI_PROVIDER=none`). Deployed 2026-10-16; the first build reused a stale CSS chunk from Vercel's build cache (v1 tokens, board collapsed), fixed with `vercel deploy --prod --force`; `e2e/prod-smoke.spec.ts` passes against the live site.
 
-## 9. Known gaps
+## 10. Known gaps
 - Short quotes in the fixed-height "Lately" strip leave empty space under the text (masonry cards size to content; the strip does not).
-- Remote cover images (Cover Art Archive, Wikimedia) load slowly; cards show the blur state until then. A server-side cache of covers would fix it (not built).
 - Collections (named sets inside the gallery) are not yet a UI; the data model has them.
 - Board frames exist as "sections"; rotation applies to all objects, not only media where it suits.
 - Dark theme tokens exist but no toggle; follows the OS.
 - Korean UI strings are not localised yet (fonts are ready).
 - Interpretations still come from an 8B local model; wording quality is below what the design implies. The UI labels the model and the evidence, so nothing is overstated, but the "Insights" view earns its name only with a stronger model.
-- Remote cover images and OpenGraph previews are fetched live from third parties; no retry UI when they fail (the card keeps its tinted field).
+- Covers are cached server-side after each save (`web/src/lib/media/cover-cache.ts`); when the provider refuses or times out, the card keeps the remote URL and the tinted fallback, and Settings → "Cache covers now" retries.
