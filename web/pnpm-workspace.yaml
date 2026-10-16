@@ -1,0 +1,9 @@
+allowBuilds:
+  esbuild: set this to true or false
+  sharp: false
+  unrs-resolver: false
+onlyBuiltDependencies:
+  - sharp
+  - esbuild
+  - "@tailwindcss/oxide"
+  - unrs-resolver

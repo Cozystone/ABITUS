@@ -1,0 +1,894 @@
+{
+ "id": 275,
+ "title": "Arena Influences",
+ "created_at": "2011-08-12T17:53:48.000Z",
+ "updated_at": "2026-10-13T11:17:55.100Z",
+ "added_to_at": "2026-09-16T01:35:56.543Z",
+ "published": true,
+ "open": false,
+ "collaboration": true,
+ "collaborator_count": 9,
+ "slug": "arena-influences",
+ "length": 128,
+ "kind": "default",
+ "status": "closed",
+ "user_id": 15,
+ "manifest": {
+  "key": "uploads/:uuid/${filename}",
+  "AWSAccessKeyId": "AKIAYPX7J2CK5GR4GF5E",
+  "bucket": "https://s3.amazonaws.com/arena_images-temp/",
+  "success_action_status": "201",
+  "policy": "eydleHBpcmF0aW9uJzogJzIwMjYtMTAtMjNUMDQ6MTk6MTguMDAwWicsCiAgICAgICAgJ2NvbmRpdGlvbnMnOiBbCiAgICAgICAgICB7J2J1Y2tldCc6ICdhcmVuYV9pbWFnZXMtdGVtcCd9LAogICAgICAgICAgWydzdGFydHMtd2l0aCcsICcka2V5JywgJyddLAogICAgICAgICAgeydhY2wnOiAncHVibGljLXJlYWQnfSwKICAgICAgICAgIHsnc3VjY2Vzc19hY3Rpb25fc3RhdHVzJzogJzIwMSd9LAogICAgICAgICAgWydjb250ZW50LWxlbmd0aC1yYW5nZScsIDAsIDI2MjE0NDAwMF0sCiAgICAgICAgICBbJ3N0YXJ0cy13aXRoJywnJENvbnRlbnQtVHlwZScsJyddCiAgICAgICAgXQogICAgfQ==",
+  "acl": "public-read",
+  "signature": "WjcZDV/00zbQUMnaFcYwG7sgxHk=",
+  "expires": "2026-10-23T04:19:18.000Z"
+ },
+ "contents": [
+  {
+   "title": "Isaac Asimov Asks, \"How Do People Get New Ideas?\"",
+   "updated_at": "2026-08-09T14:31:14.563Z",
+   "created_at": "2018-12-19T20:35:55.180Z",
+   "state": "available",
+   "comment_count": 0,
+   "generated_title": "Isaac Asimov Asks, \"How Do People Get New Ideas?\"",
+   "content_html": "",
+   "description_html": "<p>Note from Arthur Obermayer, friend of the author: In 1959, I worked as a scientist at Allied Research Associates in Boston. The company was an MIT spinoff that originally focused on the effects of nuclear weapons on aircraft structures.</p>",
+   "visibility": "public",
+   "content": "",
+   "description": "Note from Arthur Obermayer, friend of the author: In 1959, I worked as a scientist at Allied Research Associates in Boston. The company was an MIT spinoff that originally focused on the effects of nuclear weapons on aircraft structures.",
+   "source": {
+    "url": "https://www.technologyreview.com/s/531911/isaac-asimov-asks-how-do-people-get-new-ideas/",
+    "title": "Isaac Asimov Asks, \u201cHow Do People Get New Ideas?\u201d - MIT Technology Review",
+    "provider": {
+     "name": "MIT Technology Review",
+     "url": "https://www.technologyreview.com"
+    }
+   },
+   "image": {
+    "filename": "76ead3cac25e4371aa9b92a94993f9f7.png",
+    "content_type": "image/png",
+    "updated_at": "2018-12-19T20:36:00.316Z",
+    "thumb": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMjM1ODc2L29yaWdpbmFsXzc2ZWFkM2NhYzI1ZTQzNzFhYTliOTJhOTQ5OTNmOWY3LnBuZyIsImVkaXRzIjp7InJlc2l6ZSI6eyJ3aWR0aCI6NDAwLCJoZWlnaHQiOjQwMCwiZml0IjoiaW5zaWRlIiwid2l0aG91dEVubGFyZ2VtZW50Ijp0cnVlfSwid2VicCI6eyJxdWFsaXR5Ijo3NX0sImpwZWciOnsicXVhbGl0eSI6NzV9LCJyb3RhdGUiOm51bGx9fQ==?bc=0"
+    },
+    "square": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMjM1ODc2L29yaWdpbmFsXzc2ZWFkM2NhYzI1ZTQzNzFhYTliOTJhOTQ5OTNmOWY3LnBuZyIsImVkaXRzIjp7InJlc2l6ZSI6eyJ3aWR0aCI6NDQwLCJoZWlnaHQiOjQ0MCwiZml0IjoiY292ZXIiLCJ3aXRob3V0RW5sYXJnZW1lbnQiOmZhbHNlfSwid2VicCI6eyJxdWFsaXR5Ijo3NX0sImpwZWciOnsicXVhbGl0eSI6NzV9LCJyb3RhdGUiOm51bGx9fQ==?bc=0"
+    },
+    "display": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMjM1ODc2L29yaWdpbmFsXzc2ZWFkM2NhYzI1ZTQzNzFhYTliOTJhOTQ5OTNmOWY3LnBuZyIsImVkaXRzIjp7InJlc2l6ZSI6eyJ3aWR0aCI6MTIwMCwiaGVpZ2h0IjoxMjAwLCJmaXQiOiJpbnNpZGUiLCJ3aXRob3V0RW5sYXJnZW1lbnQiOnRydWV9LCJ3ZWJwIjp7InF1YWxpdHkiOjc1fSwianBlZyI6eyJxdWFsaXR5Ijo3NX0sInJvdGF0ZSI6bnVsbH19?bc=0"
+    },
+    "large": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMjM1ODc2L29yaWdpbmFsXzc2ZWFkM2NhYzI1ZTQzNzFhYTliOTJhOTQ5OTNmOWY3LnBuZyIsImVkaXRzIjp7InJlc2l6ZSI6eyJ3aWR0aCI6MTgwMCwiaGVpZ2h0IjoxODAwLCJmaXQiOiJpbnNpZGUiLCJ3aXRob3V0RW5sYXJnZW1lbnQiOnRydWV9LCJ3ZWJwIjp7InF1YWxpdHkiOjc1fSwianBlZyI6eyJxdWFsaXR5Ijo3NX0sInJvdGF0ZSI6bnVsbH19?bc=0"
+    },
+    "original": {
+     "url": "https://d2w9rnfcy7mm78.cloudfront.net/3235876/original_76ead3cac25e4371aa9b92a94993f9f7.png?1545251760?bc=0",
+     "file_size": 278316,
+     "file_size_display": "272 KB"
+    }
+   },
+   "embed": null,
+   "attachment": null,
+   "metadata": {},
+   "id": 3235876,
+   "base_class": "Block",
+   "class": "Link",
+   "user": {
+    "created_at": "2011-06-21T01:41:32.080Z",
+    "slug": "charles-broskoski",
+    "username": "Charles Broskoski",
+    "first_name": "Charles",
+    "last_name": "Broskoski",
+    "full_name": "Charles Broskoski",
+    "avatar": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+    "avatar_image": {
+     "thumb": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+     "display": "https://static.avatars.are.na/15/medium_f91bdac52d14ef988c9818884d6865db.jpg?1616377630"
+    },
+    "channel_count": 1677,
+    "following_count": 11198,
+    "profile_id": 111,
+    "follower_count": 5162,
+    "initials": "CB",
+    "can_index": true,
+    "metadata": {
+     "description": null
+    },
+    "is_premium": true,
+    "is_lifetime_premium": false,
+    "is_supporter": true,
+    "is_exceeding_connections_limit": false,
+    "is_confirmed": true,
+    "is_pending_reconfirmation": false,
+    "is_pending_confirmation": false,
+    "badge": "staff",
+    "id": 15,
+    "base_class": "User",
+    "class": "User"
+   },
+   "position": 1,
+   "selected": false,
+   "connection_id": 4598618,
+   "connected_at": "2018-12-30T18:17:22.365Z",
+   "connected_by_user_id": 812,
+   "connected_by_username": "Daniel Pianetti",
+   "connected_by_user_slug": "daniel-pianetti"
+  },
+  {
+   "title": "The Working Sheepdog ( Border Collies ) in training",
+   "updated_at": "2020-04-07T21:59:29.806Z",
+   "created_at": "2013-02-12T22:40:15.696Z",
+   "state": "available",
+   "comment_count": 0,
+   "generated_title": "The Working Sheepdog ( Border Collies ) in training",
+   "content_html": null,
+   "description_html": "<p>Border Collie Collies working sheepdog Sheep dogs in training Scotland</p>",
+   "visibility": "public",
+   "content": null,
+   "description": "Border Collie Collies working sheepdog Sheep dogs in training Scotland",
+   "source": {
+    "url": "https://www.youtube.com/watch?v=B0sO1wdBhMY",
+    "title": "The Working Sheepdog ( Border Collies ) in training",
+    "provider": {
+     "name": "YouTube",
+     "url": "http://www.youtube.com/"
+    }
+   },
+   "image": {
+    "filename": "8125a1b644702745cd119903d77b860f.jpg",
+    "content_type": "image/jpeg",
+    "updated_at": "2013-02-12T22:40:17.570Z",
+    "thumb": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI3Njk2OS9vcmlnaW5hbF84MTI1YTFiNjQ0NzAyNzQ1Y2QxMTk5MDNkNzdiODYwZi5qcGciLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjQwMCwiaGVpZ2h0Ijo0MDAsImZpdCI6Imluc2lkZSIsIndpdGhvdXRFbmxhcmdlbWVudCI6dHJ1ZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=0"
+    },
+    "square": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI3Njk2OS9vcmlnaW5hbF84MTI1YTFiNjQ0NzAyNzQ1Y2QxMTk5MDNkNzdiODYwZi5qcGciLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjQ0MCwiaGVpZ2h0Ijo0NDAsImZpdCI6ImNvdmVyIiwid2l0aG91dEVubGFyZ2VtZW50IjpmYWxzZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=0"
+    },
+    "display": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI3Njk2OS9vcmlnaW5hbF84MTI1YTFiNjQ0NzAyNzQ1Y2QxMTk5MDNkNzdiODYwZi5qcGciLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjEyMDAsImhlaWdodCI6MTIwMCwiZml0IjoiaW5zaWRlIiwid2l0aG91dEVubGFyZ2VtZW50Ijp0cnVlfSwid2VicCI6eyJxdWFsaXR5Ijo3NX0sImpwZWciOnsicXVhbGl0eSI6NzV9LCJyb3RhdGUiOm51bGx9fQ==?bc=0"
+    },
+    "large": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI3Njk2OS9vcmlnaW5hbF84MTI1YTFiNjQ0NzAyNzQ1Y2QxMTk5MDNkNzdiODYwZi5qcGciLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjE4MDAsImhlaWdodCI6MTgwMCwiZml0IjoiaW5zaWRlIiwid2l0aG91dEVubGFyZ2VtZW50Ijp0cnVlfSwid2VicCI6eyJxdWFsaXR5Ijo3NX0sImpwZWciOnsicXVhbGl0eSI6NzV9LCJyb3RhdGUiOm51bGx9fQ==?bc=0"
+    },
+    "original": {
+     "url": "https://d2w9rnfcy7mm78.cloudfront.net/76969/original_8125a1b644702745cd119903d77b860f.jpg?1360708817?bc=0",
+     "file_size": 8925,
+     "file_size_display": "8.72 KB"
+    }
+   },
+   "embed": {
+    "url": null,
+    "type": "video",
+    "title": "The Working Sheepdog ( Border Collies ) in training",
+    "author_name": "ACHNACONE",
+    "author_url": "http://www.youtube.com/user/ACHNACONE",
+    "source_url": null,
+    "thumbnail_url": null,
+    "width": 600,
+    "height": 338,
+    "html": "<iframe width=\"600\" height=\"338\" src=\"https://www.youtube.com/embed/B0sO1wdBhMY?wmode=transparent&feature=oembed\" frameborder=\"0\" allowfullscreen></iframe>"
+   },
+   "attachment": null,
+   "metadata": {},
+   "id": 76969,
+   "base_class": "Block",
+   "class": "Media",
+   "user": {
+    "created_at": "2011-09-08T02:49:21.234Z",
+    "slug": "chris-sherron",
+    "username": "Chris Sherr\u00f3n",
+    "first_name": "Chris",
+    "last_name": "Sherr\u00f3n",
+    "full_name": "Chris Sherr\u00f3n",
+    "avatar": "https://static.avatars.are.na/128/small_0fb2f35c2d2c85c54daa58f8c1220f07.png?1560778317",
+    "avatar_image": {
+     "thumb": "https://static.avatars.are.na/128/small_0fb2f35c2d2c85c54daa58f8c1220f07.png?1560778317",
+     "display": "https://static.avatars.are.na/128/medium_0fb2f35c2d2c85c54daa58f8c1220f07.png?1560778317"
+    },
+    "channel_count": 240,
+    "following_count": 190,
+    "profile_id": 713,
+    "follower_count": 726,
+    "initials": "CS",
+    "can_index": false,
+    "metadata": {
+     "description": null
+    },
+    "is_premium": true,
+    "is_lifetime_premium": true,
+    "is_supporter": false,
+    "is_exceeding_connections_limit": false,
+    "is_confirmed": true,
+    "is_pending_reconfirmation": false,
+    "is_pending_confirmation": false,
+    "badge": "investor",
+    "id": 128,
+    "base_class": "User",
+    "class": "User"
+   },
+   "position": 2,
+   "selected": false,
+   "connection_id": 716562,
+   "connected_at": "2016-05-16T00:59:42.901Z",
+   "connected_by_user_id": 128,
+   "connected_by_username": "Chris Sherr\u00f3n",
+   "connected_by_user_slug": "chris-sherron"
+  },
+  {
+   "title": "Making a Rich Connection, 2008 - Stephen Willats",
+   "updated_at": "2025-10-15T13:07:15.519Z",
+   "created_at": "2015-03-18T17:08:04.586Z",
+   "state": "available",
+   "comment_count": 0,
+   "generated_title": "Making a Rich Connection, 2008 - Stephen Willats",
+   "content_html": "",
+   "description_html": "<p>'This multichannel diagram shows a progression from objects to people, exploring the tendency to see people as objects when one has less information about them. The more connections there are, the more person-based the diagram becomes, building identities that change as more links are established between people, until relationships advance to a more intimate state and hierarchies begin to dissolve...</p>",
+   "visibility": "public",
+   "content": "",
+   "description": "'This multichannel diagram shows a progression from objects to people, exploring the tendency to see people as objects when one has less information about them. The more connections there are, the more person-based the diagram becomes, building identities that change as more links are established between people, until relationships advance to a more intimate state and hierarchies begin to dissolve...",
+   "source": {
+    "url": "http://stephenwillats.com/work/making-rich-connection/",
+    "title": "Making a Rich Connection, 2008 - Stephen Willats",
+    "provider": {
+     "name": "Stephenwillats",
+     "url": "http://stephenwillats.com"
+    }
+   },
+   "image": {
+    "filename": "1daaeca39dfcc3740c5aa94cba575e09",
+    "content_type": "image/png",
+    "updated_at": "2015-03-18T17:08:18.390Z",
+    "thumb": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzNTU4MjMvb3JpZ2luYWxfMWRhYWVjYTM5ZGZjYzM3NDBjNWFhOTRjYmE1NzVlMDkiLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjQwMCwiaGVpZ2h0Ijo0MDAsImZpdCI6Imluc2lkZSIsIndpdGhvdXRFbmxhcmdlbWVudCI6dHJ1ZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=0"
+    },
+    "square": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzNTU4MjMvb3JpZ2luYWxfMWRhYWVjYTM5ZGZjYzM3NDBjNWFhOTRjYmE1NzVlMDkiLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjQ0MCwiaGVpZ2h0Ijo0NDAsImZpdCI6ImNvdmVyIiwid2l0aG91dEVubGFyZ2VtZW50IjpmYWxzZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=0"
+    },
+    "display": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzNTU4MjMvb3JpZ2luYWxfMWRhYWVjYTM5ZGZjYzM3NDBjNWFhOTRjYmE1NzVlMDkiLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjEyMDAsImhlaWdodCI6MTIwMCwiZml0IjoiaW5zaWRlIiwid2l0aG91dEVubGFyZ2VtZW50Ijp0cnVlfSwid2VicCI6eyJxdWFsaXR5Ijo3NX0sImpwZWciOnsicXVhbGl0eSI6NzV9LCJyb3RhdGUiOm51bGx9fQ==?bc=0"
+    },
+    "large": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzNTU4MjMvb3JpZ2luYWxfMWRhYWVjYTM5ZGZjYzM3NDBjNWFhOTRjYmE1NzVlMDkiLCJlZGl0cyI6eyJyZXNpemUiOnsid2lkdGgiOjE4MDAsImhlaWdodCI6MTgwMCwiZml0IjoiaW5zaWRlIiwid2l0aG91dEVubGFyZ2VtZW50Ijp0cnVlfSwid2VicCI6eyJxdWFsaXR5Ijo3NX0sImpwZWciOnsicXVhbGl0eSI6NzV9LCJyb3RhdGUiOm51bGx9fQ==?bc=0"
+    },
+    "original": {
+     "url": "https://d2w9rnfcy7mm78.cloudfront.net/355823/original_1daaeca39dfcc3740c5aa94cba575e09?1426698498?bc=0",
+     "file_size": 256986,
+     "file_size_display": "251 KB"
+    }
+   },
+   "embed": null,
+   "attachment": null,
+   "metadata": {},
+   "id": 355823,
+   "base_class": "Block",
+   "class": "Link",
+   "user": {
+    "created_at": "2011-06-21T01:41:32.080Z",
+    "slug": "charles-broskoski",
+    "username": "Charles Broskoski",
+    "first_name": "Charles",
+    "last_name": "Broskoski",
+    "full_name": "Charles Broskoski",
+    "avatar": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+    "avatar_image": {
+     "thumb": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+     "display": "https://static.avatars.are.na/15/medium_f91bdac52d14ef988c9818884d6865db.jpg?1616377630"
+    },
+    "channel_count": 1677,
+    "following_count": 11198,
+    "profile_id": 111,
+    "follower_count": 5162,
+    "initials": "CB",
+    "can_index": true,
+    "metadata": {
+     "description": null
+    },
+    "is_premium": true,
+    "is_lifetime_premium": false,
+    "is_supporter": true,
+    "is_exceeding_connections_limit": false,
+    "is_confirmed": true,
+    "is_pending_reconfirmation": false,
+    "is_pending_confirmation": false,
+    "badge": "staff",
+    "id": 15,
+    "base_class": "User",
+    "class": "User"
+   },
+   "position": 3,
+   "selected": false,
+   "connection_id": 418161,
+   "connected_at": "2015-03-18T17:08:05.335Z",
+   "connected_by_user_id": 15,
+   "connected_by_username": "Charles Broskoski",
+   "connected_by_user_slug": "charles-broskoski"
+  },
+  {
+   "title": "robert-johnson.jpg",
+   "updated_at": "2026-02-10T09:06:02.055Z",
+   "created_at": "2014-12-11T18:55:37.977Z",
+   "state": "available",
+   "comment_count": 1,
+   "generated_title": "robert-johnson.jpg",
+   "content_html": "",
+   "description_html": "",
+   "visibility": "public",
+   "content": "",
+   "description": "",
+   "source": null,
+   "image": {
+    "filename": "582a1c222430fc9f49a68995a0dc6b91.jpg",
+    "content_type": "image/jpeg",
+    "updated_at": "2014-12-11T18:56:08.546Z",
+    "thumb": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMTQ0MjEvb3JpZ2luYWxfNTgyYTFjMjIyNDMwZmM5ZjQ5YTY4OTk1YTBkYzZiOTEuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjo0MDAsImhlaWdodCI6NDAwLCJmaXQiOiJpbnNpZGUiLCJ3aXRob3V0RW5sYXJnZW1lbnQiOnRydWV9LCJ3ZWJwIjp7InF1YWxpdHkiOjc1fSwianBlZyI6eyJxdWFsaXR5Ijo3NX0sInJvdGF0ZSI6bnVsbH19?bc=1"
+    },
+    "square": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMTQ0MjEvb3JpZ2luYWxfNTgyYTFjMjIyNDMwZmM5ZjQ5YTY4OTk1YTBkYzZiOTEuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjo0NDAsImhlaWdodCI6NDQwLCJmaXQiOiJjb3ZlciIsIndpdGhvdXRFbmxhcmdlbWVudCI6ZmFsc2V9LCJ3ZWJwIjp7InF1YWxpdHkiOjc1fSwianBlZyI6eyJxdWFsaXR5Ijo3NX0sInJvdGF0ZSI6bnVsbH19?bc=1"
+    },
+    "display": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMTQ0MjEvb3JpZ2luYWxfNTgyYTFjMjIyNDMwZmM5ZjQ5YTY4OTk1YTBkYzZiOTEuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjoxMjAwLCJoZWlnaHQiOjEyMDAsImZpdCI6Imluc2lkZSIsIndpdGhvdXRFbmxhcmdlbWVudCI6dHJ1ZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=1"
+    },
+    "large": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiIzMTQ0MjEvb3JpZ2luYWxfNTgyYTFjMjIyNDMwZmM5ZjQ5YTY4OTk1YTBkYzZiOTEuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjoxODAwLCJoZWlnaHQiOjE4MDAsImZpdCI6Imluc2lkZSIsIndpdGhvdXRFbmxhcmdlbWVudCI6dHJ1ZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=1"
+    },
+    "original": {
+     "url": "https://d2w9rnfcy7mm78.cloudfront.net/314421/original_582a1c222430fc9f49a68995a0dc6b91.jpg?1418324168?bc=1",
+     "file_size": 296676,
+     "file_size_display": "290 KB"
+    }
+   },
+   "embed": null,
+   "attachment": null,
+   "metadata": {
+    "automated_nsfw": "false"
+   },
+   "id": 314421,
+   "base_class": "Block",
+   "class": "Image",
+   "user": {
+    "created_at": "2011-09-08T02:49:21.234Z",
+    "slug": "chris-sherron",
+    "username": "Chris Sherr\u00f3n",
+    "first_name": "Chris",
+    "last_name": "Sherr\u00f3n",
+    "full_name": "Chris Sherr\u00f3n",
+    "avatar": "https://static.avatars.are.na/128/small_0fb2f35c2d2c85c54daa58f8c1220f07.png?1560778317",
+    "avatar_image": {
+     "thumb": "https://static.avatars.are.na/128/small_0fb2f35c2d2c85c54daa58f8c1220f07.png?1560778317",
+     "display": "https://static.avatars.are.na/128/medium_0fb2f35c2d2c85c54daa58f8c1220f07.png?1560778317"
+    },
+    "channel_count": 240,
+    "following_count": 190,
+    "profile_id": 713,
+    "follower_count": 726,
+    "initials": "CS",
+    "can_index": false,
+    "metadata": {
+     "description": null
+    },
+    "is_premium": true,
+    "is_lifetime_premium": true,
+    "is_supporter": false,
+    "is_exceeding_connections_limit": false,
+    "is_confirmed": true,
+    "is_pending_reconfirmation": false,
+    "is_pending_confirmation": false,
+    "badge": "investor",
+    "id": 128,
+    "base_class": "User",
+    "class": "User"
+   },
+   "position": 4,
+   "selected": false,
+   "connection_id": 371538,
+   "connected_at": "2014-12-11T18:55:37.997Z",
+   "connected_by_user_id": 128,
+   "connected_by_username": "Chris Sherr\u00f3n",
+   "connected_by_user_slug": "chris-sherron"
+  },
+  {
+   "title": "The Man in the Arena",
+   "updated_at": "2026-09-09T00:01:50.029Z",
+   "created_at": "2012-03-20T04:16:08.416Z",
+   "state": "available",
+   "comment_count": 0,
+   "generated_title": "The Man in the Arena",
+   "content_html": "<blockquote>\n<p>\"It is not the critic who counts; not the man who points out how the strong man stumbles, or where the doer of deeds could have done them better. The credit belongs to the man who is actually in the arena, whose face is marred by dust and sweat and blood; who strives valiantly; who errs, who comes short again and again, because there is no effort without error and shortcoming; but who does actually strive to do the deeds; who knows great enthusiasms, the great devotions; who spends himself in a worthy cause; who at the best knows in the end the triumph of high achievement, and who at the worst, if he fails, at least fails while daring greatly, so that his place shall never be with those cold and timid souls who neither know victory nor defeat.\"</p>\n</blockquote>",
+   "description_html": "<p>Theodore Roosevelt<br>\nExcerpt from the speech \"Citizenship In A Republic\"<br><br>\nDelivered at the Sorbonne, in Paris, France on 23 April, 1910</p>",
+   "visibility": "public",
+   "content": "&gt; \"It is not the critic who counts; not the man who points out how the strong man stumbles, or where the doer of deeds could have done them better. The credit belongs to the man who is actually in the arena, whose face is marred by dust and sweat and blood; who strives valiantly; who errs, who comes short again and again, because there is no effort without error and shortcoming; but who does actually strive to do the deeds; who knows great enthusiasms, the great devotions; who spends himself in a worthy cause; who at the best knows in the end the triumph of high achievement, and who at the worst, if he fails, at least fails while daring greatly, so that his place shall never be with those cold and timid souls who neither know victory nor defeat.\"",
+   "description": "Theodore Roosevelt\nExcerpt from the speech \"Citizenship In A Republic\"  \nDelivered at the Sorbonne, in Paris, France on 23 April, 1910",
+   "source": null,
+   "image": null,
+   "embed": null,
+   "attachment": null,
+   "metadata": null,
+   "id": 8693,
+   "base_class": "Block",
+   "class": "Text",
+   "user": {
+    "created_at": "2011-06-21T01:41:32.390Z",
+    "slug": "damon-zucconi",
+    "username": "Damon Zucconi",
+    "first_name": "Damon",
+    "last_name": "Zucconi",
+    "full_name": "Damon Zucconi",
+    "avatar": "https://static.avatars.are.na/17/small_cbeb6e69b9ddeae29d7c0058aa269d11.png?1732213890",
+    "avatar_image": {
+     "thumb": "https://static.avatars.are.na/17/small_cbeb6e69b9ddeae29d7c0058aa269d11.png?1732213890",
+     "display": "https://static.avatars.are.na/17/medium_cbeb6e69b9ddeae29d7c0058aa269d11.png?1732213890"
+    },
+    "channel_count": 2415,
+    "following_count": 1316,
+    "profile_id": 105,
+    "follower_count": 1422,
+    "initials": "DZ",
+    "can_index": true,
+    "metadata": {
+     "description": null
+    },
+    "is_premium": true,
+    "is_lifetime_premium": true,
+    "is_supporter": true,
+    "is_exceeding_connections_limit": false,
+    "is_confirmed": true,
+    "is_pending_reconfirmation": false,
+    "is_pending_confirmation": false,
+    "badge": "staff",
+    "id": 17,
+    "base_class": "User",
+    "class": "User"
+   },
+   "position": 5,
+   "selected": true,
+   "connection_id": 10376,
+   "connected_at": "2012-03-20T04:16:08.428Z",
+   "connected_by_user_id": 17,
+   "connected_by_username": "Damon Zucconi",
+   "connected_by_user_slug": "damon-zucconi"
+  },
+  {
+   "title": "Whole Earth Catalog",
+   "updated_at": "2026-08-20T21:18:24.828Z",
+   "created_at": "2011-07-26T16:35:00.765Z",
+   "state": "available",
+   "comment_count": 0,
+   "generated_title": "Whole Earth Catalog",
+   "content_html": "<p><strong>From the opening page of the 1969 Catalog:</strong></p>\n\n<p><em>Function</em><br><br>\n The WHOLE EARTH CATALOG functions as an evaluation and access device. With it, the user should know better what is worth getting and where and how to do the getting. An item is listed in the CATALOG if it is deemed:</p>\n\n<ul>\n<li>  Useful as a tool,</li>\n<li>  Relevant to independent education,</li>\n<li>  High quality or low cost,</li>\n<li>  Not already common knowledge,</li>\n<li>  Easily available by mail.</li>\n</ul>\n\n<p>CATALOG listings are continually revised according to the experience and suggestions of CATALOG users and staff.</p>\n\n<p><em>Purpose</em> (emphasis mine)<br><br>\n <strong>We are as gods and might as well get good at it.</strong> So far, remotely done power and glory\u2014as via government, big business, formal education, church\u2014has succeeded to the point where gross defects obscure actual gains. In response to this dilemma and to these gains a realm of intimate, personal power is developing\u2014<strong>power of the individual to conduct his own education, find his own inspiration, shape his own environment</strong>, and share his adventure with whoever is interested. Tools that aid this process are sought and promoted by the WHOLE EARTH CATALOG.</p>",
+   "description_html": "<p><strong>From the opening page of the 1969 Catalog:</strong></p>\n\n<p><em>Function</em><br><br>\n The WHOLE EARTH CATALOG functions as an evaluation and access device. With it, the user should know better what is worth getting and where and how to do the getting. An item is listed in the CATALOG if it is deemed:</p>\n\n<ul>\n<li>  Useful as a tool,</li>\n<li>  Relevant to independent education,</li>\n<li>  High quality or low cost,</li>\n<li>  Not already common knowledge,</li>\n<li>  Easily available by mail.</li>\n</ul>\n\n<p>CATALOG listings are continually revised according to the experience and suggestions of CATALOG users and staff.</p>\n\n<p><em>Purpose</em> (emphasis mine)<br><br>\n <strong>We are as gods and might as well get good at it.</strong> So far, remotely done power and glory\u2014as via government, big business, formal education, church\u2014has succeeded to the point where gross defects obscure actual gains. In response to this dilemma and to these gains a realm of intimate, personal power is developing\u2014<strong>power of the individual to conduct his own education, find his own inspiration, shape his own environment</strong>, and share his adventure with whoever is interested. Tools that aid this process are sought and promoted by the WHOLE EARTH CATALOG.</p>",
+   "visibility": "public",
+   "content": "**From the opening page of the 1969 Catalog:**\n\n*Function*  \n The WHOLE EARTH CATALOG functions as an evaluation and access device. With it, the user should know better what is worth getting and where and how to do the getting. An item is listed in the CATALOG if it is deemed:\n\n-   Useful as a tool,\n-   Relevant to independent education,\n-   High quality or low cost,\n-   Not already common knowledge,\n-   Easily available by mail.\n\nCATALOG listings are continually revised according to the experience and suggestions of CATALOG users and staff.\n\n*Purpose* (emphasis mine)  \n **We are as gods and might as well get good at it.** So far, remotely done power and glory\u2014as via government, big business, formal education, church\u2014has succeeded to the point where gross defects obscure actual gains. In response to this dilemma and to these gains a realm of intimate, personal power is developing\u2014**power of the individual to conduct his own education, find his own inspiration, shape his own environment**, and share his adventure with whoever is interested. Tools that aid this process are sought and promoted by the WHOLE EARTH CATALOG.",
+   "description": "**From the opening page of the 1969 Catalog:**\n\n*Function*  \n The WHOLE EARTH CATALOG functions as an evaluation and access device. With it, the user should know better what is worth getting and where and how to do the getting. An item is listed in the CATALOG if it is deemed:\n\n-   Useful as a tool,\n-   Relevant to independent education,\n-   High quality or low cost,\n-   Not already common knowledge,\n-   Easily available by mail.\n\nCATALOG listings are continually revised according to the experience and suggestions of CATALOG users and staff.\n\n*Purpose* (emphasis mine)  \n **We are as gods and might as well get good at it.** So far, remotely done power and glory\u2014as via government, big business, formal education, church\u2014has succeeded to the point where gross defects obscure actual gains. In response to this dilemma and to these gains a realm of intimate, personal power is developing\u2014**power of the individual to conduct his own education, find his own inspiration, shape his own environment**, and share his adventure with whoever is interested. Tools that aid this process are sought and promoted by the WHOLE EARTH CATALOG.",
+   "source": {
+    "url": "http://upload.wikimedia.org/wikipedia/en/thumb/6/6f/Wh-earth-69-cover.jpg/435px-Wh-earth-69-cover.jpg",
+    "title": null,
+    "provider": {
+     "name": "http://upload.wikimedia.org",
+     "url": "http://upload.wikimedia.org"
+    }
+   },
+   "image": {
+    "filename": "435px-Wh-earth-69-cover.jpg",
+    "content_type": "image/jpeg",
+    "updated_at": "2011-07-26T16:35:00.511Z",
+    "thumb": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI2MzYvb3JpZ2luYWxfNDM1cHgtV2gtZWFydGgtNjktY292ZXIuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjo0MDAsImhlaWdodCI6NDAwLCJmaXQiOiJpbnNpZGUiLCJ3aXRob3V0RW5sYXJnZW1lbnQiOnRydWV9LCJ3ZWJwIjp7InF1YWxpdHkiOjc1fSwianBlZyI6eyJxdWFsaXR5Ijo3NX0sInJvdGF0ZSI6bnVsbH19?bc=1"
+    },
+    "square": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI2MzYvb3JpZ2luYWxfNDM1cHgtV2gtZWFydGgtNjktY292ZXIuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjo0NDAsImhlaWdodCI6NDQwLCJmaXQiOiJjb3ZlciIsIndpdGhvdXRFbmxhcmdlbWVudCI6ZmFsc2V9LCJ3ZWJwIjp7InF1YWxpdHkiOjc1fSwianBlZyI6eyJxdWFsaXR5Ijo3NX0sInJvdGF0ZSI6bnVsbH19?bc=1"
+    },
+    "display": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI2MzYvb3JpZ2luYWxfNDM1cHgtV2gtZWFydGgtNjktY292ZXIuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjoxMjAwLCJoZWlnaHQiOjEyMDAsImZpdCI6Imluc2lkZSIsIndpdGhvdXRFbmxhcmdlbWVudCI6dHJ1ZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=1"
+    },
+    "large": {
+     "url": "https://images.are.na/eyJidWNrZXQiOiJhcmVuYV9pbWFnZXMiLCJrZXkiOiI2MzYvb3JpZ2luYWxfNDM1cHgtV2gtZWFydGgtNjktY292ZXIuanBnIiwiZWRpdHMiOnsicmVzaXplIjp7IndpZHRoIjoxODAwLCJoZWlnaHQiOjE4MDAsImZpdCI6Imluc2lkZSIsIndpdGhvdXRFbmxhcmdlbWVudCI6dHJ1ZX0sIndlYnAiOnsicXVhbGl0eSI6NzV9LCJqcGVnIjp7InF1YWxpdHkiOjc1fSwicm90YXRlIjpudWxsfX0=?bc=1"
+    },
+    "original": {
+     "url": "https://d2w9rnfcy7mm78.cloudfront.net/636/original_435px-Wh-earth-69-cover.jpg?1311698100?bc=1",
+     "file_size": 24860,
+     "file_size_display": "24.3 KB"
+    }
+   },
+   "embed": null,
+   "attachment": null,
+   "metadata": null,
+   "id": 636,
+   "base_class": "Block",
+   "class": "Image",
+   "user": {
+    "created_at": "2011-06-21T01:41:32.080Z",
+    "slug": "charles-broskoski",
+    "username": "Charles Broskoski",
+    "first_name": "Charles",
+    "last_name": "Broskoski",
+    "full_name": "Charles Broskoski",
+    "avatar": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+    "avatar_image": {
+     "thumb": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+     "display": "https://static.avatars.are.na/15/medium_f91bdac52d14ef988c9818884d6865db.jpg?1616377630"
+    },
+    "channel_count": 1677,
+    "following_count": 11198,
+    "profile_id": 111,
+    "follower_count": 5162,
+    "initials": "CB",
+    "can_index": true,
+    "metadata": {
+     "description": null
+    },
+    "is_premium": true,
+    "is_lifetime_premium": false,
+    "is_supporter": true,
+    "is_exceeding_connections_limit": false,
+    "is_confirmed": true,
+    "is_pending_reconfirmation": false,
+    "is_pending_confirmation": false,
+    "badge": "staff",
+    "id": 15,
+    "base_class": "User",
+    "class": "User"
+   },
+   "position": 6,
+   "selected": true,
+   "connection_id": 1110,
+   "connected_at": "2011-08-12T17:55:03.619Z",
+   "connected_by_user_id": 15,
+   "connected_by_username": "Charles Broskoski",
+   "connected_by_user_slug": "charles-broskoski"
+  }
+ ],
+ "base_class": "Channel",
+ "page": 1,
+ "per": 6,
+ "collaborators": [
+  {
+   "created_at": "2014-01-31T17:06:22.819Z",
+   "slug": "meg-miller",
+   "username": "Meg Miller",
+   "first_name": "Meg",
+   "last_name": "Miller",
+   "full_name": "Meg Miller",
+   "avatar": "https://static.avatars.are.na/4094/small_f3db7f44de1bb70e00b733c71b6ac80e.jpg?1496713662",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/4094/small_f3db7f44de1bb70e00b733c71b6ac80e.jpg?1496713662",
+    "display": "https://static.avatars.are.na/4094/medium_f3db7f44de1bb70e00b733c71b6ac80e.jpg?1496713662"
+   },
+   "channel_count": 992,
+   "following_count": 1578,
+   "profile_id": 17604,
+   "follower_count": 1721,
+   "initials": "MM",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": true,
+   "is_supporter": true,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "staff",
+   "id": 4094,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2011-06-21T01:41:32.080Z",
+   "slug": "charles-broskoski",
+   "username": "Charles Broskoski",
+   "first_name": "Charles",
+   "last_name": "Broskoski",
+   "full_name": "Charles Broskoski",
+   "avatar": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+    "display": "https://static.avatars.are.na/15/medium_f91bdac52d14ef988c9818884d6865db.jpg?1616377630"
+   },
+   "channel_count": 1677,
+   "following_count": 11198,
+   "profile_id": 111,
+   "follower_count": 5162,
+   "initials": "CB",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": false,
+   "is_supporter": true,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "staff",
+   "id": 15,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2011-06-21T01:41:31.855Z",
+   "slug": "john-michael-boling",
+   "username": "John Michael Boling",
+   "first_name": "John Michael",
+   "last_name": "Boling",
+   "full_name": "John Michael Boling",
+   "avatar": "https://static.avatars.are.na/14/small_05bc87b82ddc3b7972ad5fa04e146372.png?1373980507",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/14/small_05bc87b82ddc3b7972ad5fa04e146372.png?1373980507",
+    "display": "https://static.avatars.are.na/14/medium_05bc87b82ddc3b7972ad5fa04e146372.png?1373980507"
+   },
+   "channel_count": 3340,
+   "following_count": 2542,
+   "profile_id": 106,
+   "follower_count": 1229,
+   "initials": "JMB",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": true,
+   "is_supporter": false,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "investor",
+   "id": 14,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2011-06-21T01:41:32.297Z",
+   "slug": "dena-yago",
+   "username": "Dena Yago",
+   "first_name": "Dena",
+   "last_name": "Yago",
+   "full_name": "Dena Yago",
+   "avatar": "https://static.avatars.are.na/16/small_a862f63286852fd06eac13cebedb62f8.png?1371049435",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/16/small_a862f63286852fd06eac13cebedb62f8.png?1371049435",
+    "display": "https://static.avatars.are.na/16/medium_a862f63286852fd06eac13cebedb62f8.png?1371049435"
+   },
+   "channel_count": 1874,
+   "following_count": 839,
+   "profile_id": 109,
+   "follower_count": 1259,
+   "initials": "DY",
+   "can_index": false,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": true,
+   "is_supporter": false,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "premium",
+   "id": 16,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2011-06-21T01:41:32.390Z",
+   "slug": "damon-zucconi",
+   "username": "Damon Zucconi",
+   "first_name": "Damon",
+   "last_name": "Zucconi",
+   "full_name": "Damon Zucconi",
+   "avatar": "https://static.avatars.are.na/17/small_cbeb6e69b9ddeae29d7c0058aa269d11.png?1732213890",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/17/small_cbeb6e69b9ddeae29d7c0058aa269d11.png?1732213890",
+    "display": "https://static.avatars.are.na/17/medium_cbeb6e69b9ddeae29d7c0058aa269d11.png?1732213890"
+   },
+   "channel_count": 2415,
+   "following_count": 1316,
+   "profile_id": 105,
+   "follower_count": 1422,
+   "initials": "DZ",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": true,
+   "is_supporter": true,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "staff",
+   "id": 17,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2012-05-18T10:50:51.944Z",
+   "slug": "daniel-brewster",
+   "username": "Daniel Brewster",
+   "first_name": "Daniel",
+   "last_name": "Brewster",
+   "full_name": "Daniel Brewster",
+   "avatar": "https://static.avatars.are.na/729/small_fc1311de5b19a55763028cb19751b2e3.png?1374531508",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/729/small_fc1311de5b19a55763028cb19751b2e3.png?1374531508",
+    "display": "https://static.avatars.are.na/729/medium_fc1311de5b19a55763028cb19751b2e3.png?1374531508"
+   },
+   "channel_count": 600,
+   "following_count": 128,
+   "profile_id": 2650,
+   "follower_count": 178,
+   "initials": "DB",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": false,
+   "is_supporter": true,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "supporter",
+   "id": 729,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2013-04-24T03:38:03.647Z",
+   "slug": "morgan-sutherland",
+   "username": "Morgan Sutherland",
+   "first_name": "Morgan",
+   "last_name": "Sutherland",
+   "full_name": "Morgan Sutherland",
+   "avatar": "https://static.avatars.are.na/2424/small_6a4dc624dc43f305227a9acb7e0539ac.png?1542593718",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/2424/small_6a4dc624dc43f305227a9acb7e0539ac.png?1542593718",
+    "display": "https://static.avatars.are.na/2424/medium_6a4dc624dc43f305227a9acb7e0539ac.png?1542593718"
+   },
+   "channel_count": 1840,
+   "following_count": 732,
+   "profile_id": 9523,
+   "follower_count": 1354,
+   "initials": "MS",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": true,
+   "is_supporter": false,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "investor",
+   "id": 2424,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2012-07-05T16:58:42.729Z",
+   "slug": "daniel-pianetti",
+   "username": "Daniel Pianetti",
+   "first_name": "Daniel",
+   "last_name": "Pianetti",
+   "full_name": "Daniel Pianetti",
+   "avatar": "https://static.avatars.are.na/812/small_1ef0465a13b844339d6eceb1b74dba2e.jpg?1438148396",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/812/small_1ef0465a13b844339d6eceb1b74dba2e.jpg?1438148396",
+    "display": "https://static.avatars.are.na/812/medium_1ef0465a13b844339d6eceb1b74dba2e.jpg?1438148396"
+   },
+   "channel_count": 847,
+   "following_count": 2578,
+   "profile_id": 3009,
+   "follower_count": 1482,
+   "initials": "DP",
+   "can_index": true,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": true,
+   "is_supporter": true,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "staff",
+   "id": 812,
+   "base_class": "User",
+   "class": "User"
+  },
+  {
+   "created_at": "2013-06-04T21:38:54.219Z",
+   "slug": "christopher-barley",
+   "username": "Christopher Barley",
+   "first_name": "Christopher",
+   "last_name": "Barley",
+   "full_name": "Christopher Barley",
+   "avatar": "https://static.avatars.are.na/2746/small_6296d49f4ef3d4a8cfa47e62fb695179.jpg?1528409452",
+   "avatar_image": {
+    "thumb": "https://static.avatars.are.na/2746/small_6296d49f4ef3d4a8cfa47e62fb695179.jpg?1528409452",
+    "display": "https://static.avatars.are.na/2746/medium_6296d49f4ef3d4a8cfa47e62fb695179.jpg?1528409452"
+   },
+   "channel_count": 326,
+   "following_count": 1075,
+   "profile_id": 10680,
+   "follower_count": 511,
+   "initials": "CB",
+   "can_index": false,
+   "metadata": {
+    "description": null
+   },
+   "is_premium": true,
+   "is_lifetime_premium": false,
+   "is_supporter": true,
+   "is_exceeding_connections_limit": false,
+   "is_confirmed": true,
+   "is_pending_reconfirmation": false,
+   "is_pending_confirmation": false,
+   "badge": "investor",
+   "id": 2746,
+   "base_class": "User",
+   "class": "User"
+  }
+ ],
+ "follower_count": 1039,
+ "share_link": "SEmJuHb",
+ "metadata": {
+  "description": " *We are as gods and might as well get good at it.*  - Stewart Brand\n"
+ },
+ "class_name": "Channel",
+ "can_index": true,
+ "nsfw?": false,
+ "owner": {
+  "created_at": "2018-07-10T18:07:08.664Z",
+  "updated_at": "2019-01-08T18:06:10.827Z",
+  "name": "Are.na Team",
+  "description": "",
+  "visibility": 0,
+  "slug": "are-na-team",
+  "id": 289,
+  "base_class": "Group",
+  "class": "Group"
+ },
+ "user": {
+  "created_at": "2011-06-21T01:41:32.080Z",
+  "slug": "charles-broskoski",
+  "username": "Charles Broskoski",
+  "first_name": "Charles",
+  "last_name": "Broskoski",
+  "full_name": "Charles Broskoski",
+  "avatar": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+  "avatar_image": {
+   "thumb": "https://static.avatars.are.na/15/small_f91bdac52d14ef988c9818884d6865db.jpg?1616377630",
+   "display": "https://static.avatars.are.na/15/medium_f91bdac52d14ef988c9818884d6865db.jpg?1616377630"
+  },
+  "channel_count": 1677,
+  "following_count": 11198,
+  "profile_id": 111,
+  "follower_count": 5162,
+  "initials": "CB",
+  "can_index": true,
+  "metadata": {
+   "description": null
+  },
+  "is_premium": true,
+  "is_lifetime_premium": false,
+  "is_supporter": true,
+  "is_exceeding_connections_limit": false,
+  "is_confirmed": true,
+  "is_pending_reconfirmation": false,
+  "is_pending_confirmation": false,
+  "badge": "staff",
+  "id": 15,
+  "base_class": "User",
+  "class": "User"
+ }
+}

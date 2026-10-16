@@ -1,0 +1,61 @@
+# MOTIVE — Discover what moves you.
+
+A Personal Taste Operating System. Capture anything you are drawn to, understand its cultural context, connect it to what you already keep, discover new territory with evidence, and turn taste into real choices.
+
+> Taste is not merely what you like. It is how you choose to live.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `web/` | The MVP web application (Next.js 16, TypeScript, Drizzle, PostgreSQL/pgvector or embedded PGlite) |
+| `docs/ARCHITECTURE.md` | Phase 2 architecture decision record and core data model |
+| `docs/GATES.md` | Feasibility gates G0–G6, pass criteria and current status |
+| `docs/STATUS-REPORT.md` | Latest status report in the PART 15 format |
+| `research/rea/` | REA (Reverse Engineer Anything) evidence: one document per target/mechanism, Phase 0 verification, exported evidence bundle (git-ignored, 309 MB) |
+| `research/targets/` | Shipped npm artifacts analyzed by REA (git-ignored; reproduce with `npm pack`) |
+
+## Run it
+
+Requirements: Node 22+, pnpm 10+. No database server is needed: without `DATABASE_URL` the app runs on embedded PGlite (WASM Postgres with pgvector) stored under `web/data/pglite`.
+
+```bash
+cd web && pnpm install
+```
+
+```bash
+cd web && pnpm dev --port 3131
+```
+
+Open http://localhost:3131, create an archive (email + password; sessions are server-side cookies), and use the capture bar.
+
+Optional environment (`web/.env.example`):
+
+- `DATABASE_URL` — PostgreSQL with pgvector (the app runs `CREATE EXTENSION IF NOT EXISTS vector` and migrations from `web/drizzle`).
+- `ANTHROPIC_API_KEY` or a local Ollama (`OLLAMA_MODEL`, `OLLAMA_EMBED_MODEL=nomic-embed-text`) — enables LLM interpretations and embeddings. Without either, MOTIVE runs in **rules-only** mode and says so in the UI; no AI output is faked.
+- `TMDB_API_KEY` — richer film metadata; Wikidata is used otherwise.
+
+## Verify it
+
+```bash
+cd web && pnpm test
+```
+
+```bash
+cd web && pnpm test:e2e
+```
+
+Unit tests cover canvas-core math (camera, reversible diffs/undo, R-tree index), input classification and the rule-based ontology matcher. The Playwright suite executes the feasibility gates against a running dev server (set `MOTIVE_OFFLINE=1` to skip provider-backed cases).
+
+## What exists today (MVP core)
+
+1. Accounts and a private workspace per user.
+2. Universal capture: URL (OpenGraph/oEmbed), image upload (sharp variants, sha256, dominant colour), quotes/notes, music/albums/artists (MusicBrainz + Cover Art Archive), films/people/places/objects/artworks (Wikidata; TMDB optional). Every save keeps a `Source` with provenance.
+3. Archive grid with search and kind filters.
+4. Infinite canvas: own implementation informed by REA analysis of tldraw/Excalidraw — cursor-anchored zoom, pan, marquee and shift selection, drag with snapping, resize, notes, sections, groups/ungroup, connectors, undo/redo of squashed diffs, R-tree culling, debounced batch persistence (350 ms) with flush on unload, "suggest arrangement" that never overwrites placement until applied.
+5. Three-layer ontology (`world` / `personal` / `interpretation`) with predicate vocabulary, provider-sourced world facts, personal links from canvas placement, and rule-derived interpretation candidates with explicit evidence; recursive SQL traversal; Cytoscape.js connection view with accept/reject.
+6. Taste insights with evidence, counterexamples, confidence, provider/model labelling and four-way feedback that flows back into taste signals.
+7. Discovery in three modes (adjacent via Wikidata SPARQL / MusicBrainz browse, cross-domain bridges, serendipity) with reasons, evidence and provenance; save / tried / dismiss.
+8. Experiences log, privacy per item (exclude from AI), delete, data stays local.
+
+Post-MVP (designed for, not built): scene capture (vision), browser extension, mobile camera, Pinterest/Spotify account sync, Taste Portrait/Film generation, Life Translation, collaboration, public archives.

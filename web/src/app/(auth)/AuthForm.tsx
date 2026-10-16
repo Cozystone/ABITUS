@@ -1,0 +1,52 @@
+"use client";
+
+import { useActionState } from "react";
+import Link from "next/link";
+import type { AuthState } from "./actions";
+
+export function AuthForm({ mode, action }: { mode: "login" | "register"; action: (prev: AuthState, form: FormData) => Promise<AuthState> }) {
+  const [state, formAction, pending] = useActionState(action, undefined);
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
+      <Link href="/" className="serif mb-10 text-xl">
+        MOTIVE
+      </Link>
+      <h1 className="serif text-3xl">{mode === "login" ? "Open your archive" : "Start an archive"}</h1>
+      <form action={formAction} className="mt-8 flex flex-col gap-4" data-testid="auth-form">
+        {mode === "register" && (
+          <label className="flex flex-col gap-1">
+            <span className="label">Name</span>
+            <input className="input" name="displayName" required maxLength={60} autoComplete="name" />
+          </label>
+        )}
+        <label className="flex flex-col gap-1">
+          <span className="label">Email</span>
+          <input className="input" name="email" type="email" required autoComplete="email" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">Password</span>
+          <input className="input" name="password" type="password" required minLength={mode === "register" ? 8 : 1} autoComplete={mode === "register" ? "new-password" : "current-password"} />
+        </label>
+        {state?.error && (
+          <p className="text-sm text-accent" role="alert">
+            {state.error}
+          </p>
+        )}
+        <button className="btn btn-primary mt-2 justify-center" disabled={pending} type="submit">
+          {pending ? "…" : mode === "login" ? "Log in" : "Create archive"}
+        </button>
+      </form>
+      <p className="mt-6 text-sm text-ink-2">
+        {mode === "login" ? (
+          <>
+            New here? <Link className="underline" href="/register">Start an archive</Link>
+          </>
+        ) : (
+          <>
+            Already have one? <Link className="underline" href="/login">Log in</Link>
+          </>
+        )}
+      </p>
+    </main>
+  );
+}

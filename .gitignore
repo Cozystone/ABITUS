@@ -15,3 +15,5 @@ research/rea/**/evidence/*.json
 coverage/
 test-results/
 playwright-report/
+web/data/
+web/.env
