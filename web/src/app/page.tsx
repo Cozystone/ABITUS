@@ -2,50 +2,63 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 
+/** Landing — the brand in one screen: philosophy, tagline, campaign line, principle. No marketing noise. */
 export default async function Home() {
   const user = await getCurrentUser();
-  if (user) redirect("/w/archive");
+  if (user) redirect("/w/home");
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-between px-6 py-10">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6 md:px-8">
       <header className="flex items-center justify-between">
-        <span className="serif text-xl">MOTIVE</span>
-        <nav className="flex gap-3 text-sm">
+        <span className="text-[15px] font-semibold tracking-[0.12em]">MOTIVE</span>
+        <nav className="flex gap-2">
           <Link className="btn btn-ghost" href="/login">
             Log in
           </Link>
           <Link className="btn btn-primary" href="/register">
-            Start an archive
+            Start your world
           </Link>
         </nav>
       </header>
-      <section className="my-16 grid gap-10 md:grid-cols-[1.2fr_1fr]">
+      <section className="my-auto grid gap-12 py-16 md:grid-cols-[1.3fr_1fr] md:items-end">
         <div>
-          <h1 className="serif text-5xl leading-[1.05] md:text-7xl">
-            Discover what <em className="italic">moves</em> you.
+          <p className="label">A life that feels like yours</p>
+          <h1 className="mt-4 text-[44px] font-semibold leading-[1.02] tracking-[-0.02em] md:text-[72px]">
+            Follow what
+            <br />
+            moves you.
           </h1>
-          <p className="mt-8 max-w-xl text-lg text-ink-2">
-            Taste is not merely what you like. It is how you choose to live. MOTIVE is a personal taste operating system: capture anything,
-            understand its context, connect it to what you already keep, and turn it into real choices.
+          <p className="t-body mt-6 max-w-lg text-[16px] leading-7 text-ink-2">
+            Keep the things that catch you — a link, a photo, a line, a record, a room. MOTIVE finds their context, shows how they connect, and turns taste into choices you actually make.
           </p>
-          <div className="mt-8 flex gap-3">
+          <p className="mt-8 text-[13px] text-ink-3">Less scrolling. More living.</p>
+          <div className="mt-6 flex gap-2">
             <Link className="btn btn-primary" href="/register">
               Begin
             </Link>
-            <Link className="btn btn-ghost" href="/login">
-              I have an archive
+            <Link className="btn" href="/login">
+              I have a world
             </Link>
           </div>
         </div>
-        <ol className="card self-start p-6 text-sm leading-7">
-          {["Capture", "Context", "Connect", "Discover", "Express", "Live", "Reflect"].map((s, i) => (
-            <li key={s} className="flex items-baseline gap-4 border-b border-line py-1 last:border-0">
-              <span className="label w-6">{String(i + 1).padStart(2, "0")}</span>
-              <span className="serif text-lg">{s}</span>
+        <ul className="grid grid-cols-2 gap-2">
+          {[
+            ["Gallery", "What I collect"],
+            ["Board", "How I connect things"],
+            ["Constellation", "Why things connect"],
+            ["Insights", "What I am discovering"],
+          ].map(([t, d], i) => (
+            <li key={t} className={`card p-4 ${i % 3 === 0 ? "translate-y-3" : ""}`}>
+              <div className="label">0{i + 1}</div>
+              <div className="t-h mt-2">{t}</div>
+              <div className="t-small mt-1 text-ink-2">{d}</div>
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
-      <footer className="label">Private by default · No psychology tests · Your archive is yours</footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2">
+        <span className="label">One archive. Multiple perspectives.</span>
+        <span className="t-micro text-ink-3">Private by default · No personality tests · Your data is yours</span>
+      </footer>
     </main>
   );
 }

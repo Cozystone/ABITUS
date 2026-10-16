@@ -27,8 +27,7 @@ test("GATE 1 — canvas: 100 mixed objects are placed, persisted and restored wi
     const r = await saveManual(page, { kind: kinds[i % kinds.length], title: `G1 item ${i}`, year: 1950 + i, attributes: { text: `text ${i}` } });
     ids.push(r.entity.id);
   }
-  const canvasRes = await page.request.get("/w/canvas", { maxRedirects: 0 });
-  const canvasId = canvasRes.headers()["location"]!.split("/").pop()!;
+  const canvasId = (await page.request.get("/api/canvas").then((r) => r.json())).defaultId as string;
   const creates = Array.from({ length: 100 }, (_, i) => ({
     id: `obj_g1_${i}_${Date.now()}`,
     entityId: i % 5 === 0 ? null : ids[i % ids.length],
@@ -45,7 +44,7 @@ test("GATE 1 — canvas: 100 mixed objects are placed, persisted and restored wi
   const batch = await page.request.post(`/api/canvas/${canvasId}`, { data: { creates, camera: { x: 50, y: 60, z: 0.5 } } });
   expect(batch.ok()).toBeTruthy();
 
-  await page.goto(`/w/canvas/${canvasId}`);
+  await page.goto(`/w/world?view=board&canvas=${canvasId}`);
   await expect(page.getByTestId("canvas-editor")).toBeVisible();
   await expect(page.getByTestId("canvas-zoom")).toHaveText("50%");
   // move one object by dragging and verify persistence after reload
@@ -146,13 +145,15 @@ test("GATE 4 — discovery/insights: connections across domains carry evidence, 
 test("GATE 5 — end to end: save, arrange, explore relations, discover, respond, revisit", async ({ page }) => {
   test.setTimeout(300_000);
   await login(page);
-  // 1. save
+  // 1. save (v2: global capture modal; a quote is saved without a confirmation step)
+  await page.goto("/w/home");
+  await page.getByTestId("capture-open").click();
   await page.getByTestId("capture-input").fill('"Less, but better." — Dieter Rams');
   await page.getByTestId("capture-submit").click();
-  await page.getByTestId("capture-save").first().click();
-  await expect(page.getByTestId("capture-message")).toContainText("Saved");
+  await expect(page.getByTestId("capture-message")).toContainText("Saved", { timeout: 20_000 });
+  await page.keyboard.press("Escape");
   // 2. arrange on canvas
-  await page.goto("/w/canvas");
+  await page.goto("/w/world?view=board");
   await expect(page.getByTestId("canvas-editor")).toBeVisible();
   await page.getByTestId("canvas-add-from-archive").click();
   await page.getByTestId("canvas-picker-item").first().click();
@@ -161,7 +162,7 @@ test("GATE 5 — end to end: save, arrange, explore relations, discover, respond
   await page.goto("/w/graph");
   await expect(page.getByTestId("graph-counts")).toBeVisible();
   await page.getByTestId("graph-propose").click();
-  await expect(page.locator('[role="status"]')).toContainText(/candidate/);
+  await expect(page.locator('[role="status"]')).toContainText(/candidate/, { timeout: 30_000 });
   // 4. discover
   await page.goto("/w/discover");
   await expect(page.getByTestId("discover-panel")).toBeVisible();
@@ -173,10 +174,11 @@ test("GATE 5 — end to end: save, arrange, explore relations, discover, respond
   await expect(first).toBeVisible();
   await first.getByTestId("feedback-agree").click();
   await expect(first).toHaveAttribute("data-status", "agreed");
-  // 6. revisit
+  // 6. revisit (v2: /w/archive redirects to the gallery; a card opens the detail panel)
   await page.goto("/w/archive");
-  const count = await page.getByTestId("archive-count").textContent();
+  await expect(page).toHaveURL(/view=gallery/);
+  const count = await page.getByTestId("gallery-count").textContent();
   expect(parseInt(count!, 10)).toBeGreaterThan(0);
-  await page.getByTestId("entity-card").first().click();
-  await expect(page.getByTestId("entity-title")).toBeVisible();
+  await page.locator("[data-testid=media-card] button").first().click();
+  await expect(page.getByTestId("detail-title")).toBeVisible();
 });

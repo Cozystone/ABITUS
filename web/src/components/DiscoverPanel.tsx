@@ -22,10 +22,11 @@ const MODES: { id: Mode; label: string; blurb: string }[] = [
   { id: "serendipity", label: "Serendipity", blurb: "Something outside your usual range, chosen from the kinds you have fewest of." },
 ];
 
-export function DiscoverPanel({ titles }: { titles: Record<string, string> }) {
+export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<string, string>; initialItems?: Item[] }) {
   const router = useRouter();
   const [mix, setMix] = useState(35); // 0 = all adjacent, 100 = all serendipity
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(initialItems);
+  const [ranOnce, setRanOnce] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
 
@@ -51,6 +52,7 @@ export function DiscoverPanel({ titles }: { titles: Record<string, string> }) {
     }
     setItems(out);
     setNotes(ns);
+    setRanOnce(true);
     setBusy(false);
   }
 
@@ -77,7 +79,7 @@ export function DiscoverPanel({ titles }: { titles: Record<string, string> }) {
           {MODES.map((m) => (
             <button key={m.id} className="rounded border border-line bg-paper p-3 text-left hover:border-ink" onClick={() => run(m.id)} disabled={busy} data-testid={`discover-mode-${m.id}`}>
               <div className="flex items-center justify-between">
-                <span className="serif text-lg">{m.label}</span>
+                <span className="t-h">{m.label}</span>
                 <span className="font-mono text-[10px] text-ink-3">{Math.round(weights[m.id] * 100)}%</span>
               </div>
               <p className="mt-1 text-xs text-ink-2">{m.blurb}</p>
@@ -92,7 +94,14 @@ export function DiscoverPanel({ titles }: { titles: Record<string, string> }) {
           ))}
         </ul>
       )}
-      <ul className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {items.length > 0 && !ranOnce && <p className="label mt-5">Waiting for you</p>}
+      {items.length === 0 && !busy && (
+        <div className="mt-8 rounded-[var(--r-2)] border border-dashed border-line p-6 text-center">
+          <p className="t-h">Nothing suggested yet.</p>
+          <p className="t-small mt-1 text-ink-2">Pick a mode above. Every suggestion will say which of your things it starts from and where it was found.</p>
+        </div>
+      )}
+      <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {items.map((it) => (
           <li key={it.id} className="card flex flex-col p-3" data-testid="discover-item">
             <div className="flex gap-3">
@@ -106,7 +115,7 @@ export function DiscoverPanel({ titles }: { titles: Record<string, string> }) {
                 <div className="kind" style={{ color: KIND_COLORS[it.candidate.kind] }}>
                   {KIND_LABEL[it.candidate.kind]} · {it.mode.replace("_", " ")} · via {it.provider}
                 </div>
-                <div className="serif text-lg leading-tight">{it.candidate.title}</div>
+                <div className="t-h leading-tight">{it.candidate.title}</div>
                 {it.candidate.subtitle && <div className="truncate text-xs text-ink-2">{it.candidate.subtitle}</div>}
               </div>
             </div>

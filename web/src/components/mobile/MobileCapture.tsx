@@ -92,7 +92,7 @@ export function MobileCapture({ recent, savedIds, error, pendingShare }: { recen
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col px-4 pb-28 pt-5" data-testid="mobile-capture">
       <header className="mb-5 flex items-center justify-between">
-        <Link href="/w/archive" className="serif text-xl">
+        <Link href="/w/home" className="text-[15px] font-semibold tracking-[0.12em]">
           MOTIVE
         </Link>
         <span className="label">Capture</span>
@@ -107,19 +107,19 @@ export function MobileCapture({ recent, savedIds, error, pendingShare }: { recen
       {mode === "idle" && !candidates && (
         <div className="grid grid-cols-2 gap-3">
           <button className="card flex aspect-square flex-col items-start justify-end p-4 text-left hover:border-ink" onClick={() => cameraRef.current?.click()} disabled={busy} data-testid="mobile-camera">
-            <span className="serif text-2xl">Camera</span>
+            <span className="t-title">Camera</span>
             <span className="text-xs text-ink-2">Photograph a thing, a room, a page.</span>
           </button>
           <button className="card flex aspect-square flex-col items-start justify-end p-4 text-left hover:border-ink" onClick={() => libraryRef.current?.click()} disabled={busy} data-testid="mobile-library">
-            <span className="serif text-2xl">Photos</span>
+            <span className="t-title">Photos</span>
             <span className="text-xs text-ink-2">Pick from your library.</span>
           </button>
           <button className="card flex aspect-square flex-col items-start justify-end p-4 text-left hover:border-ink" onClick={() => setMode("link")} disabled={busy} data-testid="mobile-link">
-            <span className="serif text-2xl">Link</span>
+            <span className="t-title">Link</span>
             <span className="text-xs text-ink-2">Paste a page, a video, a track.</span>
           </button>
           <button className="card flex aspect-square flex-col items-start justify-end p-4 text-left hover:border-ink" onClick={() => setMode("note")} disabled={busy} data-testid="mobile-note">
-            <span className="serif text-2xl">Note</span>
+            <span className="t-title">Note</span>
             <span className="text-xs text-ink-2">A line, a quote, a feeling.</span>
           </button>
         </div>

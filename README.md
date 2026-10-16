@@ -1,6 +1,6 @@
-# MOTIVE — Discover what moves you.
+# MOTIVE — Follow what moves you.
 
-A Personal Taste Operating System. Capture anything you are drawn to, understand its cultural context, connect it to what you already keep, discover new territory with evidence, and turn taste into real choices.
+A Personal Taste Operating System. *A life that feels like yours.* Capture anything you are drawn to, understand its cultural context, connect it to what you already keep, discover new territory with evidence, and turn taste into real choices. *Less scrolling. More living.*
 
 > Taste is not merely what you like. It is how you choose to live.
 
@@ -16,6 +16,8 @@ A Personal Taste Operating System. Capture anything you are drawn to, understand
 | `docs/PERFORMANCE.md` | Canvas 100/500/1,000 and graph 100/500 measurements |
 | `docs/MOBILE-CAPTURE.md` | Mobile capture design, flows and verification |
 | `docs/UX-REVIEW.md` | UX review: what read as a SaaS dashboard and what changed |
+| `docs/DESIGN-SYSTEM.md` | Design system v2: type, colour, layout, motion, information architecture |
+| `docs/UI-RECONSTRUCTION.md` | UI/UX reconstruction report with screenshots in `docs/screenshots/` |
 | `research/rea/` | REA (Reverse Engineer Anything) evidence: one document per target/mechanism, Phase 0 verification, exported evidence bundle (git-ignored, 309 MB) |
 | `research/targets/` | Shipped npm artifacts analyzed by REA (git-ignored; reproduce with `npm pack`) |
 
@@ -55,6 +57,10 @@ cd web && pnpm test:e2e
 ```
 
 Unit tests cover canvas-core math (camera, reversible diffs/undo, R-tree index), input classification and the rule-based ontology matcher. The Playwright suite executes the feasibility gates against a running dev server (set `MOTIVE_OFFLINE=1` to skip provider-backed cases).
+
+## Information architecture (v2)
+
+`/w/home` · `/w/world?view=gallery|board|constellation|insights` (one archive, four views) · `/w/discover` · `/w/studio` · global Capture (⌘K) · `/m/capture` on phones. Legacy `/w/archive`, `/w/canvas`, `/w/graph`, `/w/dashboard` redirect.
 
 ## What exists today (MVP core)
 

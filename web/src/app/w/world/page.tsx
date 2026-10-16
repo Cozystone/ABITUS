@@ -1,0 +1,96 @@
+import { Suspense } from "react";
+import { requireUser } from "@/lib/auth";
+import { listEntities, listRelations, neighborhood, getCanvas, ensureDefaultCanvas, dashboardStats } from "@/lib/services/workspace";
+import { aiStatus } from "@/lib/ai/providers";
+import { predicateLabel } from "@/lib/ontology/predicates";
+import { WorldHeader } from "@/components/world/WorldHeader";
+import { VIEWS, type ViewId } from "@/components/world/views";
+import { Gallery } from "@/components/gallery/Gallery";
+import { CanvasEditor } from "@/components/canvas/CanvasEditor";
+import { GraphView, type GraphData } from "@/components/graph/GraphView";
+import { InsightsView } from "@/components/world/InsightsView";
+
+export const dynamic = "force-dynamic";
+
+/** My World — one archive, four perspectives. Every view reads the same Source / CulturalEntity / relation rows. */
+export default async function WorldPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; kind?: string; canvas?: string; focus?: string }> }) {
+  const user = await requireUser();
+  const sp = await searchParams;
+  const view: ViewId = (VIEWS.some((v) => v.id === sp.view) ? sp.view : "gallery") as ViewId;
+  const all = await listEntities(user.workspaceId, { limit: 400 });
+  const count = all.length;
+
+  let body: React.ReactNode = null;
+  if (view === "gallery") {
+    const entities = sp.q || sp.kind ? await listEntities(user.workspaceId, { q: sp.q, kind: sp.kind, limit: 400 }) : all;
+    body = (
+      <div className="px-4 py-4 md:px-6">
+        <Suspense>
+          <Gallery key={`${sp.q ?? ""}|${sp.kind ?? ""}`} initial={entities} q={sp.q} kind={sp.kind} />
+        </Suspense>
+      </div>
+    );
+  } else if (view === "board") {
+    const doc = sp.canvas ? await getCanvas(user.workspaceId, sp.canvas) : null;
+    const canvas = doc ?? (await getCanvas(user.workspaceId, (await ensureDefaultCanvas(user.workspaceId)).id))!;
+    const archive = all.filter((a) => !canvas.entities.some((e) => e.id === a.id));
+    body = (
+      <div className="h-[calc(100vh-var(--topbar)-64px)] min-h-[480px]">
+        <CanvasEditor canvasId={canvas.doc.id} name={canvas.doc.name} initialCamera={canvas.doc.camera} initialObjects={canvas.objects} entities={[...canvas.entities, ...archive]} />
+      </div>
+    );
+  } else if (view === "constellation") {
+    // Focus-first: a chosen item and two hops around it; otherwise the most connected saved items and their neighbours.
+    const facts = await listEntities(user.workspaceId, { limit: 400, includeFactNodes: true });
+    const rels = await listRelations(user.workspaceId);
+    let entities = facts;
+    let relations = rels;
+    if (sp.focus) ({ entities, relations } = await neighborhood(user.workspaceId, sp.focus, 2));
+    else if (facts.length > 60) {
+      const degree = new Map<string, number>();
+      for (const r of rels) {
+        degree.set(r.fromEntityId, (degree.get(r.fromEntityId) ?? 0) + 1);
+        degree.set(r.toEntityId, (degree.get(r.toEntityId) ?? 0) + 1);
+      }
+      const hubs = all
+        .slice()
+        .sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0))
+        .slice(0, 12)
+        .map((e) => e.id);
+      const keep = new Set(hubs);
+      for (const r of rels) if (keep.has(r.fromEntityId) || keep.has(r.toEntityId)) {
+        keep.add(r.fromEntityId);
+        keep.add(r.toEntityId);
+      }
+      entities = facts.filter((e) => keep.has(e.id)).slice(0, 160);
+      const ids = new Set(entities.map((e) => e.id));
+      relations = rels.filter((r) => ids.has(r.fromEntityId) && ids.has(r.toEntityId));
+    }
+    const ids = new Set(entities.map((e) => e.id));
+    const initial: GraphData = {
+      nodes: entities.map((e) => ({ id: e.id, label: e.title, kind: e.kind, year: e.year, coverUrl: e.coverUrl, isFactNode: !!(e.attributes as { isFactNode?: boolean }).isFactNode })),
+      edges: relations
+        .filter((r) => ids.has(r.fromEntityId) && ids.has(r.toEntityId) && r.status !== "rejected")
+        .map((r) => ({ id: r.id, source: r.fromEntityId, target: r.toEntityId, predicate: r.predicate, label: predicateLabel(r.predicate), layer: r.layer, status: r.status, confidence: r.confidence, sourceKind: r.sourceKind, evidence: r.evidence })),
+    };
+    body = (
+      <div className="h-[calc(100vh-var(--topbar)-64px)] min-h-[480px]">
+        <GraphView key={sp.focus ?? "hubs"} focusId={sp.focus} initial={initial} reduced={!sp.focus && facts.length > 60} total={facts.length} />
+      </div>
+    );
+  } else {
+    const [stats, ai, facts] = await Promise.all([dashboardStats(user.workspaceId), aiStatus(), listEntities(user.workspaceId, { limit: 400, includeFactNodes: true })]);
+    body = <InsightsView stats={stats} ai={ai} titles={Object.fromEntries(facts.map((e) => [e.id, e.title]))} />;
+  }
+
+  return (
+    <div className="min-h-full">
+      <Suspense>
+        <WorldHeader view={view} count={count} />
+      </Suspense>
+      <div className="fade-up" key={view}>
+        {body}
+      </div>
+    </div>
+  );
+}

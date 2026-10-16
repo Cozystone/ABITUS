@@ -9,7 +9,7 @@ export async function login(page: Page): Promise<void> {
     await page.locator('input[name="email"]').fill(TEST_USER.email);
   });
   await page.locator('input[name="password"]').fill(TEST_USER.password);
-  await page.getByRole("button", { name: /create archive/i }).click();
+  await page.getByRole("button", { name: /create my world|create archive/i }).click();
   await page.waitForTimeout(1500);
   if (page.url().includes("/register")) {
     // account exists → log in

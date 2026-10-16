@@ -30,18 +30,18 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 md:grid-cols-[1.1fr_1fr]">
       <div>
-        <Link href="/w/archive" className="label hover:underline">
-          ← Archive
+        <Link href="/w/world?view=gallery" className="label hover:underline">
+          ← My World
         </Link>
         <div className="kind mt-3" style={{ color: KIND_COLORS[entity.kind] }}>
           {KIND_LABEL[entity.kind]}
           {entity.year ? ` · ${entity.year}` : ""}
           {entity.privacy === "excluded_from_ai" ? " · excluded from AI" : ""}
         </div>
-        <h1 className="serif mt-1 text-4xl leading-tight" data-testid="entity-title">
+        <h1 className="t-display mt-1" data-testid="entity-title">
           {entity.title}
         </h1>
-        {entity.subtitle && <p className="mt-1 text-lg text-ink-2">{entity.subtitle}</p>}
+        {entity.subtitle && <p className="t-body mt-1 text-ink-2">{entity.subtitle}</p>}
         {entity.coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={entity.coverUrl} alt={entity.title} className="mt-4 max-h-[70vh] w-full rounded object-contain bg-paper-2" referrerPolicy="no-referrer" />
@@ -51,7 +51,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
         {entity.tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1">
             {entity.tags.map((t) => (
-              <Link key={t} href={`/w/archive?q=${encodeURIComponent(t)}`} className="rounded bg-paper-2 px-1.5 py-0.5 text-xs hover:underline">
+              <Link key={t} href={`/w/world?view=gallery&q=${encodeURIComponent(t)}`} className="rounded bg-paper-2 px-1.5 py-0.5 text-xs hover:underline">
                 {t}
               </Link>
             ))}
@@ -95,11 +95,11 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
           const rels = byLayer(layer);
           return (
             <section key={layer} className="mt-6">
-              <h2 className="serif text-xl capitalize">
+              <h2 className="t-h capitalize">
                 {layer} <span className="label">{rels.length}</span>
               </h2>
               {rels.length === 0 ? (
-                <p className="mt-1 text-xs text-ink-2">{layer === "world" ? "No verified facts yet." : layer === "personal" ? "Place it near other things on the canvas, group or connect it." : "Run “Find relation candidates” in Connections."}</p>
+                <p className="mt-1 text-xs text-ink-2">{layer === "world" ? "No verified facts yet." : layer === "personal" ? "Place it near other things on the canvas, group or connect it." : "Run “Find relation candidates” in the Constellation."}</p>
               ) : (
                 <ul className="mt-2 space-y-1 text-sm">
                   {rels.map((r) => {
@@ -125,7 +125,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
           );
         })}
         <section className="mt-6">
-          <h2 className="serif text-xl">Experiences</h2>
+          <h2 className="t-h">Experiences</h2>
           <ul className="mt-2 space-y-2 text-sm">
             {experiences.map((x) => (
               <li key={x.id} className="card p-3">
@@ -139,7 +139,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
           </ul>
         </section>
         <div className="mt-6">
-          <Link className="btn btn-ghost" href={`/w/graph?focus=${entity.id}`}>
+          <Link className="btn btn-ghost" href={`/w/world?view=constellation&focus=${entity.id}`}>
             See in connections
           </Link>
         </div>

@@ -96,20 +96,31 @@ export function ruleCandidates(entities: Lite[], worldRelations: Pick<Relation, 
       });
     }
 
-  // 3) Same era (same decade) — WORLD layer, weak but factual; saved items only
-  for (let i = 0; i < saved.length; i++)
-    for (let j = i + 1; j < saved.length; j++) {
-      const a = saved[i], b = saved[j];
-      if (!a.year || !b.year) continue;
-      if (Math.floor(a.year / 10) !== Math.floor(b.year / 10)) continue;
+  // 3) Same era (same decade) — WORLD layer, weak but factual; saved items only.
+  // Bounded: every pair inside a decade is quadratic noise (3,000+ rows in a 250-item archive), so each item keeps at
+  // most ERA_MAX partners — other domains first, then the closest years.
+  const ERA_MAX = 6;
+  const eraCount = new Map<string, number>();
+  for (const a of saved) {
+    if (!a.year) continue;
+    const decade = Math.floor(a.year / 10);
+    const partners = saved
+      .filter((b) => b.id !== a.id && !!b.year && Math.floor(b.year / 10) === decade)
+      .sort((p, q) => Number(p.kind === a.kind) - Number(q.kind === a.kind) || Math.abs(p.year! - a.year!) - Math.abs(q.year! - a.year!) || p.title.localeCompare(q.title));
+    for (const b of partners) {
+      if ((eraCount.get(a.id) ?? 0) >= ERA_MAX) break;
+      if ((eraCount.get(b.id) ?? 0) >= ERA_MAX) continue;
       const k = key(a.id, b.id, "same_era");
       if (seen.has(k)) continue;
       seen.add(k);
+      eraCount.set(a.id, (eraCount.get(a.id) ?? 0) + 1);
+      eraCount.set(b.id, (eraCount.get(b.id) ?? 0) + 1);
       out.push({
         fromEntityId: a.id, toEntityId: b.id, predicate: "same_era", layer: "world", confidence: 0.6,
-        evidence: { kind: "year", detail: `${a.year} and ${b.year} (${Math.floor(a.year / 10) * 10}s)` },
+        evidence: { kind: "year", detail: `${a.year} and ${b.year} (${decade * 10}s)` },
       });
     }
+  }
   return out;
 }
 

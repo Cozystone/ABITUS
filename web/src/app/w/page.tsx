@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function WorkspaceIndex() {
-  redirect("/w/archive");
+  redirect("/w/home");
 }

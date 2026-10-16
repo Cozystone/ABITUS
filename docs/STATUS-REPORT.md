@@ -1,4 +1,59 @@
-# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 3, post-MVP stabilization)
+# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 4, UI/UX reconstruction)
+
+## CURRENT STATUS
+| Gate | Verdict | Evidence |
+|---|---|---|
+| UI-A App shell | **GREEN** | `e2e/ui.spec.ts` GATE A: top bar, rail, four destinations, legacy redirects, Ctrl/⌘K capture |
+| UI-B Gallery | **GREEN** | GATE B: masonry ≥ 3 columns, ≥ 4 card kinds, search narrows, detail panel, kind menu lists only present kinds |
+| UI-C Board | **GREEN** | GATE C: add from archive, drag, persisted position after reload, undo returns to the saved position |
+| UI-D Constellation | **GREEN** | GATE D: three layers in the legend, propose returns candidates, ≥ 2 edge layers with sourceKind on every edge |
+| UI-E Insights | **GREEN** | GATE E: count matches `/api/entities`, no personality/score wording, model is labelled |
+| UI-F Capture | **GREEN** | GATE F: note saved from the modal, failure shown, card appears, survives re-login |
+| UI-G Responsive | **GREEN** | GATE G at 1440 / 1024 / 768 / 390: rail or bottom nav, no horizontal overflow on five screens + phone capture |
+| UI-H Regression | **GREEN** | unit 23/23 · e2e 23/23 — gates G0–G5 6/6, Gate 4 LLM 3/3, mobile 4/4, UI A–G 10/10 (GATE 5 ported to the v2 capture modal and re-run alone after the suite) (same server, sequential) |
+| Interpretation model | **YELLOW** | No hosted key; the user chose the best local model (llama3.1 8B via Ollama). Pipeline and labelling are honest; wording quality remains modest (`docs/GATE4-LLM-EVAL.md`). |
+| Production | __PROD__ | |
+
+## COMPLETED (this phase)
+- New IA: Home · My World (Gallery / Board / Constellation / Insights on one URL) · Discover · Studio, global Capture (modal, phone screen, share target). Legacy routes redirect with their parameters.
+- App shell with top bar, collapsible rail, right detail panel; Swiss type scale on Inter + Pretendard with Newsreader reserved for quotes/notes; tokens in `globals.css` (`docs/DESIGN-SYSTEM.md`).
+- Typed media cards in a JS masonry (Pinterest/Cosmos REA), sample world for empty archives, honest Studio, Home as "what you kept lately", Insights opening with a sentence.
+- Bug found by the regression and fixed: the `same_era` rule produced every same-decade pair (3,135 rows in a 248-item archive), `listRelations` returned an unordered 5,000-row slice, and propose inserted one row at a time (5.4 s). Now ≤ 6 era partners per item (other domains first), relations newest first, existing pairs skipped, chunked insert — propose 0.46 s on the same archive.
+- Fonts: `next/font` variables on `<html>`, font stacks defined on `:root` as plain variables (the `@theme inline` block is not readable at runtime), custom classes in `@layer components` so utilities override them.
+- Tests: `e2e/ui.spec.ts` (gates A–G), `scripts/screenshots.ts`; `gates/perf/prod-smoke` moved to the `/api/canvas` default board.
+- Docs: `DESIGN-SYSTEM.md`, `UI-RECONSTRUCTION.md`, `GATES.md` (UI-A…H), screenshots (21 files).
+
+## REA EVIDENCE
+- New: `research/rea/visual-discovery/masonry-and-media-cards.md` — Pinterest search grid (`ev_03c9bb2a…`), Cosmos blur-up/CDN (`ev_316038e3…`), captured with `capture_browser_scenario` / `analyze_javascript_application`.
+- Reused: tldraw / Excalidraw (canvas), Cytoscape / Sigma (graph), Are.na (archive), Squoosh (share target).
+- Not observed, stated as such: VSCO (Cloudflare block), mymind (login-only), Obsidian / Logseq / Figma / Miro (no local installs).
+
+## VERIFIED
+Every row above links to an executed Playwright test on the local PGlite stack with the gate-tester account, run after the last code change. Screenshots in `docs/screenshots/` come from the same build. Browser-computed fonts checked: body = Inter, quotes = Newsreader.
+
+## UNVERIFIED
+- Production behaviour of the new UI beyond the smoke test (register → upload → board → restore → delete).
+- Real-device share sheet, HEIC, touch gestures on Board/Constellation at phone size.
+- Whether the sample world and Home actually make a first session feel like "a life that feels like yours" (Gate 6 user sessions not run).
+- Interpretation quality with a stronger model.
+
+## RISKS
+- Interpretation copy from an 8B model can read as generic; the UI labels model and evidence, but the view's value depends on the model the user eventually chooses.
+- Remote covers are fetched live from third parties; slow or missing covers leave tinted cards.
+- The gate-tester workspace keeps growing with every run; tests now tolerate it, but a periodic reset keeps timings representative.
+
+## DECISION
+**SHIP** the reconstruction to production as the new baseline; keep Studio honest (no fake tools) until each tool has its own REA-backed implementation.
+
+## NEXT STEPS
+1. Gate 6: three real first sessions on the production URL (phone and desktop), notes in `docs/UX-REVIEW.md`.
+2. Server-side cover cache (Cover Art Archive / Wikimedia) so cards do not depend on third-party latency.
+3. Collections UI inside Gallery; Korean UI strings.
+4. Re-run Gate 4 with a hosted model when a key exists.
+
+---
+
+# (archived) rev. 3 · 2026-10-16 — post-MVP stabilization
 
 ## CURRENT STATUS
 | Priority | Verdict | Evidence |

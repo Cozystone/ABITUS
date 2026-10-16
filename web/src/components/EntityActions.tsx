@@ -37,7 +37,7 @@ export function EntityActions({ entity }: { entity: Entity }) {
   async function remove() {
     if (!confirm(`Delete “${entity.title}” from your archive? This also removes it from canvases and relations.`)) return;
     await api(`/api/entities/${entity.id}`, { method: "DELETE" });
-    router.push("/w/archive");
+    router.push("/w/world?view=gallery");
     router.refresh();
   }
 

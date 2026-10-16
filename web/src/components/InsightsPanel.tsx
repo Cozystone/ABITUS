@@ -38,7 +38,7 @@ export function InsightsPanel({ initial, titles, ai }: { initial: Hypothesis[]; 
   return (
     <section data-testid="insights-panel">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="serif text-2xl">Interpretations</h2>
+        <h2 className="t-h">Interpretations</h2>
         <button className="btn btn-primary" onClick={generate} disabled={busy} data-testid="insights-generate">
           {busy ? "Thinking…" : "Generate interpretations"}
         </button>
@@ -60,7 +60,7 @@ export function InsightsPanel({ initial, titles, ai }: { initial: Hypothesis[]; 
               <span>· confidence {Math.round(h.confidence * 100)}%</span>
               <span>· {STATUS_LABEL[h.status]}</span>
             </div>
-            <h3 className="serif mt-1 text-xl">{h.title}</h3>
+            <h3 className="t-h mt-1">{h.title}</h3>
             <p className="mt-1 text-sm leading-6">{h.statement}</p>
             <div className="mt-2 text-xs">
               <div className="label">Evidence</div>

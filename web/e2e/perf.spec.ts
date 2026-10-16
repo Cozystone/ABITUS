@@ -16,7 +16,7 @@ async function freshUser(page: Page, tag: string) {
   await page.locator('input[name="displayName"]').fill(`Perf ${run}`);
   await page.locator('input[name="email"]').fill(`perf-${run}@motive.local`);
   await page.locator('input[name="password"]').fill(`perf-${run}-pass!`);
-  await page.getByRole("button", { name: /create archive/i }).click();
+  await page.getByRole("button", { name: /create my world|create archive/i }).click();
   await expect(page).toHaveURL(/\/w\/archive/, { timeout: 60_000 });
 }
 
@@ -66,7 +66,7 @@ for (const n of [100, 500, 1000]) {
   test(`canvas ${n} objects: load, pan frame times, drag, zoom-to-fit, reload`, async ({ page }) => {
     await freshUser(page, `c${n}`);
     const ids = await seedEntities(page, 12);
-    const canvasId = (await page.request.get(`${BASE}/w/canvas`, { maxRedirects: 0 })).headers()["location"]!.split("/").pop()!;
+    const canvasId = (await page.request.get(`${BASE}/api/canvas`).then((r) => r.json())).defaultId as string;
     const cols = Math.ceil(Math.sqrt(n));
     const run = Date.now().toString(36);
     const creates = Array.from({ length: n }, (_, i) => ({ id: `obj_p${n}_${run}_${i}`, entityId: i % 4 === 0 ? null : ids[i % ids.length], kind: i % 4 === 0 ? "note" : "entity", x: (i % cols) * 280, y: Math.floor(i / cols) * 300, w: 240, h: 260, rotation: 0, zIndex: 0, parentId: null, props: i % 4 === 0 ? { text: `note ${i}` } : {} }));
@@ -81,7 +81,7 @@ for (const n of [100, 500, 1000]) {
     expect(createdCount, "objects must exist before measuring the page").toBe(n);
 
     t0 = performance.now();
-    await page.goto(`${BASE}/w/canvas/${canvasId}`);
+    await page.goto(`${BASE}/w/world?view=board&canvas=${canvasId}`);
     await expect(page.getByTestId("canvas-editor")).toBeVisible({ timeout: 120_000 });
     await page.locator("[data-object-id]").first().waitFor({ timeout: 60_000 });
     const load_ms = Math.round(performance.now() - t0);

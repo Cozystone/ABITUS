@@ -22,7 +22,7 @@ test("production smoke: register, upload to Blob, capture, canvas edit, reload r
   await page.locator('input[name="displayName"]').fill(USER.name);
   await page.locator('input[name="email"]').fill(USER.email);
   await page.locator('input[name="password"]').fill(USER.password);
-  await page.getByRole("button", { name: /create archive/i }).click();
+  await page.getByRole("button", { name: /create my world|create archive/i }).click();
   await expect(page).toHaveURL(/\/w\/archive/, { timeout: 60_000 });
   mark("register_ms", t0);
 
@@ -63,7 +63,7 @@ test("production smoke: register, upload to Blob, capture, canvas edit, reload r
   // canvas: load, drag the uploaded image object, zoom, reload, compare
   const canvasId = upJ.placed.canvasId as string;
   t0 = performance.now();
-  await page.goto(`${BASE}/w/canvas/${canvasId}`);
+  await page.goto(`${BASE}/w/world?view=board&canvas=${canvasId}`);
   await expect(page.getByTestId("canvas-editor")).toBeVisible({ timeout: 60_000 });
   mark("canvas_load_ms", t0);
   // drag the most recently placed object (the text card): it is topmost in DOM order, so the pointer cannot hit another card

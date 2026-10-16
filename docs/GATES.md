@@ -12,6 +12,14 @@ Each gate has a pass criterion and a reproducible test. "Test" refers to `web/e2
 | G5 End-to-end | New user: save → arrange → explore relations → discover → respond to interpretation → revisit | GATE 5 test drives the real UI through all six steps | **GREEN** |
 | G5b Production e2e | Register → Blob upload → webp served → canvas drag/zoom → reload restore → delete on the live site | `e2e/prod-smoke.spec.ts` against https://motive-blue.vercel.app (one throwaway account per run) | **GREEN** (6.3 s; register 1.1 s, upload 0.54 s, canvas load 0.57 s) |
 | G5c Mobile capture | Camera/library/link/note in ≤ 3 actions; OS share sheet delivers images, links and text; anonymous shares resume after login | `e2e/mobile-capture.spec.ts` (Pixel 7 emulation) 4/4; real-device share sheet not yet tried | **GREEN (emulated)**, YELLOW on real devices |
+| UI-A App shell | Top bar, rail, four destinations, legacy redirects, ⌘K capture | `e2e/ui.spec.ts` GATE A | **GREEN** |
+| UI-B Gallery | Mixed kinds as typed cards in a masonry; search, filter, detail panel | GATE B | **GREEN** |
+| UI-C Board | Canvas inside My World; drag, undo, persistence across reload | GATE C | **GREEN** |
+| UI-D Constellation | Real relations, three layers distinguishable, evidence on click | GATE D | **GREEN** |
+| UI-E Insights | Built from the user's rows, model labelled, no fake scores | GATE E | **GREEN** |
+| UI-F Capture | Modal saves, failure shown, gallery reflects, survives re-login | GATE F | **GREEN** |
+| UI-G Responsive | 1440 / 1024 / 768 / 390: shell adapts, no overflow | GATE G (4 sizes) | **GREEN** |
+| UI-H Regression | Vitest + original Playwright suites still pass after the rebuild | unit 23/23; gates, Gate 4, mobile suites (see STATUS-REPORT rev. 4) | **GREEN** |
 | G6 User validation | Real users answer: new/useful? better than search/chat? reason to return? willingness to pay? | Not run — requires people, not code | **YELLOW (not started)** |
 
 ## Reproduce

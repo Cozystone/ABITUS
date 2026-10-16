@@ -39,7 +39,7 @@ export async function listRelations(workspaceId: string, entityIds?: string[]): 
   const db = await getDb();
   const conds = [eq(schema.relations.workspaceId, workspaceId)];
   if (entityIds?.length) conds.push(or(inArray(schema.relations.fromEntityId, entityIds), inArray(schema.relations.toEntityId, entityIds))!);
-  return db.select().from(schema.relations).where(and(...conds)).limit(5000);
+  return db.select().from(schema.relations).where(and(...conds)).orderBy(desc(schema.relations.createdAt)).limit(5000);
 }
 
 /** Recursive traversal up to `depth` hops from a start entity (SQL CTE, no graph DB). */
@@ -123,26 +123,37 @@ export async function proposeRelations(workspaceId: string): Promise<{ proposed:
   // Embedding similarity (only when an embedding provider has produced vectors; labeled provider "embeddings")
   const sim = await similarityCandidates(workspaceId).catch(() => [] as RelationCandidate[]);
   cands.push(...sim);
+  // Skip candidates that already exist in either direction, then insert in chunks (one row at a time took > 5 s
+  // once an archive had a few thousand relations).
+  const existingRows = await db
+    .select({ f: schema.relations.fromEntityId, t: schema.relations.toEntityId, p: schema.relations.predicate })
+    .from(schema.relations)
+    .where(eq(schema.relations.workspaceId, workspaceId));
+  const existing = new Set(existingRows.flatMap((r) => [`${r.f}|${r.t}|${r.p}`, `${r.t}|${r.f}|${r.p}`]));
+  const fresh = cands.filter((c) => {
+    const k = `${c.fromEntityId}|${c.toEntityId}|${c.predicate}`;
+    if (existing.has(k)) return false;
+    existing.add(k);
+    existing.add(`${c.toEntityId}|${c.fromEntityId}|${c.predicate}`);
+    return true;
+  });
   let proposed = 0;
-  for (const c of cands) {
-    const res = await db
-      .insert(schema.relations)
-      .values({
-        id: newId("rel"),
-        workspaceId,
-        fromEntityId: c.fromEntityId,
-        toEntityId: c.toEntityId,
-        predicate: c.predicate,
-        layer: c.layer,
-        sourceKind: c.layer === "personal" ? "user" : c.predicate === "semantically_similar" ? "ai" : "rules",
-        provider: c.predicate === "semantically_similar" ? "embeddings" : "rules",
-        confidence: c.confidence,
-        evidence: c.evidence as unknown as Record<string, unknown>,
-        status: c.layer === "personal" ? "accepted" : "proposed",
-      })
-      .onConflictDoNothing()
-      .returning({ id: schema.relations.id });
-    if (res.length) proposed++;
+  for (let i = 0; i < fresh.length; i += 200) {
+    const rows = fresh.slice(i, i + 200).map((c) => ({
+      id: newId("rel"),
+      workspaceId,
+      fromEntityId: c.fromEntityId,
+      toEntityId: c.toEntityId,
+      predicate: c.predicate,
+      layer: c.layer,
+      sourceKind: c.layer === "personal" ? ("user" as const) : c.predicate === "semantically_similar" ? ("ai" as const) : ("rules" as const),
+      provider: c.predicate === "semantically_similar" ? "embeddings" : "rules",
+      confidence: c.confidence,
+      evidence: c.evidence as unknown as Record<string, unknown>,
+      status: c.layer === "personal" ? ("accepted" as const) : ("proposed" as const),
+    }));
+    const res = await db.insert(schema.relations).values(rows).onConflictDoNothing().returning({ id: schema.relations.id });
+    proposed += res.length;
   }
   return { proposed, candidates: cands };
 }

@@ -1,148 +1,296 @@
 @import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
-/* MOTIVE design tokens — editorial, archival, tactile. Content is the protagonist; chrome stays quiet. */
+/* MOTIVE design tokens v2 — warm paper, charcoal ink, one point colour. See docs/DESIGN-SYSTEM.md */
 :root {
-  --paper: #f4f1ea;
-  --paper-2: #ebe7dd;
-  --paper-3: #e0dbce;
-  --ink: #16150f;
-  --ink-2: #4a4739;
-  --ink-3: #8a8574;
-  --line: #d6d0c2;
-  --accent: #b5452b; /* oxide red */
-  --accent-2: #2f4f8f; /* archive blue */
+  --bg: #f6f4ef;
+  --surface: #efebe3;
+  --surface-2: #e6e1d6;
+  --ink: #141311;
+  --ink-2: #4b4942;
+  --ink-3: #8b877b;
+  --line: #dcd7cc;
+  --accent: #b5452b;
+  --focus: #2f4f8f;
   --ok: #3b6b3a;
   --warn: #9a6a1b;
-  --shadow: 0 1px 2px rgba(22, 21, 15, 0.08), 0 8px 24px -12px rgba(22, 21, 15, 0.25);
-  --radius: 4px;
+  --shadow-1: 0 1px 2px rgba(20, 19, 17, 0.06), 0 2px 8px -4px rgba(20, 19, 17, 0.18);
+  --shadow-2: 0 2px 4px rgba(20, 19, 17, 0.08), 0 16px 40px -16px rgba(20, 19, 17, 0.35);
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-1: 120ms;
+  --t-2: 200ms;
+  --t-3: 300ms;
+  --topbar: 56px;
+  --rail: 220px;
+  --rail-narrow: 64px;
+  --panel: 380px;
+  /* font stacks as plain variables too (the @theme block below is inline, so these are the ones runtime CSS can read) */
+  --font-sans: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 :root[data-theme="dark"],
 :root:not([data-theme="light"]) {
   @media (prefers-color-scheme: dark) {
-    --paper: #171613;
-    --paper-2: #1f1d19;
-    --paper-3: #2a2721;
-    --ink: #ece7da;
-    --ink-2: #b8b2a2;
-    --ink-3: #7d7868;
-    --line: #35322b;
+    --bg: #141311;
+    --surface: #1c1b18;
+    --surface-2: #262420;
+    --ink: #ece8df;
+    --ink-2: #b9b4a8;
+    --ink-3: #7c786d;
+    --line: #35322c;
     --accent: #d8694c;
-    --accent-2: #7f9ad6;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -12px rgba(0, 0, 0, 0.7);
+    --focus: #7f9ad6;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -4px rgba(0, 0, 0, 0.6);
+    --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.5), 0 16px 40px -16px rgba(0, 0, 0, 0.8);
   }
 }
 
 @theme inline {
-  --color-paper: var(--paper);
-  --color-paper-2: var(--paper-2);
-  --color-paper-3: var(--paper-3);
+  --color-bg: var(--bg);
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-paper-2: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-paper-3: var(--surface-2);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
+  --color-accent-2: var(--focus);
+  --color-focus: var(--focus);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-serif), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --radius-1: var(--r-1);
+  --radius-2: var(--r-2);
+  --radius-3: var(--r-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-1: 0ms;
+    --t-2: 0ms;
+    --t-3: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html,
 body {
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
+  /* next/font variables live on <html>; reference them directly so the stack never collapses to the browser default */
+  font-family: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-h1,
-h2,
-h3,
-.serif {
-  font-family: var(--font-serif);
+@layer components {
+/* Type scale */
+.t-display {
+  font-size: 36px;
+  line-height: 40px;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+.t-title {
+  font-size: 22px;
+  line-height: 28px;
   letter-spacing: -0.01em;
+  font-weight: 600;
+}
+.t-h {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.t-body {
+  font-size: 14px;
+  line-height: 20px;
+}
+.t-small {
+  font-size: 13px;
+  line-height: 18px;
+}
+.t-micro {
+  font-size: 12px;
+  line-height: 16px;
+}
+.serif {
+  font-family: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+}
+.label {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.kind {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
 }
 
-a {
-  text-underline-offset: 3px;
-}
-
+/* Surfaces and controls */
 .card {
-  background: var(--paper-2);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-2);
 }
-
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.45rem 0.8rem;
-  font-size: 0.8125rem;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: transparent;
+  padding: 0.5rem 0.85rem;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  background: var(--surface);
   color: var(--ink);
-  line-height: 1.1;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background var(--t-1) var(--ease), border-color var(--t-1) var(--ease), color var(--t-1) var(--ease), transform var(--t-1) var(--ease);
+  min-height: 36px;
 }
 .btn:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--surface-2);
+  border-color: var(--ink-3);
+}
+.btn:active {
+  transform: translateY(1px);
 }
 .btn-primary {
   background: var(--ink);
-  color: var(--paper);
+  border-color: var(--ink);
+  color: var(--bg);
 }
 .btn-primary:hover {
   background: var(--accent);
   border-color: var(--accent);
+  color: #fff;
 }
 .btn-ghost {
-  border-color: var(--line);
+  background: transparent;
+  border-color: transparent;
   color: var(--ink-2);
 }
 .btn-ghost:hover {
-  background: var(--paper-3);
+  background: var(--surface-2);
   color: var(--ink);
+  border-color: transparent;
 }
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+  transform: none;
 }
-
 .input {
   width: 100%;
-  padding: 0.55rem 0.7rem;
-  background: var(--paper);
+  min-height: 38px;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-1);
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: 14px;
+  line-height: 20px;
+  transition: border-color var(--t-1) var(--ease), box-shadow var(--t-1) var(--ease);
+}
+.input::placeholder {
+  color: var(--ink-3);
 }
 .input:focus {
   outline: none;
   border-color: var(--ink);
 }
 
-.kind {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+/* Keyboard focus: visible everywhere, never removed for mouse-only aesthetics */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-.label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+/* Motion helpers */
+.lift {
+  transition: transform var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease), border-color var(--t-2) var(--ease);
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-1);
+}
+.reveal {
+  transition: filter var(--t-3) var(--ease), opacity var(--t-3) var(--ease);
+}
+.reveal[data-loaded="false"] {
+  filter: blur(12px);
+  opacity: 0.6;
+}
+.reveal[data-loaded="true"] {
+  filter: blur(0);
+  opacity: 1;
+}
+@keyframes motive-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-up {
+  animation: motive-fade-up var(--t-3) var(--ease) both;
+}
+@keyframes motive-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.slide-in {
+  animation: motive-slide-in var(--t-2) var(--ease) both;
+}
+@keyframes motive-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: motive-shimmer 1.4s linear infinite;
+  border-radius: var(--r-2);
+}
+
 }
 
 .canvas-grid {
@@ -151,7 +299,7 @@ a {
 
 ::selection {
   background: var(--accent);
-  color: var(--paper);
+  color: #fff;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
