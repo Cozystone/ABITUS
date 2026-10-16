@@ -16,6 +16,7 @@
     "@anthropic-ai/sdk": "^0.134.0",
     "@electric-sql/pglite": "^0.5.10",
     "@electric-sql/pglite-pgvector": "^0.0.11",
+    "@vercel/blob": "^2.8.2",
     "bcryptjs": "^3.0.3",
     "cytoscape": "^3.34.3",
     "drizzle-orm": "^0.45.4",
@@ -46,13 +47,5 @@
     "typescript": "^5",
     "vitest": "^5.0.4"
   },
-  "packageManager": "pnpm@12.4.1",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "esbuild",
-      "@tailwindcss/oxide",
-      "unrs-resolver"
-    ]
-  }
+  "packageManager": "pnpm@12.4.1"
 }

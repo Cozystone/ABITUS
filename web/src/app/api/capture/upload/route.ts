@@ -4,6 +4,7 @@ import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
 import { getStorage } from "@/lib/storage";
 import { applyCanvasBatch, ensureDefaultCanvas } from "@/lib/services/workspace";
+import { embedEntity } from "@/lib/ai/embeddings";
 
 export async function POST(req: Request) {
   return withUser(async (user) => {
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
       })
       .returning();
     await db.insert(schema.tasteSignals).values({ id: newId("sig"), workspaceId: user.workspaceId, entityId: entity.id, kind: "saved" });
+    await embedEntity(entity).catch(() => {});
     let placed: { canvasId: string; objectId: string } | null = null;
     if (placeOnCanvas) {
       const canvas = await ensureDefaultCanvas(user.workspaceId);

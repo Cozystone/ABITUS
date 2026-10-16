@@ -30,7 +30,7 @@ class OllamaProvider implements AiProvider {
   model = process.env.OLLAMA_MODEL ?? "llama3.1";
   async available() {
     try {
-      const r = await fetch(`${OLLAMA()}/api/tags`, { signal: AbortSignal.timeout(1500) });
+      const r = await fetch(`${OLLAMA()}/api/tags`, { signal: AbortSignal.timeout(4000) });
       if (!r.ok) return false;
       const j = (await r.json()) as { models?: { name: string }[] };
       return (j.models ?? []).some((m) => m.name.startsWith(this.model));
@@ -65,7 +65,7 @@ class OllamaEmbeddings implements EmbeddingProvider {
   dimensions = 768;
   async available() {
     try {
-      const r = await fetch(`${OLLAMA()}/api/tags`, { signal: AbortSignal.timeout(1500) });
+      const r = await fetch(`${OLLAMA()}/api/tags`, { signal: AbortSignal.timeout(4000) });
       if (!r.ok) return false;
       const j = (await r.json()) as { models?: { name: string }[] };
       return (j.models ?? []).some((m) => m.name.startsWith(this.model));
@@ -120,14 +120,15 @@ export async function getAiProvider(): Promise<AiProvider> {
   const forced = process.env.MOTIVE_AI_PROVIDER;
   const order: AiProvider[] = forced === "ollama" ? [new OllamaProvider()] : forced === "anthropic" ? [new AnthropicProvider()] : forced === "none" ? [] : [new AnthropicProvider(), new OllamaProvider()];
   for (const p of order) if (await p.available()) return (cachedText = { at: Date.now(), p }).p;
-  return (cachedText = { at: Date.now(), p: new NoneProvider() }).p;
+  return (cachedText = { at: Date.now() - TTL + 3000, p: new NoneProvider() }).p; // negative result expires in 3 s
 }
 
 export async function getEmbeddingProvider(): Promise<EmbeddingProvider> {
   if (cachedEmbed && Date.now() - cachedEmbed.at < TTL) return cachedEmbed.p;
   const p = new OllamaEmbeddings();
-  const chosen = (await p.available()) ? p : new NoneEmbeddings();
-  cachedEmbed = { at: Date.now(), p: chosen };
+  const ok = await p.available();
+  const chosen = ok ? p : new NoneEmbeddings();
+  cachedEmbed = { at: ok ? Date.now() : Date.now() - TTL + 3000, p: chosen }; // negative result expires in 3 s
   return chosen;
 }
 

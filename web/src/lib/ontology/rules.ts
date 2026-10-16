@@ -8,7 +8,7 @@ import type { Entity, Relation } from "@/lib/db/schema";
 export interface RelationCandidate {
   fromEntityId: string;
   toEntityId: string;
-  predicate: "shared_maker" | "shared_attribute" | "same_era" | "placed_near";
+  predicate: "shared_maker" | "shared_attribute" | "same_era" | "placed_near" | "semantically_similar";
   layer: "interpretation" | "world" | "personal";
   confidence: number;
   evidence: { kind: string; detail: string; via?: string[] };
@@ -21,7 +21,9 @@ function normalize(s: string): string {
 }
 
 /** Internal bookkeeping keys that must never count as shared cultural attributes. */
-const IGNORED_ATTRS = new Set(["derivedFrom", "isFactNode", "url", "text", "oembed", "thumbKey", "displayKey", "mime", "width", "height", "siteName", "ogType", "author", "durationMs", "releaseId"]);
+const IGNORED_ATTRS = new Set(["derivedFrom", "isFactNode", "instanceOf", "url", "text", "oembed", "thumbKey", "displayKey", "mime", "width", "height", "siteName", "ogType", "author", "durationMs", "releaseId"]);
+/** Tags that merely restate the kind carry no taste signal ("film" shared by two films). */
+const GENERIC_TAGS = new Set(["film", "movie", "feature film", "album", "song", "single", "recording", "track", "human", "person", "place", "object", "artwork", "painting", "building", "city", "brand", "book", "video", "music"]);
 
 function isFactNode(e: Lite): boolean {
   return !!(e.attributes as { isFactNode?: boolean } | null)?.isFactNode;
@@ -71,7 +73,7 @@ export function ruleCandidates(entities: Lite[], worldRelations: Pick<Relation, 
   // 2) Shared attribute / tag across DIFFERENT kinds (cross-domain is the interesting case).
   //    Only items the user actually saved take part; provider fact nodes are connective tissue, not taste.
   const saved = entities.filter((e) => !isFactNode(e));
-  const attrs = saved.map((e) => ({ e, a: attrStrings(e), tags: new Set((e.tags ?? []).map(normalize)) }));
+  const attrs = saved.map((e) => ({ e, a: attrStrings(e), tags: new Set((e.tags ?? []).map(normalize).filter((t) => !GENERIC_TAGS.has(t) && t !== e.kind)) }));
   for (let i = 0; i < attrs.length; i++)
     for (let j = i + 1; j < attrs.length; j++) {
       const A = attrs[i], B = attrs[j];

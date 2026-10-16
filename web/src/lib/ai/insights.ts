@@ -9,6 +9,88 @@ import { getAiProvider } from "./providers";
 import { AiUnavailableError } from "./types";
 import { ruleCandidates } from "@/lib/ontology/rules";
 
+const JUDGE_SYSTEM = `You are a strict fact checker for MOTIVE. For each evidence note you receive the note and the listed data of the items it cites.
+Default verdict is UNSUPPORTED. A note is SUPPORTED only if you can copy, verbatim, a fragment of the listed data (a fact, attribute, tag, subtitle or note text) that directly backs the claim for the cited item. Put that fragment in "quote" exactly as it appears. Do not paraphrase. If no fragment backs the claim, leave "quote" empty and mark unsupported.
+Return ONLY JSON: {"verdicts":[{"index":0,"supported":true,"quote":"..."}]} with one verdict per note index.`;
+
+const JudgeOut = z.object({ verdicts: z.array(z.object({ index: z.number().int(), supported: z.boolean(), quote: z.string().max(400).optional() })) });
+
+const GENERAL_KNOWLEDGE = /^\s*\(general knowledge\)/i;
+
+function normalizeForMatch(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/** Parse the model's JSON leniently (code fences, leading prose) but validate strictly. */
+function extractJson(text: string): unknown {
+  const cleaned = text.replace(/```(?:json)?/gi, "");
+  const start = Math.min(...[cleaned.indexOf("{"), cleaned.indexOf("[")].filter((i) => i >= 0));
+  const end = Math.max(cleaned.lastIndexOf("}"), cleaned.lastIndexOf("]"));
+  if (!Number.isFinite(start) || end <= start) throw new Error("no JSON in model output");
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+/** Small models often return a bare array, a single hypothesis, or a differently named key; normalise to {hypotheses: []}. */
+function normalizeHypotheses(raw: unknown): unknown {
+  if (Array.isArray(raw)) return { hypotheses: raw };
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    if (Array.isArray(o.hypotheses)) return raw;
+    const arr = Object.values(o).find((v) => Array.isArray(v) && v.every((x) => x && typeof x === "object" && "statement" in (x as object)));
+    if (arr) return { hypotheses: arr };
+    if ("statement" in o && "evidence" in o) return { hypotheses: [o] };
+  }
+  return raw;
+}
+
+async function verifyGrounding(
+  ai: { complete: (r: { system: string; user: string; json?: boolean; maxTokens?: number }) => Promise<{ text: string }> },
+  candidates: InsightDraft[],
+  byId: Map<string, Entity>,
+  relations: Relation[],
+  titles: Map<string, string>,
+): Promise<{ drafts: InsightDraft[]; dropped: number; judged: number }> {
+  // Notes explicitly marked as general knowledge skip the data check but cost confidence; everything else must be
+  // backed by a verbatim fragment of the cited items' listed data, which the code verifies — the model's opinion alone
+  // is not trusted (small models approve almost anything).
+  const notes: { h: number; e: number; text: string; data: string }[] = [];
+  candidates.forEach((h, hi) => h.evidence.forEach((ev, ei) => {
+    if (GENERAL_KNOWLEDGE.test(ev.note)) return;
+    const data = ev.entityIds.map((id) => (byId.get(id) ? describe(byId.get(id)!, relations, titles) : `- id=${id} (unknown)`)).join("\n");
+    notes.push({ h: hi, e: ei, text: `NOTE ${notes.length}: "${ev.note}"\nCITED ITEMS:\n${data}`, data: normalizeForMatch(data) });
+  }));
+  if (!notes.length) return { drafts: candidates, dropped: 0, judged: 0 };
+  const res = await ai.complete({ system: JUDGE_SYSTEM, user: notes.map((n) => n.text).join("\n\n") + "\n\nRespond with JSON only.", json: true, maxTokens: 1400 });
+  const parsed = JudgeOut.safeParse(extractJson(res.text));
+  if (!parsed.success) throw new Error("judge output invalid");
+  const supportedIdx = new Set<number>();
+  for (const v of parsed.data.verdicts) {
+    const n = notes[v.index];
+    if (!n || !v.supported || !v.quote) continue;
+    const q = normalizeForMatch(v.quote);
+    if (q.length >= 4 && n.data.includes(q)) supportedIdx.add(v.index); // deterministic check
+  }
+  let dropped = 0;
+  const drafts: InsightDraft[] = [];
+  candidates.forEach((h, hi) => {
+    let generalCount = 0;
+    const kept = h.evidence.filter((ev, ei) => {
+      if (GENERAL_KNOWLEDGE.test(ev.note)) {
+        generalCount++;
+        return true;
+      }
+      const idx = notes.findIndex((n) => n.h === hi && n.e === ei);
+      const ok = idx >= 0 && supportedIdx.has(idx);
+      if (!ok) dropped++;
+      return ok;
+    });
+    if (!kept.length) return; // nothing grounded → hypothesis dropped
+    const penalty = (h.evidence.length - kept.length) * 0.15 + generalCount * 0.1;
+    drafts.push({ ...h, evidence: kept, confidence: Math.max(0.05, Math.round((h.confidence - penalty) * 100) / 100) });
+  });
+  return { drafts, dropped, judged: notes.length };
+}
+
 export interface InsightDraft {
   title: string;
   statement: string;
@@ -39,7 +121,10 @@ Propose at most 5 hypotheses about what connects them. Rules:
 - A hypothesis is about qualities (structure, materiality, rhythm, light, restraint, improvisation, time, texture, scale, humour...) — not personality, not psychology, not diagnosis, not "vintage vibe"-style labels.
 - Every hypothesis MUST cite entity ids from the list as evidence, with a one-line note explaining the link.
 - Include counterexamples from the list when they weaken the hypothesis. Lower confidence when evidence is thin or single-domain.
-- Prefer cross-domain connections (a film and a building, a track and a place). Do not force connections; fewer, stronger hypotheses are better.
+- Prefer cross-domain connections (a film and a building, a track and a place). Each hypothesis should draw on at least three different kinds of object. Do not force connections; fewer, stronger hypotheses are better.
+- Ground every evidence note in the facts, attributes, tags or notes listed for that item, or in widely known properties of the work itself (its structure, material, pacing, light, form). Never invent properties that are not given or not generally known (for example, do not describe album cover art, packaging or reception unless it is listed). If a note relies on general knowledge rather than the listed data, begin it with "(general knowledge)".
+- Avoid generic labels ("minimalism", "vintage", "aesthetic") as the whole hypothesis; name the specific observable quality (pacing, material, light, scale, repetition, silence, improvisation...) and say how it shows up in each cited item.
+- Do not reuse the same pair of items as evidence in more than one hypothesis.
 - Write statements as tentative interpretations ("may", "seems", "one reading is"), in the user's language if obvious, else English.
 Return ONLY JSON: {"hypotheses":[{"title","statement","evidence":[{"entity_ids":[],"note"}],"counterexamples":[{"entity_ids":[],"note"}],"confidence"}]}`;
 
@@ -95,21 +180,34 @@ export async function generateInsights(entities: Entity[], relations: Relation[]
   }
   if (visible.length < 2) return { drafts, provider: "rules", model: null, note: "Save at least two items to generate interpretations." };
 
-  const user = `Saved objects (${visible.length}):\n${visible.slice(0, 40).map((e) => describe(e, relations, titles)).join("\n")}\n\nRespond with JSON only.`;
+  const user = `Saved objects (${visible.length}):\n${visible.slice(0, 24).map((e) => describe(e, relations, titles)).join("\n")}\n\nRespond with JSON only.`;
   try {
-    const res = await ai.complete({ system: SYSTEM, user, json: true, maxTokens: 1800 });
-    const jsonText = res.text.slice(res.text.indexOf("{"), res.text.lastIndexOf("}") + 1);
-    const parsed = LlmOut.safeParse(JSON.parse(jsonText));
-    if (!parsed.success) return { drafts, provider: ai.id, model: res.model, note: "LLM output failed validation; rule hypotheses only." };
+    let res = await ai.complete({ system: SYSTEM, user, json: true, maxTokens: 1800 });
+    let parsed = LlmOut.safeParse(normalizeHypotheses(extractJson(res.text)));
+    if (!parsed.success) {
+      // one retry with the validation errors fed back; small models often miss a required field on the first try
+      const issues = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+      res = await ai.complete({ system: SYSTEM, user: `${user}\n\nYour previous answer was rejected (${issues}). Return valid JSON matching the schema exactly.`, json: true, maxTokens: 1800 });
+      parsed = LlmOut.safeParse(normalizeHypotheses(extractJson(res.text)));
+    }
+    if (!parsed.success) {
+      console.warn("[insights] LLM output rejected:", res.text.slice(0, 600));
+      return { drafts, provider: ai.id, model: res.model, note: `LLM output failed validation twice; rule hypotheses only. (${parsed.error.issues[0]?.path.join(".")}: ${parsed.error.issues[0]?.message}) raw: ${res.text.replace(/\s+/g, " ").slice(0, 240)}` };
+    }
+    const candidates: InsightDraft[] = [];
     for (const h of parsed.data.hypotheses) {
       const evidence = h.evidence
         .map((ev) => ({ entityIds: ev.entity_ids.filter((i) => ids.has(i)), note: ev.note }))
         .filter((ev) => ev.entityIds.length > 0);
       if (!evidence.length) continue; // uncited → dropped
       const counterexamples = h.counterexamples.map((c) => ({ entityIds: c.entity_ids.filter((i) => ids.has(i)), note: c.note }));
-      drafts.push({ title: h.title, statement: h.statement, evidence, counterexamples, confidence: h.confidence, provider: ai.id, model: res.model });
+      candidates.push({ title: h.title, statement: h.statement, evidence, counterexamples, confidence: h.confidence, provider: ai.id, model: res.model });
     }
-    return { drafts, provider: ai.id, model: res.model };
+    // Grounding pass: each evidence note is judged against the cited items' listed data; unsupported notes are removed.
+    const byId = new Map(visible.map((e) => [e.id, e]));
+    const grounded = await verifyGrounding(ai, candidates, byId, relations, titles).catch(() => ({ drafts: candidates, dropped: 0, judged: 0 }));
+    drafts.push(...grounded.drafts);
+    return { drafts, provider: ai.id, model: res.model, note: grounded.judged ? `Grounding check: ${grounded.dropped} of ${grounded.judged} evidence notes dropped as unsupported.` : undefined };
   } catch (err) {
     if (err instanceof AiUnavailableError) return { drafts, provider: "rules", model: null, note: err.message };
     return { drafts, provider: ai.id, model: ai.model, note: `LLM call failed: ${(err as Error).message}` };

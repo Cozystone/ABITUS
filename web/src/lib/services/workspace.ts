@@ -6,7 +6,8 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
 import type { CanvasObject, Entity, Relation } from "@/lib/db/schema";
-import { ruleCandidates, proximityCandidates } from "@/lib/ontology/rules";
+import { ruleCandidates, proximityCandidates, type RelationCandidate } from "@/lib/ontology/rules";
+import { similarityCandidates } from "@/lib/ai/embeddings";
 import { getStorage } from "@/lib/storage";
 
 /** Normalise raw query results across the pg and pglite drivers. */
@@ -119,6 +120,9 @@ export async function proposeRelations(workspaceId: string): Promise<{ proposed:
     const objs = await db.select().from(schema.canvasObjects).where(eq(schema.canvasObjects.canvasId, c.id));
     cands.push(...proximityCandidates(objs));
   }
+  // Embedding similarity (only when an embedding provider has produced vectors; labeled provider "embeddings")
+  const sim = await similarityCandidates(workspaceId).catch(() => [] as RelationCandidate[]);
+  cands.push(...sim);
   let proposed = 0;
   for (const c of cands) {
     const res = await db
@@ -130,8 +134,8 @@ export async function proposeRelations(workspaceId: string): Promise<{ proposed:
         toEntityId: c.toEntityId,
         predicate: c.predicate,
         layer: c.layer,
-        sourceKind: c.layer === "personal" ? "user" : "rules",
-        provider: "rules",
+        sourceKind: c.layer === "personal" ? "user" : c.predicate === "semantically_similar" ? "ai" : "rules",
+        provider: c.predicate === "semantically_similar" ? "embeddings" : "rules",
         confidence: c.confidence,
         evidence: c.evidence as unknown as Record<string, unknown>,
         status: c.layer === "personal" ? "accepted" : "proposed",

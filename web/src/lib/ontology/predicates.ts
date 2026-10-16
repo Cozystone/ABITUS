@@ -55,6 +55,7 @@ export const PREDICATES: PredicateDef[] = [
   { id: "contrasts", label: "contrasts with", layer: "interpretation", symmetric: true, description: "Meaningful opposition" },
   { id: "shared_maker", label: "shares a maker with", layer: "interpretation", symmetric: true, description: "Derived from world facts" },
   { id: "shared_attribute", label: "shares an attribute with", layer: "interpretation", symmetric: true, description: "Derived from world facts" },
+  { id: "semantically_similar", label: "reads similarly to", layer: "interpretation", symmetric: true, description: "Embedding similarity (model recorded in evidence)" },
 ];
 
 export const PREDICATE_BY_ID = new Map(PREDICATES.map((p) => [p.id, p]));

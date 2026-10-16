@@ -59,9 +59,16 @@ let instance: StorageAdapter | undefined;
 
 export function getStorage(): StorageAdapter {
   if (instance) return instance;
-  const driver = process.env.STORAGE_DRIVER ?? "fs";
+  const driver = process.env.STORAGE_DRIVER ?? (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID || process.env.VERCEL ? "blob" : "fs");
+  if (driver === "blob") {
+    // Lazy require keeps the fs path free of the SDK; VercelBlobStorage dynamically imports @vercel/blob.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { VercelBlobStorage } = require("./blob") as typeof import("./blob");
+    instance = new VercelBlobStorage();
+    return instance;
+  }
   if (driver === "s3") {
-    throw new Error("STORAGE_DRIVER=s3 is declared but the S3 adapter is not configured in this build. Use fs for the MVP.");
+    throw new Error("STORAGE_DRIVER=s3 is declared but the S3 adapter is not configured in this build. Use fs or blob.");
   }
   const root = process.env.MOTIVE_DATA_DIR
     ? path.resolve(process.env.MOTIVE_DATA_DIR, "uploads")

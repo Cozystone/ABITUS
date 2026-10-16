@@ -10,6 +10,7 @@ import { classifyInput } from "./classify";
 import { fetchUrlMeta, urlMetaToCandidate, searchMusic, searchWikidata, searchFilms, tmdbEnabled } from "@/lib/providers";
 import type { EntityCandidate, WorldFact } from "@/lib/providers";
 import type { Entity, EntityKind, Source } from "@/lib/db/schema";
+import { embedEntity } from "@/lib/ai/embeddings";
 
 export interface ResolveResult {
   input: ReturnType<typeof classifyInput>;
@@ -115,6 +116,7 @@ export async function saveCandidate(workspaceId: string, cand: EntityCandidate, 
     .returning();
   await db.insert(schema.tasteSignals).values({ id: newId("sig"), workspaceId, entityId, kind: "saved", weight: 1 });
   const worldRelations = await materializeWorldFacts(workspaceId, entity, cand.worldFacts ?? [], cand.provider);
+  await embedEntity(entity).catch((e) => console.warn("embedding skipped:", (e as Error).message));
   return { entity, source, worldRelations };
 }
 

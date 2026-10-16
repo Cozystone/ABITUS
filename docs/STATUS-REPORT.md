@@ -1,51 +1,46 @@
-# MOTIVE — Status Report (PART 15 format) · 2026-10-16
+# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 2, after Gate 4 and deployment)
 
 ## CURRENT STATUS
-**GREEN** for the MVP core (capture, canvas, ontology, rule-based insight, provider-backed discovery, persistence, tests).
-**YELLOW** for LLM-quality taste interpretation (implemented, not exercisable here: no Anthropic key and no running Ollama on this machine) and for user validation (Gate 6 not started).
-No RED items.
+**GREEN** — MVP core (capture, canvas, ontology, rule-based insight, embeddings, provider-backed discovery, persistence on PostgreSQL), production deployment, test suites.
+**RED (model, not pipeline)** — llama3.1 8B as the taste-interpretation model: structurally valid but roughly half of its evidence is ungrounded; under strict grounding almost nothing survives (`docs/GATE4-LLM-EVAL.md`).
+**YELLOW** — user validation (Gate 6 not started); LLM path with a frontier model not yet run (no Anthropic key supplied).
 
-## COMPLETED
-- Phase 0: REA environment verified (doctor log, MCP session inventory, exported evidence bundle).
-- Phase 1: REA mechanism research on five real targets across three groups — tldraw (`@tldraw/editor`, `@tldraw/store`), Excalidraw (package + live site), Are.na (live site + public REST v2), Cytoscape.js, Sigma.js. Evidence contract documents in `research/rea/`.
-- Phase 2: architecture decision record (`docs/ARCHITECTURE.md`): Next.js + Drizzle + PostgreSQL/pgvector (embedded PGlite for zero-infra dev), own canvas core, Cytoscape for the graph view, replaceable AI/provider/storage adapters, three-layer graph in relational tables.
-- Phase 3 spikes folded into tested modules: `canvas-core` (camera math, reversible diffs + history, R-tree index) and `ontology/rules` (world-path and shared-attribute candidate extraction).
-- Phase 4 MVP: accounts, workspace, universal capture (URL/OpenGraph+oEmbed, image upload with sharp variants, quotes/notes, MusicBrainz, Wikidata, optional TMDB), archive, infinite canvas (pan/zoom/select/drag/resize/group/connect/notes/sections/undo-redo/culling/debounced persistence/arrangement proposals), connections view (three layers, evidence panel, accept/reject, candidate proposal and clearing), interpretations with evidence/counterexamples/confidence/provider and four-way feedback, discovery in three modes with provenance, experiences, privacy per item, delete.
-- Phase 5 QA: 23 unit tests, 6 Playwright gate tests (G0–G5) passing; manual browser verification of every view including reload persistence and image upload.
+## COMPLETED (since rev. 1)
+- **Deployment**: https://motive-blue.vercel.app on Vercel (Next.js 16, Node 24, pnpm 12), Neon Postgres with pgvector 0.8.6 provisioned via the Vercel Marketplace, private Vercel Blob store `motive-uploads` for images, `MOTIVE_AI_PROVIDER=none` in production (rules + embeddings only). Two build failures fixed along the way (pnpm 12 `allowBuilds` policy denying sharp/unrs-resolver).
+- **Storage adapter**: `web/src/lib/storage/blob.ts` (private blobs served through the workspace-gated `/api/files` route); fs adapter stays the local default.
+- **Embeddings**: `web/src/lib/ai/embeddings.ts` — entity text builder, embed-on-save, `/api/embeddings` backfill, pgvector cosine similarity candidates (`semantically_similar`, provider "embeddings", model recorded in evidence, identical titles excluded).
+- **LLM interpretation hardening**: tolerant JSON extraction and one retry with validation feedback; deterministic grounding pass (the judge must quote a verbatim data fragment that the code verifies; "(general knowledge)" notes allowed at a confidence penalty); prompt no longer contains example phrases (8B models parrot them).
+- **Local LLM environment**: Ollama 0.40.3 with `llama3.1` and `nomic-embed-text` on an RTX 5080. The user's `~/.ollama/models` is an NTFS junction, which Ollama 0.40 cannot read manifests through; running the server with `OLLAMA_MODELS` set to the real directory (port 11435) fixed it.
+- **Rules cleanup**: fact nodes and bookkeeping attributes (`instanceOf`, generic kind tags) no longer generate shared-attribute noise; stale proposals can be cleared.
+- **Tests**: `e2e/gate4-llm.spec.ts` (image upload with 401 for strangers; LLM labelling/citation; embeddings evidence) — 3/3 with Ollama; `e2e/gates.spec.ts` G0–G5 6/6 now executed against Neon Postgres; unit 23/23.
 
 ## REA EVIDENCE
-- Invocation table and evidence IDs: `research/rea/_phase0/README.md`.
-- Per-target documents: `research/rea/tldraw/canvas-camera-store-persistence.md`, `research/rea/excalidraw/scene-model-and-rendering.md`, `research/rea/arena/block-model-and-api-shape.md`, `research/rea/cytoscape/viewport-and-renderer.md`, `research/rea/sigma/camera-and-webgl.md`.
-- Raw captures: `research/rea/*/evidence/*.json` (git-ignored), exported bundle `research/rea/_phase0/evidence-bundle.json` (16 records, 309 MB, git-ignored).
-- Not analyzed (stated, not claimed): Figma, Miro, Fabrie, Pinterest, Cosmos, mymind, Eagle, Obsidian, Logseq, TheBrain, Neo4j Bloom (no licensed local installs; proprietary bundles not targeted). Groups D and E deferred to post-MVP.
+Unchanged: `research/rea/_phase0/README.md` and the five target documents. No new REA runs were needed for this phase (AI providers and hosting are not reverse-engineering targets).
 
-## VERIFIED (by executed tests or direct observation)
-- Camera transform invertibility, cursor-anchored zoom, clamping, fit; diff reverse/squash/undo; spatial index incremental updates and 10k-object query (unit tests).
-- 100-object canvas placement, real drag, reload with exact position and camera restore (G1).
-- Quote/music/film/URL capture through live providers with provenance and world facts (G2); image upload with sha256, variants, dominant colour and authenticated serving (manual, logged in this session).
-- Five entity kinds, user-declared and rule-derived relations with evidence, 2-hop recursive traversal (G3).
-- Hypotheses always cite entity ids; feedback persists and emits taste signals; discovery items carry reason, evidence and provider (G4). Live adjacent discovery returned *2046* and *A City of Sadness* from the Wong Kar-wai / Tony Leung hubs.
-- Full first-session loop through the real UI (G5).
+## VERIFIED
+- PostgreSQL + pgvector mode end to end (gates on Neon), Vercel production responds (`/api/status` 200, auth redirect 307), Blob adapter compiles and is selected under `VERCEL`.
+- Embedding backfill (67 fact nodes + 16 items in the eval archive), cross-domain similarity candidates with model evidence.
+- LLM path with a real model: provider/model labels, citation enforcement, grounding check (true claim passes, false claim rejected in a probe), feedback persists.
+- Image upload end to end in the automated suite.
 
 ## UNVERIFIED
-- LLM interpretation quality (Anthropic/Ollama paths are implemented with id-citation validation and uncited-claim dropping, but have not been run here).
-- Embedding-based similarity (pgvector column and Ollama embedding provider exist; no embeddings were generated).
-- Performance beyond ~100 objects on the canvas and beyond a few hundred nodes in the graph view (culling and R-tree are in place; not load-tested).
-- Behaviour on PostgreSQL proper (all runs used embedded PGlite; the migration SQL and `CREATE EXTENSION vector` path are shared but untested against a server).
-- Cross-domain and serendipity discovery quality (they return provider-backed items with evidence, but relevance is thin until archives have richer attributes).
+- Blob adapter at runtime in production (no upload was performed on the live site yet; local runs use fs).
+- Interpretation quality with a frontier model (Claude Sonnet 5.5) — the prompt and grounding pipeline are ready; needs `ANTHROPIC_API_KEY`.
+- Embedding similarity as *insight*: it clusters by language/region/genre more than sensibility.
+- Canvas performance above a few hundred objects; graph view above a few hundred nodes.
 
 ## RISKS
-- **Technical**: Wikidata text search is noisy for short titles; mitigated by kind hints and SPARQL adjacency, not eliminated. Next.js 16 cache components were disabled; revisit when adding public pages.
-- **Business**: Without an LLM provider the product's "interpretation" layer is rule-based and modest; the differentiating value (cross-domain, evidence-backed interpretation that improves with feedback) needs real-user sessions (Gate 6) to be judged.
-- **Legal**: tldraw's license prevents watermark-free embedding — it is not a dependency. MusicBrainz/Wikidata/TMDB terms (UA, rate limits, attribution) are honoured in code; TMDB attribution must be shown in the UI when enabled. Remote cover images are hot-linked with their source retained, not re-hosted.
-- **Privacy**: archives are private by default; per-item AI exclusion exists; no third-party analytics; uploads are workspace-scoped and auth-gated.
+- **Product**: with only an 8B local model, the "interpretation" layer is not trustworthy; shipping it unguarded would violate the directive's no-false-understanding rule. The grounding check makes it safe but sparse.
+- **Cost**: a hosted LLM makes interpretations cost real money per run (~2–6k tokens generation + ~1–3k judge); budget per workspace before Gate 6.
+- **Ops**: local dev currently points at the production Neon database (`web/.env.local` from `vercel env pull`); use a Neon branch or `MOTIVE_DB=memory` for local experiments to keep production clean. The gate-tester account on Neon contains test data.
+- **Legal/privacy**: unchanged (private by default; Blob private; TMDB attribution still pending when enabled).
 
 ## DECISION
-**CONTINUE.** The core loop (CAPTURE → CONTEXT → CONNECT → DISCOVER → REFLECT) works on real data with evidence at every step. EXPRESS and LIVE remain post-MVP as designed.
+**CONTINUE** — with the explicit condition that the LLM interpretation feature stays in "rules + embeddings + grounded LLM" mode and is re-evaluated with a frontier model before Gate 6.
 
 ## NEXT STEPS
-1. Configure an LLM provider (Anthropic key or local Ollama with `llama3.1` + `nomic-embed-text`) and run Gate 4 for interpretation quality; add embedding generation on save and vector-similarity candidates.
-2. Run against PostgreSQL + pgvector (Docker `pgvector/pgvector:pg17`) and keep both drivers in CI.
-3. Gate 6: five to eight real users through the G5 loop with the four validation questions; record experiences and feedback counts.
-4. Add image upload to the Playwright suite; add a 1,000-object canvas performance test.
-5. Post-MVP groups: Scene Capture (SAM / Grounding DINO / CLIP licensing check first), browser extension, account sync, Taste Portrait.
+1. Add `ANTHROPIC_API_KEY` (locally and as a Vercel env var) and re-run the four passes in `docs/GATE4-LLM-EVAL.md`; record verdicts.
+2. Create a Neon branch for development and point `.env.local` at it; clean test data from production.
+3. Perform one real image upload on the live site to verify the Blob adapter in production.
+4. Gate 6: five to eight real users through the first-session loop on https://motive-blue.vercel.app with the four validation questions.
+5. Performance tests (1,000 canvas objects; 500-node graph) and the post-MVP backlog (scene capture, extension, account sync, Taste Portrait).

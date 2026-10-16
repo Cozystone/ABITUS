@@ -144,6 +144,7 @@ test("GATE 4 — discovery/insights: connections across domains carry evidence, 
 });
 
 test("GATE 5 — end to end: save, arrange, explore relations, discover, respond, revisit", async ({ page }) => {
+  test.setTimeout(300_000);
   await login(page);
   // 1. save
   await page.getByTestId("capture-input").fill('"Less, but better." — Dieter Rams');
@@ -167,7 +168,7 @@ test("GATE 5 — end to end: save, arrange, explore relations, discover, respond
   // 5. feedback on AI interpretation
   await page.goto("/w/dashboard");
   await page.getByTestId("insights-generate").click();
-  await expect(page.getByTestId("insights-note")).toBeVisible();
+  await expect(page.getByTestId("insights-note")).toBeVisible({ timeout: 180_000 }); // a local LLM may take a few minutes
   const first = page.getByTestId("hypothesis").first();
   await expect(first).toBeVisible();
   await first.getByTestId("feedback-agree").click();

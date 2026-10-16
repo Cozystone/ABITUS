@@ -12,8 +12,13 @@ A Personal Taste Operating System. Capture anything you are drawn to, understand
 | `docs/ARCHITECTURE.md` | Phase 2 architecture decision record and core data model |
 | `docs/GATES.md` | Feasibility gates G0–G6, pass criteria and current status |
 | `docs/STATUS-REPORT.md` | Latest status report in the PART 15 format |
+| `docs/GATE4-LLM-EVAL.md` | Gate 4 evaluation of the LLM interpretation path with llama3.1 + nomic-embed-text |
 | `research/rea/` | REA (Reverse Engineer Anything) evidence: one document per target/mechanism, Phase 0 verification, exported evidence bundle (git-ignored, 309 MB) |
 | `research/targets/` | Shipped npm artifacts analyzed by REA (git-ignored; reproduce with `npm pack`) |
+
+## Live
+
+Production: https://motive-blue.vercel.app (Vercel · Neon Postgres + pgvector · private Vercel Blob · rules + embeddings mode until a hosted LLM key is set).
 
 ## Run it
 
@@ -32,7 +37,8 @@ Open http://localhost:3131, create an archive (email + password; sessions are se
 Optional environment (`web/.env.example`):
 
 - `DATABASE_URL` — PostgreSQL with pgvector (the app runs `CREATE EXTENSION IF NOT EXISTS vector` and migrations from `web/drizzle`).
-- `ANTHROPIC_API_KEY` or a local Ollama (`OLLAMA_MODEL`, `OLLAMA_EMBED_MODEL=nomic-embed-text`) — enables LLM interpretations and embeddings. Without either, MOTIVE runs in **rules-only** mode and says so in the UI; no AI output is faked.
+- `ANTHROPIC_API_KEY` or a local Ollama (`OLLAMA_URL`, `OLLAMA_MODEL=llama3.1`, `OLLAMA_EMBED_MODEL=nomic-embed-text`) — enables LLM interpretations and embeddings. Without either, MOTIVE runs in **rules-only** mode and says so in the UI; no AI output is faked. Every LLM evidence note must quote a verbatim data fragment that the server verifies, or be marked "(general knowledge)" at a confidence penalty. Findings with llama3.1 8B: `docs/GATE4-LLM-EVAL.md`.
+- Windows note: if `~/.ollama/models` is a junction, start Ollama with `OLLAMA_MODELS` pointing at the real directory (Ollama 0.40 cannot read manifests through junctions).
 - `TMDB_API_KEY` — richer film metadata; Wikidata is used otherwise.
 
 ## Verify it
