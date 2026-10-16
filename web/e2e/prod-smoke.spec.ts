@@ -17,6 +17,7 @@ test("production smoke: register, upload to Blob, capture, canvas edit, reload r
   const t: Record<string, number> = {};
   const mark = (k: string, t0: number) => (t[k] = Math.round(performance.now() - t0));
 
+  await page.context().addCookies([{ name: "motive.locale", value: "en", url: BASE }]);
   let t0 = performance.now();
   await page.goto(`${BASE}/register`);
   await page.locator('input[name="displayName"]').fill(USER.name);

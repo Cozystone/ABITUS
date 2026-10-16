@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { DEFAULT_LOCALE, t as translate, kindLabel, type Key, type Locale } from "@/lib/i18n";
 
 interface ShellState {
+  locale: Locale;
   panelEntityId: string | null;
   openPanel: (entityId: string) => void;
   closePanel: () => void;
@@ -19,7 +21,7 @@ interface ShellState {
 
 const Ctx = createContext<ShellState | null>(null);
 
-export function ShellProvider({ children }: { children: React.ReactNode }) {
+export function ShellProvider({ children, locale = DEFAULT_LOCALE }: { children: React.ReactNode; locale?: Locale }) {
   const [panelEntityId, setPanelEntityId] = useState<string | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [capturePreset, setCapturePreset] = useState("");
@@ -35,8 +37,8 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const toggleRail = useCallback(() => setRailCollapsed((v) => !v), []);
   const bump = useCallback(() => setRevision((r) => r + 1), []);
   const value = useMemo(
-    () => ({ panelEntityId, openPanel, closePanel, captureOpen, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump }),
-    [panelEntityId, openPanel, closePanel, captureOpen, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump],
+    () => ({ locale, panelEntityId, openPanel, closePanel, captureOpen, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump }),
+    [locale, panelEntityId, openPanel, closePanel, captureOpen, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -45,4 +47,13 @@ export function useShell(): ShellState {
   const v = useContext(Ctx);
   if (!v) throw new Error("useShell outside ShellProvider");
   return v;
+}
+
+/** Translation helpers for client components inside the shell; outside the shell they fall back to the default locale. */
+export function useT() {
+  const v = useContext(Ctx);
+  const locale = v?.locale ?? DEFAULT_LOCALE;
+  const t = useCallback((key: Key, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale]);
+  const kind = useCallback((k: string) => kindLabel(locale, k), [locale]);
+  return { t, locale, kind };
 }

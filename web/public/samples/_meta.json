@@ -1,0 +1,86 @@
+{
+ "sunset": {
+  "file": "Sunset_Boulevard_(1950_poster).jpg",
+  "width": 1000,
+  "height": 1502,
+  "bytes": 301780
+ },
+ "miles": {
+  "file": "Miles_Davis_by_Palumbo.jpg",
+  "width": 600,
+  "height": 600,
+  "bytes": 24128
+ },
+ "armstrong": {
+  "file": "Louis_Armstrong_restored.jpg",
+  "width": 1000,
+  "height": 779,
+  "bytes": 83932
+ },
+ "wave": {
+  "file": "The_Great_Wave_off_Kanagawa.jpg",
+  "width": 1000,
+  "height": 690,
+  "bytes": 184120
+ },
+ "mondrian": {
+  "file": "Piet_Mondriaan,_1939-1942_-_Composition_10.jpg",
+  "width": 841,
+  "height": 940,
+  "bytes": 35222
+ },
+ "bukchon": {
+  "file": "Bukchon_Hanok_Village.jpg",
+  "width": 1000,
+  "height": 666,
+  "bytes": 210128
+ },
+ "ryoanji": {
+  "file": "Ryoanji_rock_garden_close_up.jpg",
+  "width": 1000,
+  "height": 666,
+  "bytes": 276870
+ },
+ "barbican": {
+  "file": "Barbican_Centre_London.jpg",
+  "width": 1000,
+  "height": 697,
+  "bytes": 65302
+ },
+ "leica": {
+  "file": "Leica_M3.jpg",
+  "width": 1000,
+  "height": 750,
+  "bytes": 45644
+ },
+ "olivetti": {
+  "file": "Olivetti_Lettera_22.jpg",
+  "width": 1000,
+  "height": 563,
+  "bytes": 58630
+ },
+ "kimchi": {
+  "file": "Various_kimchi.jpg",
+  "width": 767,
+  "height": 511,
+  "bytes": 46686
+ },
+ "lange": {
+  "file": "Lange-MigrantMother02.jpg",
+  "width": 1000,
+  "height": 1300,
+  "bytes": 168286
+ },
+ "seongsan": {
+  "file": "Seongsan_Ilchulbong.jpg",
+  "width": 1000,
+  "height": 750,
+  "bytes": 120432
+ },
+ "fallingwater": {
+  "file": "Fallingwater_-_DSC05639.JPG",
+  "width": 1000,
+  "height": 1500,
+  "bytes": 572178
+ }
+}

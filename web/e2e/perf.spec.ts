@@ -16,7 +16,7 @@ async function freshUser(page: Page, tag: string) {
   await page.locator('input[name="displayName"]').fill(`Perf ${run}`);
   await page.locator('input[name="email"]').fill(`perf-${run}@motive.local`);
   await page.locator('input[name="password"]').fill(`perf-${run}-pass!`);
-  await page.getByRole("button", { name: /create my world|create archive/i }).click();
+  await page.getByRole("button", { name: /create my world|create archive|내 세계 만들기/i }).click();
   await expect(page).toHaveURL(/\/w\/archive/, { timeout: 60_000 });
 }
 

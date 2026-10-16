@@ -3,6 +3,9 @@ import { TEST_USER } from "./fixtures";
 
 /** Register (idempotent) and log in through the real forms; returns the authenticated page. */
 export async function login(page: Page): Promise<void> {
+  // tests assert English labels; the product defaults to Korean
+  const base = process.env.MOTIVE_BASE_URL ?? "http://localhost:3131";
+  await page.context().addCookies([{ name: "motive.locale", value: "en", url: base }]);
   await page.goto("/register");
   await page.getByRole("textbox").nth(0).fill(TEST_USER.displayName);
   await page.getByRole("textbox", { name: /email/i }).fill(TEST_USER.email).catch(async () => {

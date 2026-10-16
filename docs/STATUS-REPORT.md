@@ -1,4 +1,61 @@
-# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 5, vision alignment + Import v1)
+# MOTIVE — Status Report (PART 15 format) · 2026-10-17 (rev. 6, PART 16: creative overhaul · official integrations · everyday experience)
+
+## CURRENT STATUS
+| Track / item | Verdict | Evidence |
+|---|---|---|
+| A · Design system v3 (warm white / near black / vermilion, Inter + Pretendard, editorial scale) | **GREEN** | `web/src/app/globals.css`, `docs/DESIGN-SYSTEM.md` v3; screenshots `docs/screenshots/{1560,1440,1024,768,390}-*.png`, before/after `compare-*.png` |
+| A · Korean-first UI with English toggle | **GREEN** | `src/lib/i18n.ts` (ko/en copy), cookie `motive.locale`; `ui.spec` GATE I (rail reads 나의 세계, toggle → My World) |
+| A · Sample world with real, licensed media (15 items) | **GREEN** | `public/samples/*.webp` from Wikimedia Commons PD/CC files, credits in `attributes.credit`; `1440-fresh-gallery.png`, `390-fresh-home.png` |
+| A · Gallery rhythm (feature spans, hover quick-save, typographic quote/object cards) | **GREEN** | `Masonry.tsx` span-2 features with level-column guard, `MediaCard.tsx`; GATE B |
+| A · Constellation as a map (image nodes, size by degree, layer colours) | **GREEN** | `GraphView.tsx`; `1440-constellation.png`; GATE D |
+| A · Home as magazine + Daily MOTIVE | **GREEN** | `services/daily.ts`, `DailyMotive.tsx`; GATE J (≤ 4 finite slots, deterministic per day, feedback → taste signals) |
+| B · Connected accounts framework + adapters (Spotify, YouTube, Google Photos Picker, Pinterest, Apple Music, mock) | **GREEN (code + mock loop)** · **YELLOW (real providers: no credentials, approvals pending)** · **RED (Pinterest storage: guidelines forbid storing API data)** | `src/lib/connect/*`, `/w/connect`, migration 0002; vitest 26 new tests; `e2e/connect.spec.ts` 4/4 (connect → Allow → sync 6 → re-sync 0 → disconnect; forged state rejected); stages per provider in `docs/INTEGRATIONS.md` |
+| B · MOTIVE Context Gateway (remote MCP, bearer tokens, audit log) | **GREEN (local)** · **YELLOW (not yet added as a Claude connector; ChatGPT needs OAuth 2.1 + org verification)** | `POST /api/mcp` (initialize / tools/list / tools/call: search_my_archive, get_my_taste_context, explain_cultural_connection, get_my_experiences), tokens `mtv_…` hashed, every call logged; e2e: tools/call ≥ 1 result + log row, bad/revoked token → 401 |
+| C · M3 background enrichment (persistent queue: pending flag + after() + cron + client pull), save-first capture | **GREEN (local)** · **YELLOW (prod cron cadence)** | `src/lib/enrich.ts`, `/api/cron/enrich`, `vercel.json` (every 6 h; Hobby plan runs crons once a day), capture modal 1.5 s race → provisional save → identified in background |
+| C · One-tap impressions | **GREEN** | `/api/impressions`, `lib/impressions.ts` (taste signals `impression:<facet>`), chips in the detail panel; GATE K (tap persists, survives reload, toggles off) |
+| C · M4 Daily MOTIVE | **GREEN** | see A · Home |
+| Regression | **GREEN** | unit 66/66 (9 files); Playwright 32 tests: 31 passed in the full run, `import.spec` enrichment failed once on MusicBrainz result ranking and passed on rerun (candidate pool widened 5 → 8 afterwards); suites: gates 6, Gate 4 LLM 3, mobile 4, UI A–K 14, import 2, connect 4 |
+| Production | __PROD__ | |
+
+## COMPLETED (this phase)
+- Tokens v3, type scale (`.t-hero`, `.eyebrow`, `.chip`), rule-accent; all shell/view/capture/panel/board/graph/discover/studio/settings strings in Korean with English copy, not translations.
+- Sample world: 15 curated items (film poster, jazz portrait, ukiyo-e, De Stijl, documentary photo, 북촌, 성산일출봉, Ryōan-ji, Barbican, Leica, Olivetti, 김치, a quote, a note, a lived morning) with licence credits.
+- Gallery/cards: feature spans, hover quick-save to board, coverless cards as big type on tinted fields, quote cards with accent rule, "identifying…" badge and 4 s polling while items are pending.
+- Constellation image nodes; board cards on white with deeper shadow; Insights opens with a cover mosaic and "growing lately".
+- Daily MOTIVE: new today (fresh relation), loved a while ago (≥ 21 days, not seen in 30), common thread (shared attribute/maker/similarity with evidence), to try (open recommendation or a place/food/film/music never experienced); skips what was seen/skipped; empty when the archive has < 3 items.
+- M3: `attributes.enrichment = "pending"` is the durable queue; workers: after() on save, `/api/cron/enrich` (CRON_SECRET), client pull from Gallery/Import; coverless catalogue items are promoted to the queue so older archives gain real media; capture saves provisionally after 1.5 s and resolves the raw input across all providers in the background (kind can change: object → film/album).
+- Engineering safety found and fixed: a concurrent `pnpm add` (sub-agent) and `pnpm exec` (lead) wiped `node_modules/bcryptjs`; reinstalled, noted in memory (one pnpm at a time).
+
+## REA EVIDENCE
+- Reused: Pinterest grid / Cosmos blur-up (`research/rea/visual-discovery`), tldraw / Excalidraw (canvas), Cytoscape / Sigma (graph), Squoosh share target. No new capture this phase: the changes are compositional (spans, image nodes, chips) on mechanisms already observed; official API work used provider documentation and permission structure, not reverse engineering (directive §19).
+
+## VERIFIED / UNVERIFIED / RISKS / DECISION / NEXT STEPS
+**VERIFIED**: every GREEN row above has a test that ran on 2026-10-17 on the local PGlite stack after the last change, or a screenshot from that build. Track B tests were run twice: by the sub-agent on a mirrored tree (port 3132) and by the lead on the main server (port 3131) after restart with migration 0002.
+
+**UNVERIFIED**
+- Real OAuth providers end-to-end (no credentials in this environment): everything after "실제 인증 테스트" in `docs/INTEGRATIONS.md`.
+- Claude custom connector against the production URL (needs the owner to add it in Claude with a token from `/w/connect`).
+- Production cron cadence: `vercel.json` asks for every 6 h; on the Hobby plan Vercel runs crons once a day. Pending items are also pulled by the client and by `after()` on save, so nothing depends on the cron alone.
+- Visual quality by real users (Gate 6 still not run); Korean copy reviewed by one author only.
+- Retention/purge jobs required by Spotify (delete on disconnect within 5 days, temporary cover caching), YouTube (30-day refresh/expiry, delete within 7 days of disconnect) are **not built** — they must exist before those providers go live.
+
+**RISKS**
+- Pinterest Developer Guidelines forbid storing API data: the built adapter must not be enabled for users without an express-permission review or a live-read redesign.
+- Concurrency: one cover-cache limiter (4 at a time) was added; a 500-track sync still takes minutes of background work and depends on function lifetime.
+- Two engineers (lead + sub-agent) in one checkout: a concurrent `pnpm` once pruned `node_modules`; rule recorded (one pnpm at a time, no package installs from mirrors).
+
+**DECISION**: **CONTINUE** on Track A/C (ship v3 to production now); Track B **NEEDS USER AUTHORIZATION** for every real provider (app registrations, credentials in Vercel, Apple Developer Program fee) and a **product decision on Pinterest** (storage is not allowed by its guidelines).
+
+**NEXT STEPS**
+1. Owner: set up one provider end-to-end (Spotify dev mode is the cheapest: app + 5 allow-listed users + Premium) and add the Claude connector; then the integration stages can move past 실제 인증 테스트.
+2. Build the retention/purge jobs (per-provider deletion on disconnect, 30-day refresh for YouTube) before enabling any real sync.
+3. Gate 6: three real first sessions on the Korean UI with the sample world; measure time-to-first-capture and whether Daily MOTIVE brings people back.
+4. Gemma 4 evaluation once a model download is approved (M6).
+
+
+---
+
+# (archived) rev. 5 · 2026-10-16 — vision alignment + Import v1
 
 ## CURRENT STATUS
 | Item | Verdict | Evidence |

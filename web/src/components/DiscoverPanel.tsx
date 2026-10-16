@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/components/shell/ShellContext";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,14 +17,16 @@ interface Item {
   provider: string;
 }
 
-const MODES: { id: Mode; label: string; blurb: string }[] = [
-  { id: "adjacent", label: "Adjacent", blurb: "Close to what you keep, found by following world facts (same maker, genre, movement)." },
-  { id: "cross_domain", label: "Cross-domain", blurb: "A quality shared by two kinds of things in your archive, followed into a third kind." },
-  { id: "serendipity", label: "Serendipity", blurb: "Something outside your usual range, chosen from the kinds you have fewest of." },
+const MODES: { id: Mode; label: string; blurb: string; ko: string; koBlurb: string }[] = [
+  { id: "adjacent", label: "Adjacent", blurb: "Close to what you keep, found by following world facts (same maker, genre, movement).", ko: "가까운 것", koBlurb: "내가 모은 것 바로 옆. 같은 사람, 장르, 사조 같은 사실을 따라가요." },
+  { id: "cross_domain", label: "Cross-domain", blurb: "A quality shared by two kinds of things in your archive, followed into a third kind.", ko: "분야를 넘어", koBlurb: "서로 다른 종류의 두 가지가 공유하는 성질을 따라 세 번째 종류로." },
+  { id: "serendipity", label: "Serendipity", blurb: "Something outside your usual range, chosen from the kinds you have fewest of.", ko: "뜻밖의 것", koBlurb: "평소 범위 바깥. 내가 가장 적게 가진 종류에서 골라요." },
 ];
 
 export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<string, string>; initialItems?: Item[] }) {
   const router = useRouter();
+  const { locale } = useT();
+  const ko = locale === "ko";
   const [mix, setMix] = useState(35); // 0 = all adjacent, 100 = all serendipity
   const [items, setItems] = useState<Item[]>(initialItems);
   const [ranOnce, setRanOnce] = useState(false);
@@ -67,22 +70,22 @@ export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<st
       <div className="card p-4">
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex flex-1 items-center gap-3 text-xs">
-            <span className="label">Adjacent</span>
+            <span className="label">{ko ? "가까운 것" : "Adjacent"}</span>
             <input type="range" min={0} max={100} value={mix} onChange={(e) => setMix(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" aria-label="Discovery mix" />
-            <span className="label">Serendipity</span>
+            <span className="label">{ko ? "뜻밖의 것" : "Serendipity"}</span>
           </label>
           <button className="btn btn-primary" onClick={() => run()} disabled={busy} data-testid="discover-run">
-            {busy ? "Searching providers…" : "Discover"}
+            {busy ? (ko ? "찾는 중…" : "Searching providers…") : ko ? "발견하기" : "Discover"}
           </button>
         </div>
         <div className="mt-3 grid gap-2 md:grid-cols-3">
           {MODES.map((m) => (
             <button key={m.id} className="rounded border border-line bg-paper p-3 text-left hover:border-ink" onClick={() => run(m.id)} disabled={busy} data-testid={`discover-mode-${m.id}`}>
               <div className="flex items-center justify-between">
-                <span className="t-h">{m.label}</span>
+                <span className="t-h">{ko ? m.ko : m.label}</span>
                 <span className="font-mono text-[10px] text-ink-3">{Math.round(weights[m.id] * 100)}%</span>
               </div>
-              <p className="mt-1 text-xs text-ink-2">{m.blurb}</p>
+              <p className="mt-1 text-xs text-ink-2">{ko ? m.koBlurb : m.blurb}</p>
             </button>
           ))}
         </div>
@@ -94,11 +97,11 @@ export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<st
           ))}
         </ul>
       )}
-      {items.length > 0 && !ranOnce && <p className="label mt-5">Waiting for you</p>}
+      {items.length > 0 && !ranOnce && <p className="label mt-5">{ko ? "기다리는 것" : "Waiting for you"}</p>}
       {items.length === 0 && !busy && (
         <div className="mt-8 rounded-[var(--r-2)] border border-dashed border-line p-6 text-center">
-          <p className="t-h">Nothing suggested yet.</p>
-          <p className="t-small mt-1 text-ink-2">Pick a mode above. Every suggestion will say which of your things it starts from and where it was found.</p>
+          <p className="t-h">{ko ? "아직 제안이 없어요." : "Nothing suggested yet."}</p>
+          <p className="t-small mt-1 text-ink-2">{ko ? "위에서 하나를 골라보세요. 모든 제안은 내 것 중 무엇에서 출발했는지, 어디서 찾았는지 말해줘요." : "Pick a mode above. Every suggestion will say which of your things it starts from and where it was found."}</p>
         </div>
       )}
       <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -130,9 +133,7 @@ export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<st
               </a>
             )}
             <div className="mt-auto flex gap-1.5 pt-3">
-              <button className="btn btn-primary" onClick={() => respond(it.id, "save")} data-testid="discover-save">
-                Save
-              </button>
+              <button className="btn btn-primary" onClick={() => respond(it.id, "save")} data-testid="discover-save">{ko ? "담기" : "Save"}</button>
               <button className="btn btn-ghost" onClick={() => respond(it.id, "tried")}>
                 I tried it
               </button>

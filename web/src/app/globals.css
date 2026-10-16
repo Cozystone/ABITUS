@@ -2,31 +2,35 @@
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 /* MOTIVE design tokens v2 — warm paper, charcoal ink, one point colour. See docs/DESIGN-SYSTEM.md */
+/* MOTIVE design tokens v3 — warm white, near black, one vermilion accent. Editorial contrast, not beige minimalism.
+   See docs/DESIGN-SYSTEM.md */
 :root {
-  --bg: #f6f4ef;
-  --surface: #efebe3;
-  --surface-2: #e6e1d6;
-  --ink: #141311;
-  --ink-2: #4b4942;
-  --ink-3: #8b877b;
-  --line: #dcd7cc;
-  --accent: #b5452b;
-  --focus: #2f4f8f;
-  --ok: #3b6b3a;
-  --warn: #9a6a1b;
-  --shadow-1: 0 1px 2px rgba(20, 19, 17, 0.06), 0 2px 8px -4px rgba(20, 19, 17, 0.18);
-  --shadow-2: 0 2px 4px rgba(20, 19, 17, 0.08), 0 16px 40px -16px rgba(20, 19, 17, 0.35);
-  --r-1: 6px;
-  --r-2: 10px;
-  --r-3: 14px;
+  --bg: #f7f7f5;
+  --surface: #efefec;
+  --surface-2: #e4e4df;
+  --ink: #171717;
+  --ink-2: #4a4a48;
+  --ink-3: #777775;
+  --line: #dededa;
+  --accent: #e54835;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe9e5;
+  --focus: #2457d6;
+  --ok: #2e7d4f;
+  --warn: #b7791f;
+  --shadow-1: 0 1px 2px rgba(23, 23, 23, 0.06), 0 2px 8px -4px rgba(23, 23, 23, 0.16);
+  --shadow-2: 0 2px 4px rgba(23, 23, 23, 0.08), 0 20px 48px -20px rgba(23, 23, 23, 0.38);
+  --r-1: 4px;
+  --r-2: 8px;
+  --r-3: 12px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --t-1: 120ms;
   --t-2: 200ms;
-  --t-3: 300ms;
+  --t-3: 320ms;
   --topbar: 56px;
   --rail: 220px;
   --rail-narrow: 64px;
-  --panel: 380px;
+  --panel: 400px;
   /* font stacks as plain variables too (the @theme block below is inline, so these are the ones runtime CSS can read) */
   --font-sans: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
@@ -36,17 +40,19 @@
 :root[data-theme="dark"],
 :root:not([data-theme="light"]) {
   @media (prefers-color-scheme: dark) {
-    --bg: #141311;
-    --surface: #1c1b18;
-    --surface-2: #262420;
-    --ink: #ece8df;
-    --ink-2: #b9b4a8;
-    --ink-3: #7c786d;
-    --line: #35322c;
-    --accent: #d8694c;
-    --focus: #7f9ad6;
+    --bg: #121212;
+    --surface: #1b1b1a;
+    --surface-2: #262625;
+    --ink: #f2f2ef;
+    --ink-2: #bdbdb8;
+    --ink-3: #85857f;
+    --line: #2f2f2d;
+    --accent: #ff6a52;
+    --accent-ink: #171717;
+    --accent-soft: #3a1e19;
+    --focus: #7fa0ff;
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -4px rgba(0, 0, 0, 0.6);
-    --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.5), 0 16px 40px -16px rgba(0, 0, 0, 0.8);
+    --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.5), 0 20px 48px -20px rgba(0, 0, 0, 0.85);
   }
 }
 
@@ -100,27 +106,34 @@ body {
 }
 
 @layer components {
-/* Type scale */
+/* Type scale — Swiss, tight, confident. Hangul falls through to Pretendard in the same stack. */
+.t-hero {
+  font-size: clamp(40px, 6vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
 .t-display {
-  font-size: 36px;
-  line-height: 40px;
-  letter-spacing: -0.015em;
-  font-weight: 600;
+  font-size: clamp(32px, 3.4vw, 46px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 .t-title {
-  font-size: 22px;
-  line-height: 28px;
-  letter-spacing: -0.01em;
-  font-weight: 600;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.015em;
+  font-weight: 650;
 }
 .t-h {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 24px;
-  font-weight: 600;
+  letter-spacing: -0.005em;
+  font-weight: 620;
 }
 .t-body {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
 }
 .t-small {
   font-size: 13px;
@@ -130,6 +143,30 @@ body {
   font-size: 12px;
   line-height: 16px;
 }
+.eyebrow {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--accent);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--ink-2);
+  transition: background var(--t-1) var(--ease), color var(--t-1) var(--ease), border-color var(--t-1) var(--ease);
+}
+.chip:hover { border-color: var(--ink-3); color: var(--ink); }
+.chip[aria-pressed="true"], .chip[data-on="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.rule-accent { border-top: 3px solid var(--accent); }
 .serif {
   font-family: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
 }

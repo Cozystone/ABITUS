@@ -43,3 +43,6 @@ next-env.d.ts
 .vercel
 .env*
 .env*.local
+
+# Track B connect e2e database (own dev server on :3132)
+/data-connect

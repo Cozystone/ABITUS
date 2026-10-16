@@ -120,7 +120,19 @@ export async function saveCandidate(workspaceId: string, cand: EntityCandidate, 
   const worldRelations = await materializeWorldFacts(workspaceId, entity, cand.worldFacts ?? [], cand.provider);
   await embedEntity(entity).catch((e) => console.warn("embedding skipped:", (e as Error).message));
   scheduleCoverCache(entity);
+  scheduleEnrichment(entity);
   return { entity, source, worldRelations };
+}
+
+/** Provisional saves (attributes.enrichment = "pending") are identified after the response; the cron and the client pick up leftovers. */
+function scheduleEnrichment(entity: Entity) {
+  if ((entity.attributes as { enrichment?: string }).enrichment !== "pending") return;
+  const run = () => import("@/lib/enrich").then((m) => m.enrichEntity(entity.id)).then((r) => { if (r?.status === "failed") console.warn("enrichment failed:", r.detail); });
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
 }
 
 /** Cache a remote cover after the response is sent (never delays a save; falls back to a detached promise outside a request). */

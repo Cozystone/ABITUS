@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import { api, KIND_COLORS } from "@/lib/client";
-import { useShell } from "@/components/shell/ShellContext";
+import { useShell, useT } from "@/components/shell/ShellContext";
 
 interface GNode {
   id: string;
@@ -35,9 +35,9 @@ interface GEdge {
 export type GraphData = { nodes: GNode[]; edges: GEdge[] };
 
 const LAYER_META = {
-  world: { label: "Verified facts", hint: "from catalogues or declared by you", color: "#8b877b" },
-  personal: { label: "Your links", hint: "placed together, grouped, connected", color: "#2f4f8f" },
-  interpretation: { label: "Interpretations", hint: "rules, embeddings or a model — faded until you accept", color: "#b5452b" },
+  world: { label: "Verified facts", hint: "from catalogues or declared by you", color: "#777775" },
+  personal: { label: "Your links", hint: "placed together, grouped, connected", color: "#2457d6" },
+  interpretation: { label: "Interpretations", hint: "rules, embeddings or a model — faded until you accept", color: "#e54835" },
 } as const;
 
 export function GraphView({ focusId, initial, reduced = false, total }: { focusId?: string; initial: GraphData; reduced?: boolean; total?: number }) {
@@ -51,6 +51,9 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
   const [layers, setLayers] = useState<Record<GEdge["layer"], boolean>>({ world: true, personal: true, interpretation: true });
   const [showFacts, setShowFacts] = useState(true);
   const [busy, setBusy] = useState(false);
+  const { t } = useT();
+  const layerLabel = (l: "world" | "personal" | "interpretation") => t(`graph.${l}` as const);
+  const layerHint = (l: "world" | "personal" | "interpretation") => t(`graph.${l}.hint` as const);
   const [note, setNote] = useState<string | null>(null);
   const [layingOut, setLayingOut] = useState(true);
 
@@ -69,7 +72,7 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
       degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
     }
     return [
-      ...visibleNodes.map((n) => ({ data: { ...n, degree: degree.get(n.id) ?? 0, color: KIND_COLORS[n.kind] ?? "#888", focus: n.id === focusId ? 1 : 0 } })),
+      ...visibleNodes.map((n) => ({ data: { ...n, cover: n.coverUrl && !n.isFactNode ? n.coverUrl : undefined, degree: degree.get(n.id) ?? 0, color: KIND_COLORS[n.kind] ?? "#888", focus: n.id === focusId ? 1 : 0 } })),
       ...edges.map((e) => ({ data: { ...e, evidence: JSON.stringify(e.evidence) } })),
     ];
   }, [data, layers, showFacts, focusId]);
@@ -82,15 +85,17 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
       container: ref.current,
       elements,
       style: [
-        { selector: "node", style: { "background-color": "data(color)", label: "data(label)", "font-size": 10, "font-family": "Inter, Pretendard Variable, sans-serif", color: "#4b4942", "text-valign": "bottom", "text-margin-y": 5, width: "mapData(degree, 0, 12, 14, 44)", height: "mapData(degree, 0, 12, 14, 44)", "text-max-width": "120px", "text-wrap": "ellipsis", "border-width": 1, "border-color": "#141311" } },
+        { selector: "node", style: { "background-color": "data(color)", label: "data(label)", "font-size": 10, "font-family": "Inter, Pretendard Variable, sans-serif", color: "#4a4a48", "text-valign": "bottom", "text-margin-y": 5, width: "mapData(degree, 0, 12, 16, 48)", height: "mapData(degree, 0, 12, 16, 48)", "text-max-width": "120px", "text-wrap": "ellipsis", "border-width": 1, "border-color": "#171717" } },
+        // image nodes: the cover becomes the node (a map of things, not a developer graph)
+        { selector: "node[cover]", style: { "background-image": "data(cover)", "background-fit": "cover", "background-color": "#e4e4df", width: "mapData(degree, 0, 12, 30, 64)", height: "mapData(degree, 0, 12, 30, 64)", "border-width": 2, "border-color": "#f7f7f5", shape: "ellipse" } },
         { selector: "node[?isFactNode]", style: { shape: "round-rectangle", "background-opacity": 0.35, "border-style": "dashed", "font-style": "italic", "font-size": 9 } },
         { selector: "node[focus = 1]", style: { "border-width": 3, "border-color": "#b5452b", "font-weight": "bold" } },
         { selector: "node:selected", style: { "border-width": 3, "border-color": "#2f4f8f" } },
-        { selector: "edge", style: { width: "mapData(confidence, 0, 1, 0.7, 2.6)", "line-color": "#8b877b", "curve-style": n > 150 ? "haystack" : "bezier", label: n > 150 ? "" : "data(label)", "font-size": 7, "text-rotation": "autorotate", color: "#8b877b", "text-background-color": "#f6f4ef", "text-background-opacity": 0.85, "text-background-padding": "1px" } },
+        { selector: "edge", style: { width: "mapData(confidence, 0, 1, 0.7, 2.6)", "line-color": "#9a9a96", "curve-style": n > 150 ? "haystack" : "bezier", label: n > 150 ? "" : "data(label)", "font-size": 7, "text-rotation": "autorotate", color: "#8b877b", "text-background-color": "#f7f7f5", "text-background-opacity": 0.85, "text-background-padding": "1px" } },
         { selector: "edge[layer = 'personal']", style: { "line-style": "dashed", "line-color": "#2f4f8f", color: "#2f4f8f" } },
         { selector: "edge[layer = 'interpretation']", style: { "line-style": "dotted", "line-color": "#b5452b", color: "#b5452b" } },
         { selector: "edge[status = 'proposed']", style: { opacity: 0.4 } },
-        { selector: "edge:selected", style: { width: 3.5, "line-color": "#141311" } },
+        { selector: "edge:selected", style: { width: 3.5, "line-color": "#171717" } },
         { selector: ".faded", style: { opacity: 0.12 } },
       ],
       layout: n > 200 ? ({ name: "concentric", animate: false, concentric: (node: { degree: () => number }) => node.degree(), levelWidth: () => 2, padding: 30 } as cytoscape.LayoutOptions) : ({ name: "cose", animate: false, nodeRepulsion: () => 9000, idealEdgeLength: () => 90, numIter: n > 120 ? 400 : 1000, padding: 30 } as cytoscape.LayoutOptions),
@@ -167,26 +172,26 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
       <div className="relative min-w-0 flex-1">
         <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 text-[12px]">
           <button className="btn btn-primary" onClick={propose} disabled={busy} data-testid="graph-propose">
-            {busy ? "…" : "Find relation candidates"}
+            {busy ? "…" : t("graph.propose")}
           </button>
           {(["world", "personal", "interpretation"] as const).map((l) => (
-            <label key={l} className="flex items-center gap-1.5 rounded bg-bg/90 px-2 py-1" title={LAYER_META[l].hint}>
+            <label key={l} className="flex items-center gap-1.5 rounded bg-bg/90 px-2 py-1" title={layerHint(l)}>
               <input type="checkbox" checked={layers[l]} onChange={(e) => setLayers({ ...layers, [l]: e.target.checked })} />
               <span className="inline-block h-0 w-5 border-t-2" style={{ borderColor: LAYER_META[l].color, borderStyle: l === "world" ? "solid" : l === "personal" ? "dashed" : "dotted" }} aria-hidden />
-              {LAYER_META[l].label}
+              {layerLabel(l)}
             </label>
           ))}
           <label className="flex items-center gap-1 rounded bg-bg/90 px-2 py-1">
-            <input type="checkbox" checked={showFacts} onChange={(e) => setShowFacts(e.target.checked)} /> fact nodes
+            <input type="checkbox" checked={showFacts} onChange={(e) => setShowFacts(e.target.checked)} /> {t("graph.facts")}
           </label>
           <button className="btn btn-ghost bg-bg/90" onClick={() => cyRef.current?.fit(undefined, 30)}>
-            Fit
+            {t("graph.fit")}
           </button>
           <button className="btn btn-ghost bg-bg/90" onClick={clearProposed} disabled={busy || !counts.proposed} data-testid="graph-clear-proposed">
-            Clear unreviewed
+            {t("graph.clear")}
           </button>
           <span className="label rounded bg-bg/90 px-2 py-1" data-testid="graph-counts">
-            {counts.nodes} nodes · {counts.edges} relations · {counts.proposed} proposed
+            {t("graph.counts", { nodes: counts.nodes, edges: counts.edges, proposed: counts.proposed })}
           </span>
         </div>
         {(reduced || focusId) && (
@@ -233,16 +238,16 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
               {selectedEdge.sourceKind === "ai" || selectedEdge.sourceKind === "rules" ? " · inferred, not a fact" : selectedEdge.sourceKind === "provider" ? " · from a catalogue" : " · declared by you"}
             </p>
             <div className="mt-3">
-              <div className="label">Why this exists</div>
+              <div className="label">{t("graph.why")}</div>
               <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-bg p-2 font-mono text-[11px] leading-4">{JSON.stringify(selectedEdge.evidence, null, 1)}</pre>
             </div>
             {selectedEdge.status === "proposed" && (
               <div className="mt-3 flex gap-2">
                 <button className="btn btn-primary" onClick={() => respond("accepted")} disabled={busy} data-testid="graph-accept">
-                  Accept
+                  {t("graph.accept")}
                 </button>
                 <button className="btn" onClick={() => respond("rejected")} disabled={busy}>
-                  Reject
+                  {t("graph.reject")}
                 </button>
               </div>
             )}
@@ -277,14 +282,14 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
           </div>
         ) : (
           <div className="t-small leading-5 text-ink-2">
-            <p className="t-h text-ink">Three kinds of lines</p>
+            <p className="t-h text-ink">{t("graph.threeKinds")}</p>
             {(["world", "personal", "interpretation"] as const).map((l) => (
               <p key={l} className="mt-2">
                 <span className="mr-2 inline-block h-0 w-6 border-t-2 align-middle" style={{ borderColor: LAYER_META[l].color, borderStyle: l === "world" ? "solid" : l === "personal" ? "dashed" : "dotted" }} aria-hidden />
-                <b className="text-ink">{LAYER_META[l].label}</b>: {LAYER_META[l].hint}.
+                <b className="text-ink">{layerLabel(l)}</b>: {layerHint(l)}.
               </p>
             ))}
-            <p className="mt-3">Click a line to see why it exists and accept or reject it. Click a node to isolate its neighbourhood; double-click to open it or to expand around a fact.</p>
+            <p className="mt-3">{t("graph.help")}</p>
           </div>
         )}
       </aside>

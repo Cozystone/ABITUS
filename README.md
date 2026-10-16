@@ -4,6 +4,9 @@ A Personal Taste Operating System. *A life that feels like yours.* Capture anyth
 
 > Taste is not merely what you like. It is how you choose to live.
 
+## Korean first, English one toggle away
+The UI defaults to Korean (cookie `motive.locale`, toggle in the top bar or Settings); copy lives in `web/src/lib/i18n.ts`. Design system v3 (warm white / near black / vermilion, Inter + Pretendard, editorial masonry, image nodes in the constellation) is documented in `docs/DESIGN-SYSTEM.md`.
+
 ## Import
 `/w/import` takes browser bookmarks (HTML), Letterboxd exports (CSV/ZIP), Spotify data packages (JSON/ZIP) and plain lists; items keep `import:<source>` provenance and are identified in batches through MusicBrainz / Wikidata / TMDB / OpenGraph. See `docs/VISION-ALIGNMENT.md` for why OAuth imports are not offered yet.
 

@@ -9,6 +9,7 @@ import { Gallery } from "@/components/gallery/Gallery";
 import { CanvasEditor } from "@/components/canvas/CanvasEditor";
 import { GraphView, type GraphData } from "@/components/graph/GraphView";
 import { InsightsView } from "@/components/world/InsightsView";
+import { getLocale } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
     );
   } else {
     const [stats, ai, facts] = await Promise.all([dashboardStats(user.workspaceId), aiStatus(), listEntities(user.workspaceId, { limit: 400, includeFactNodes: true })]);
-    body = <InsightsView stats={stats} ai={ai} titles={Object.fromEntries(facts.map((e) => [e.id, e.title]))} />;
+    body = <InsightsView stats={stats} ai={ai} titles={Object.fromEntries(facts.map((e) => [e.id, e.title]))} locale={await getLocale()} />;
   }
 
   return (

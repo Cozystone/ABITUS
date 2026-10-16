@@ -322,6 +322,62 @@ export const importJobs = pgTable(
   (t) => [index("import_job_ws_idx").on(t.workspaceId)],
 );
 
+/** Connected external accounts (Track B, official API integrations). Tokens are encrypted at rest (AES-256-GCM). */
+export type ConnectedAccountStatus = "connected" | "expired" | "revoked" | "error";
+export const connectedAccounts = pgTable(
+  "connected_account",
+  {
+    id: id(),
+    workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    externalUserId: text("external_user_id"),
+    displayName: text("display_name"),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default([]),
+    accessTokenEnc: text("access_token_enc"),
+    refreshTokenEnc: text("refresh_token_enc"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    status: text("status").$type<ConnectedAccountStatus>().notNull().default("connected"),
+    lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    /** Provider-specific state: sync cursor / snapshot ids, last sync counts, picker sessions. Never tokens. */
+    meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("connected_account_ws_provider").on(t.workspaceId, t.provider)],
+);
+
+/** Bearer tokens for the MOTIVE Context Gateway (remote MCP). Only the sha256 hash is stored. */
+export const aiAccessTokens = pgTable(
+  "ai_access_token",
+  {
+    id: id(),
+    workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default(["read"]),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_access_token_ws_idx").on(t.workspaceId)],
+);
+
+/** Audit log: one row per MCP tool call made with an AI access token. */
+export const aiAccessLogs = pgTable(
+  "ai_access_log",
+  {
+    id: id(),
+    workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    tokenId: text("token_id").references(() => aiAccessTokens.id, { onDelete: "set null" }),
+    tool: text("tool").notNull(),
+    argsSummary: text("args_summary"),
+    resultCount: integer("result_count").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_access_log_ws_idx").on(t.workspaceId, t.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Workspace = typeof workspaces.$inferSelect;
 export type Source = typeof sources.$inferSelect;
@@ -334,3 +390,6 @@ export type Hypothesis = typeof hypotheses.$inferSelect;
 export type Recommendation = typeof recommendations.$inferSelect;
 export type Experience = typeof experiences.$inferSelect;
 export type ImportJob = typeof importJobs.$inferSelect;
+export type ConnectedAccount = typeof connectedAccounts.$inferSelect;
+export type AiAccessToken = typeof aiAccessTokens.$inferSelect;
+export type AiAccessLog = typeof aiAccessLogs.$inferSelect;

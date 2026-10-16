@@ -191,3 +191,45 @@ for (const [w, h] of [
     }
   });
 }
+
+test("GATE I — Korean first: default UI is Korean, English stays one toggle away", async ({ page }) => {
+  await login(page);
+  await page.context().clearCookies({ name: "motive.locale" });
+  await page.goto(`${BASE}/w/home`);
+  await expect(page.getByTestId("rail").getByRole("link", { name: "나의 세계" })).toBeVisible();
+  await expect(page.getByTestId("capture-open")).toHaveText("담기");
+  await page.getByTestId("lang-toggle").click();
+  await expect(page.getByTestId("rail").getByRole("link", { name: "My World" })).toBeVisible({ timeout: 10_000 });
+});
+
+test("GATE J — Daily MOTIVE: finite slots from the archive, feedback persists as taste signals", async ({ page }) => {
+  await login(page);
+  await page.goto(`${BASE}/w/home`);
+  await expect(page.getByTestId("daily")).toBeVisible();
+  const daily = await page.request.get(`${BASE}/api/daily`).then((r) => r.json());
+  expect(Array.isArray(daily.items)).toBe(true);
+  expect(daily.items.length).toBeLessThanOrEqual(4);
+  expect(daily.items.length).toBeGreaterThanOrEqual(1);
+  for (const it of daily.items) expect(it.reason, JSON.stringify(it)).toBeTruthy();
+  const again = await page.request.get(`${BASE}/api/daily`).then((r) => r.json());
+  expect(again.items.map((i: { slot: string; title: string }) => i.slot + i.title)).toEqual(daily.items.map((i: { slot: string; title: string }) => i.slot + i.title)); // deterministic within the day
+  const first = daily.items[0];
+  const res = await page.request.post(`${BASE}/api/daily`, { data: { date: daily.date, slot: first.slot, entityId: first.entity?.id ?? null, action: "like" } });
+  expect(res.ok()).toBeTruthy();
+});
+
+test("GATE K — one-tap impressions: a chip tap persists as a user statement and survives reload", async ({ page }) => {
+  await login(page);
+  const saved = await saveManual(page, { kind: "music", title: `Impression track ${Date.now().toString(36)}`, attributes: { artist: "Someone" } });
+  await page.goto(`${BASE}/w/world?view=gallery&q=${encodeURIComponent(saved.entity.title)}`);
+  await page.locator("[data-testid=media-card] button").first().click();
+  await expect(page.getByTestId("impressions")).toBeVisible();
+  await page.getByTestId("impression-mood").click();
+  await expect(page.getByTestId("impression-mood")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await page.request.get(`${BASE}/api/entities/${saved.entity.id}`).then((r) => r.json())).impressions, { timeout: 10_000 }).toEqual(["mood"]);
+  await page.reload();
+  await page.locator("[data-testid=media-card] button").first().click();
+  await expect(page.getByTestId("impression-mood")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("impression-mood").click();
+  await expect.poll(async () => (await page.request.get(`${BASE}/api/entities/${saved.entity.id}`).then((r) => r.json())).impressions, { timeout: 10_000 }).toEqual([]);
+});

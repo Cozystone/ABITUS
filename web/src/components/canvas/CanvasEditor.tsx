@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/components/shell/ShellContext";
 
 /**
  * MOTIVE Infinite Canvas — DOM-rendered objects on a transformed layer, own camera math (canvas-core),
@@ -55,6 +56,7 @@ export function CanvasEditor({
   initialObjects: CanvasObject[];
   entities: Entity[];
 }) {
+  const { t } = useT();
   const [objects, setObjects] = useState<Map<string, Obj>>(() => new Map(initialObjects.map((o) => [o.id, o as Obj])));
   const [camera, setCamera] = useState<Camera>(initialCamera);
   const [selection, setSelection] = useState<Set<string>>(new Set());
@@ -516,32 +518,32 @@ export function CanvasEditor({
         <span className="label">{all.filter((o) => o.kind !== "connector").length} objects</span>
         <span className="mx-1 h-4 w-px bg-line" />
         <button className="btn btn-ghost" onClick={() => setPicker((p) => !p)} data-testid="canvas-add-from-archive">
-          + From archive
+          {t("board.fromArchive")}
         </button>
         <button className="btn btn-ghost" onClick={() => addNote()} title="N">
-          + Note
+          {t("board.note")}
         </button>
         <button className="btn btn-ghost" onClick={addSection}>
-          + Section
+          {t("board.section")}
         </button>
         <button className="btn btn-ghost" onClick={group} disabled={selection.size < 2} title="Ctrl+G" data-testid="canvas-group">
-          Group
+          {t("board.group")}
         </button>
         <button className="btn btn-ghost" onClick={ungroup} disabled={![...selection].some((id) => objects.get(id)?.kind === "group")} title="Ctrl+Shift+G">
-          Ungroup
+          {t("board.ungroup")}
         </button>
         <button className="btn btn-ghost" onClick={connectSelected} disabled={[...selection].filter((id) => objects.get(id)?.kind === "entity").length !== 2} title="C">
-          Connect
+          {t("board.connect")}
         </button>
         <button className="btn btn-ghost" onClick={deleteSelected} disabled={!selection.size} title="Delete">
-          Delete
+          {t("board.delete")}
         </button>
         <span className="mx-1 h-4 w-px bg-line" />
         <button className="btn btn-ghost" onClick={undo} disabled={!counts.undos} title="Ctrl+Z" data-testid="canvas-undo">
-          Undo
+          {t("board.undo")}
         </button>
         <button className="btn btn-ghost" onClick={redo} disabled={!counts.redos} title="Ctrl+Y">
-          Redo
+          {t("board.redo")}
         </button>
         <span className="mx-1 h-4 w-px bg-line" />
         <button className="btn btn-ghost" onClick={() => updateCamera(zoomAround(camera, nextZoomStep(camera.z, -1), { x: viewport.w / 2, y: viewport.h / 2 }))}>
@@ -554,33 +556,33 @@ export function CanvasEditor({
           +
         </button>
         <button className="btn btn-ghost" onClick={zoomToFit} title="F">
-          Fit
+          {t("board.fit")}
         </button>
         <span className="mx-1 h-4 w-px bg-line" />
         <button className="btn btn-ghost" onClick={suggestArrangement} disabled={!!proposal}>
-          Suggest arrangement
+          {t("board.suggest")}
         </button>
         {proposal && (
           <>
             <button className="btn btn-primary" onClick={applyProposal} data-testid="canvas-apply-proposal">
-              Apply
+              {t("board.apply")}
             </button>
             <button className="btn btn-ghost" onClick={() => setProposal(null)}>
-              Discard
+              {t("board.discard")}
             </button>
           </>
         )}
         <span className={`label ml-auto ${saveState === "error" ? "text-accent" : ""}`} data-testid="canvas-save-state">
-          {saveState === "saved" ? "Saved" : saveState === "pending" ? "Unsaved changes" : saveState === "saving" ? "Saving…" : "Save failed — retrying on next change"}
+          {saveState === "saved" ? t("board.saved") : saveState === "pending" ? t("board.unsaved") : saveState === "saving" ? t("board.saving") : t("board.failed")}
         </span>
       </div>
 
       {picker && (
-        <div className="absolute left-3 top-12 z-30 max-h-[70vh] w-80 overflow-auto card p-2 shadow-[var(--shadow)] scrollbar-thin" data-testid="canvas-picker">
-          <input className="input mb-2" placeholder="Filter archive" value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} autoFocus />
+        <div className="absolute left-3 top-12 z-30 max-h-[70vh] w-80 overflow-auto card p-2 shadow-[var(--shadow-1)] scrollbar-thin" data-testid="canvas-picker">
+          <input className="input mb-2" placeholder={t("board.filter")} value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} autoFocus />
           {pickerList.length === 0 && <p className="p-2 text-xs text-ink-2">Nothing in the archive matches.</p>}
           {pickerList.map((e) => (
-            <button key={e.id} className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-paper-3" onClick={() => addEntity(e)} data-testid="canvas-picker-item">
+            <button key={e.id} className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-surface-2" onClick={() => addEntity(e)} data-testid="canvas-picker-item">
               <span className="h-2 w-2 flex-none rounded-full" style={{ background: KIND_COLORS[e.kind] }} />
               <span className="truncate">{e.title}</span>
               <span className="kind ml-auto">{e.kind}</span>
@@ -710,7 +712,7 @@ const CanvasObjectView = memo(function CanvasObjectView({
   if (o.kind === "note") {
     const text = (o.props as { text?: string }).text ?? "";
     return (
-      <div className={`absolute rounded bg-[#f7f0c8] p-3 text-[13px] leading-5 text-[#2a2614] shadow-[var(--shadow)] ${ring}`} style={style} onPointerDown={onPointerDown} onDoubleClick={onEdit} data-testid="canvas-object-note" data-object-id={o.id}>
+      <div className={`absolute rounded bg-[#f7f0c8] p-3 text-[13px] leading-5 text-[#2a2614] shadow-[var(--shadow-1)] ${ring}`} style={style} onPointerDown={onPointerDown} onDoubleClick={onEdit} data-testid="canvas-object-note" data-object-id={o.id}>
         {editing ? (
           <textarea className="h-full w-full resize-none bg-transparent outline-none" value={text} autoFocus onChange={(e) => onText(e.target.value)} onBlur={onCommit} onPointerDown={(e) => e.stopPropagation()} />
         ) : (
@@ -725,14 +727,14 @@ const CanvasObjectView = memo(function CanvasObjectView({
   const isText = e && (e.kind === "text" || e.kind === "note");
   const text = isText ? ((e.attributes as { text?: string }).text ?? e.description ?? e.title) : null;
   return (
-    <div className={`absolute flex flex-col overflow-hidden rounded bg-paper-2 shadow-[var(--shadow)] ${ring}`} style={style} onPointerDown={onPointerDown} data-testid="canvas-object-entity" data-object-id={o.id}>
+    <div className={`absolute flex flex-col overflow-hidden rounded-[var(--r-2)] bg-bg shadow-[var(--shadow-2)] ${ring}`} style={style} onPointerDown={onPointerDown} data-testid="canvas-object-entity" data-object-id={o.id}>
       {e?.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={e.coverUrl} alt="" className="min-h-0 flex-1 w-full object-cover" draggable={false} referrerPolicy="no-referrer" loading="lazy" />
       ) : text ? (
         <div className="serif min-h-0 flex-1 overflow-hidden p-4 text-[15px] leading-6">{text}</div>
       ) : (
-        <div className="serif flex min-h-0 flex-1 items-end bg-paper-3 p-3 text-xl leading-tight text-ink-2">{e?.title ?? "Missing"}</div>
+        <div className="serif flex min-h-0 flex-1 items-end bg-surface p-3 text-xl leading-tight text-ink">{e?.title ?? "Missing"}</div>
       )}
       <div className="flex-none border-t border-line px-2 py-1.5">
         <div className="kind" style={{ color: KIND_COLORS[e?.kind ?? "object"] }}>

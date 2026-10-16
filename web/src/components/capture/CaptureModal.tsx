@@ -7,15 +7,16 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useShell } from "@/components/shell/ShellContext";
+import { useShell, useT } from "@/components/shell/ShellContext";
 import { api, KIND_COLORS } from "@/lib/client";
-import { KIND_LABEL, classifyInput } from "@/lib/capture/classify";
+import { classifyInput } from "@/lib/capture/classify";
 import type { EntityCandidate } from "@/lib/providers/types";
 
 type Phase = "idle" | "looking" | "choose" | "saving" | "saved" | "failed";
 
 export function CaptureModal() {
   const { closeCapture, capturePreset, bump } = useShell();
+  const { t, kind } = useT();
   const router = useRouter();
   const [value, setValue] = useState(capturePreset);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -36,13 +37,13 @@ export function CaptureModal() {
   }, [closeCapture]);
 
   const guess = value.trim() ? classifyInput(value) : null;
-  const guessLabel = !guess ? null : guess.type === "url" ? "Link" : guess.type === "quote" ? "Quote" : guess.type === "text" ? "Note" : guess.hint === "any" ? "Film, music, place, object…" : KIND_LABEL[guess.hint];
+  const guessLabel = !guess ? null : guess.type === "url" ? kind("url") : guess.type === "quote" ? kind("text") : guess.type === "text" ? kind("note") : guess.hint === "any" ? `${kind("film")} · ${kind("music")} · ${kind("place")} · ${kind("object")}` : kind(guess.hint);
 
   async function uploadFiles(files: FileList | File[]) {
     const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
     if (!list.length) return;
     setPhase("saving");
-    setMessage(`Saving ${list.length} image${list.length > 1 ? "s" : ""}…`);
+    setMessage(`${t("capture.saving")} ${list.length}`);
     try {
       for (const f of list) {
         const fd = new FormData();
@@ -50,7 +51,7 @@ export function CaptureModal() {
         fd.append("placeOnCanvas", String(placeOnBoard));
         await api("/api/capture/upload", { method: "POST", body: fd });
       }
-      done(`Saved ${list.length} image${list.length > 1 ? "s" : ""}.`);
+      done(`${t("capture.saved")} · ${list.length}`);
     } catch (e) {
       fail((e as Error).message);
     }
@@ -78,7 +79,14 @@ export function CaptureModal() {
     setPhase("looking");
     setMessage(null);
     try {
-      const r = await api<{ candidates: EntityCandidate[]; errors: string[] }>("/api/capture/resolve", { method: "POST", json: { input: v } });
+      // save-first: if the catalogues take longer than ~1.5 s, keep the item as typed and identify it in the background
+      const resolve = api<{ candidates: EntityCandidate[]; errors: string[] }>("/api/capture/resolve", { method: "POST", json: { input: v } });
+      const r = await Promise.race([resolve, new Promise<null>((res) => setTimeout(() => res(null), 1500))]);
+      if (!r) {
+        const hint = guess && guess.type === "lookup" && guess.hint !== "any" ? guess.hint : "object";
+        await save({ kind: hint, title: v.slice(0, 200), externalIds: {}, attributes: { rawInput: v, enrichment: "pending" }, provider: "manual", confidence: 0.3 });
+        return;
+      }
       const real = r.candidates.filter((c) => c.provider !== "manual");
       const first = r.candidates[0];
       // unambiguous: a URL, a note/quote, or a single catalogue match → save straight away
@@ -96,10 +104,10 @@ export function CaptureModal() {
 
   async function save(c: EntityCandidate) {
     setPhase("saving");
-    setMessage("Saving…");
+    setMessage(t("capture.saving"));
     try {
       const s = await api<{ entity: { title: string }; worldRelations: number }>("/api/capture/save", { method: "POST", json: { candidate: c, rawInput: value, placeOnCanvas: placeOnBoard } });
-      done(`Saved “${s.entity.title}”${s.worldRelations ? ` with ${s.worldRelations} facts` : ""}.`);
+      done(`${t("capture.saved")} · “${s.entity.title}”${s.worldRelations ? ` · +${s.worldRelations}` : ""}`);
     } catch (e) {
       fail((e as Error).message);
     }
@@ -126,10 +134,10 @@ export function CaptureModal() {
       >
         <div className="flex items-center gap-3 px-5 pt-4">
           <h2 id="capture-title" className="t-h">
-            Capture
+            {t("capture.title")}
           </h2>
-          <span className="t-micro text-ink-3">{guessLabel ? `Looks like: ${guessLabel}` : "Link · photo · line · film · track · place · thing"}</span>
-          <button className="btn btn-ghost ml-auto h-8 w-8 justify-center px-0" onClick={closeCapture} aria-label="Close capture">
+          <span className="t-micro text-ink-3">{guessLabel ? t("capture.guess", { kind: guessLabel }) : t("capture.hint")}</span>
+          <button className="btn btn-ghost ml-auto h-8 w-8 justify-center px-0" onClick={closeCapture} aria-label={t("capture.close")}>
             ×
           </button>
         </div>
@@ -143,7 +151,7 @@ export function CaptureModal() {
           <textarea
             ref={inputRef}
             className="input min-h-[88px] resize-none text-[16px] leading-6"
-            placeholder="Paste a link, drop a photo, or write what moved you…"
+            placeholder={t("capture.placeholder")}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onPaste={(e) => {
@@ -166,13 +174,13 @@ export function CaptureModal() {
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && uploadFiles(e.target.files)} data-testid="capture-file" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button className="btn btn-primary" type="submit" disabled={!value.trim() || phase === "saving" || phase === "looking"} data-testid="capture-submit">
-              {phase === "looking" ? "Looking it up…" : phase === "saving" ? "Saving…" : "Save"}
+              {phase === "looking" ? t("capture.looking") : phase === "saving" ? t("capture.saving") : t("capture.submit")}
             </button>
             <button className="btn" type="button" onClick={() => fileRef.current?.click()} disabled={phase === "saving"}>
               Photo
             </button>
             <label className="t-small ml-auto flex items-center gap-1.5 text-ink-2">
-              <input type="checkbox" checked={placeOnBoard} onChange={(e) => setPlaceOnBoard(e.target.checked)} /> also place on board
+              <input type="checkbox" checked={placeOnBoard} onChange={(e) => setPlaceOnBoard(e.target.checked)} /> {t("capture.alsoBoard")}
             </label>
           </div>
           <p id="capture-help" className="t-micro mt-2 text-ink-3">
@@ -186,7 +194,7 @@ export function CaptureModal() {
         )}
         {phase === "choose" && (
           <div className="border-t border-line px-5 py-4" data-testid="capture-candidates">
-            <div className="label mb-2">Which one did you mean?</div>
+            <div className="label mb-2">{t("capture.which")}</div>
             <ul className="grid gap-2 sm:grid-cols-2">
               {candidates.map((c, i) => (
                 <li key={i}>
@@ -199,7 +207,7 @@ export function CaptureModal() {
                     )}
                     <div className="min-w-0">
                       <div className="kind" style={{ color: KIND_COLORS[c.kind] }}>
-                        {KIND_LABEL[c.kind]} · {c.provider}
+                        {kind(c.kind)} · {c.provider}
                         {c.year ? ` · ${c.year}` : ""}
                       </div>
                       <div className="truncate text-[14px] font-medium">{c.title}</div>

@@ -15,6 +15,21 @@ import { storeImage } from "@/lib/media";
 
 export const COVER_FETCH_TIMEOUT_MS = 8_000;
 export const COVER_MAX_BYTES = 8 * 1024 * 1024;
+/** At most this many cover downloads run at once (an import slice can schedule hundreds); the rest queue in-process. */
+const MAX_CONCURRENT = 4;
+let running = 0;
+const waiters: (() => void)[] = [];
+async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= MAX_CONCURRENT) await new Promise<void>((res) => waiters.push(res));
+  running++;
+  try {
+    return await fn();
+  } finally {
+    running--;
+    waiters.shift()?.();
+  }
+}
+
 const USER_AGENT = "MOTIVE/0.1 (personal archive; cover cache; +https://motive-blue.vercel.app)";
 
 /** A host we must never fetch server-side: loopback, link-local, private ranges, bare IPs, .local/.internal names. */
@@ -102,7 +117,7 @@ export async function cacheCover(entity: CoverEntity, opts: { fetchImpl?: typeof
   if (coverUrl.startsWith("/api/files/")) return { status: "skipped", entityId: id, reason: "already local" };
   if (!opts.allowPrivate && !isCacheableCoverUrl(coverUrl)) return { status: "skipped", entityId: id, reason: "not a public https url" };
   try {
-    const fetched = await fetchRemoteImage(coverUrl, { fetchImpl: opts.fetchImpl, allowPrivate: opts.allowPrivate });
+    const fetched = await withSlot(() => fetchRemoteImage(coverUrl, { fetchImpl: opts.fetchImpl, allowPrivate: opts.allowPrivate }));
     const stored = await storeImage(fetched.data, entity.workspaceId);
     const storage = getStorage();
     const localUrl = storage.publicUrl(stored.displayKey);
