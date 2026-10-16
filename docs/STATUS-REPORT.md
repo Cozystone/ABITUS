@@ -15,7 +15,7 @@
 | C · One-tap impressions | **GREEN** | `/api/impressions`, `lib/impressions.ts` (taste signals `impression:<facet>`), chips in the detail panel; GATE K (tap persists, survives reload, toggles off) |
 | C · M4 Daily MOTIVE | **GREEN** | see A · Home |
 | Regression | **GREEN** | unit 66/66 (9 files); Playwright 32 tests: 31 passed in the full run, `import.spec` enrichment failed once on MusicBrainz result ranking and passed on rerun (candidate pool widened 5 → 8 afterwards); suites: gates 6, Gate 4 LLM 3, mobile 4, UI A–K 14, import 2, connect 4 |
-| Production | __PROD__ | |
+| Production | **GREEN** | Deployed `3c9af81` + `7a64d8c` (clean build): v3 stylesheet live (`--accent:#e54835`), Korean landing, `/samples/*.webp` served, `/api/mcp` and `/api/cron/enrich` answer 401 without credentials, migration 0002 applied (Neon lists connected_account / ai_access_token / ai_access_log; migrations 1–3), prod smoke 1/1 (register 3.6 s, upload 1.0 s, board 0.69 s). Secrets `MOTIVE_TOKEN_KEY`, `CRON_SECRET`, `MOTIVE_PUBLIC_ORIGIN` set in Vercel (values never shown). First deploy was refused: Hobby plan allows one cron per day → schedule changed to 03:00 KST daily. |
 
 ## COMPLETED (this phase)
 - Tokens v3, type scale (`.t-hero`, `.eyebrow`, `.chip`), rule-accent; all shell/view/capture/panel/board/graph/discover/studio/settings strings in Korean with English copy, not translations.
