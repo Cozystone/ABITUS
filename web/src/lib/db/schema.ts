@@ -294,6 +294,34 @@ export const generatedArtifacts = pgTable("generated_artifact", {
   createdAt: createdAt(),
 });
 
+/** Import jobs (Engine A): one user-export file → parsed candidates → entities, resumable and idempotent. */
+export type ImportStatus = "queued" | "running" | "done" | "failed";
+export const importJobs = pgTable(
+  "import_job",
+  {
+    id: id(),
+    workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    fileName: text("file_name").notNull(),
+    sha256: text("sha256").notNull(),
+    status: text("status").$type<ImportStatus>().notNull().default("queued"),
+    total: integer("total").notNull().default(0),
+    processed: integer("processed").notNull().default(0),
+    created: integer("created").notNull().default(0),
+    duplicates: integer("duplicates").notNull().default(0),
+    failed: integer("failed").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
+    /** Parsed candidates (bounded) so the job can resume after a cold start. */
+    items: jsonb("items").$type<unknown[]>().notNull().default([]),
+    notes: jsonb("notes").$type<string[]>().notNull().default([]),
+    errors: jsonb("errors").$type<string[]>().notNull().default([]),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("import_job_ws_idx").on(t.workspaceId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Workspace = typeof workspaces.$inferSelect;
 export type Source = typeof sources.$inferSelect;
@@ -305,3 +333,4 @@ export type Relation = typeof relations.$inferSelect;
 export type Hypothesis = typeof hypotheses.$inferSelect;
 export type Recommendation = typeof recommendations.$inferSelect;
 export type Experience = typeof experiences.$inferSelect;
+export type ImportJob = typeof importJobs.$inferSelect;

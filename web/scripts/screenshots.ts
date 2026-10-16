@@ -20,6 +20,7 @@ const SCREENS: { name: string; url: string; action?: "capture" | "panel" }[] = [
   { name: "insights", url: "/w/world?view=insights" },
   { name: "discover", url: "/w/discover" },
   { name: "studio", url: "/w/studio" },
+  { name: "import", url: "/w/import" },
   { name: "capture-modal", url: "/w/home", action: "capture" },
   { name: "landing", url: "/" },
 ];

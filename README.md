@@ -4,6 +4,9 @@ A Personal Taste Operating System. *A life that feels like yours.* Capture anyth
 
 > Taste is not merely what you like. It is how you choose to live.
 
+## Import
+`/w/import` takes browser bookmarks (HTML), Letterboxd exports (CSV/ZIP), Spotify data packages (JSON/ZIP) and plain lists; items keep `import:<source>` provenance and are identified in batches through MusicBrainz / Wikidata / TMDB / OpenGraph. See `docs/VISION-ALIGNMENT.md` for why OAuth imports are not offered yet.
+
 ## Repository layout
 
 | Path | What |

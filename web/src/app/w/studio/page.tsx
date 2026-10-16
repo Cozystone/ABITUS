@@ -16,6 +16,7 @@ export default async function StudioPage() {
   const TOOLS = [
     { title: "Research board", status: "available", text: "Arrange sources, frames, notes and connections on an infinite board. Export is the board itself for now.", href: "/w/world?view=board" },
     { title: "Data export", status: "available", text: "Download your whole archive as JSON — entities, sources, relations, canvases, experiences.", href: "/api/export" },
+    { title: "Import", status: "available", text: "Bring in browser bookmarks, a Letterboxd export, a Spotify data package or a plain list; every item keeps its source.", href: "/w/import" },
     { title: "Editorial board", status: "planned", text: "A fixed-page layout generated from a board selection, exportable as an image or PDF." },
     { title: "Taste Portrait", status: "planned", text: "An image or collage built from what you keep. Needs an image model and a cost plan before it ships." },
     { title: "Taste Translation", status: "planned", text: "Turn what you like into choices: a weekend, a room, a reading list — with reasons." },

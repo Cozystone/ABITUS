@@ -29,6 +29,9 @@ export default async function SettingsPage() {
         <a className="btn mt-3" href="/api/export">
           Download archive (JSON)
         </a>
+        <a className="btn ml-2 mt-3" href="/w/import">
+          Import from other services
+        </a>
       </section>
       <section className="card mt-4 p-4">
         <div className="label">Cover images</div>

@@ -190,13 +190,13 @@ export function MobileCapture({ recent, savedIds, error, pendingShare }: { recen
         ) : (
           <ul className="grid grid-cols-3 gap-2">
             {recent.map((e) => (
-              <li key={e.id}>
+              <li key={e.id} className="min-w-0">
                 <Link href={`/w/entity/${e.id}`} className="block" data-testid="mobile-recent">
                   {e.coverUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={e.coverUrl} alt={e.title} className="aspect-square w-full rounded object-cover" referrerPolicy="no-referrer" />
                   ) : (
-                    <div className="serif flex aspect-square items-end rounded bg-paper-3 p-2 text-sm leading-tight text-ink-2">{e.title}</div>
+                    <div className="serif flex aspect-square items-end overflow-hidden break-words rounded bg-paper-3 p-2 text-sm leading-tight text-ink-2">{e.title}</div>
                   )}
                 </Link>
               </li>

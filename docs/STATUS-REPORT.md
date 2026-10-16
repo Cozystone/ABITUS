@@ -1,4 +1,49 @@
-# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 4, UI/UX reconstruction)
+# MOTIVE — Status Report (PART 15 format) · 2026-10-16 (rev. 5, vision alignment + Import v1)
+
+## CURRENT STATUS
+| Item | Verdict | Evidence |
+|---|---|---|
+| Vision audit, gap analysis, architecture alignment, integration feasibility, roadmap | **GREEN (delivered)** | `docs/VISION-ALIGNMENT.md` — capability matrix with test evidence per row; integrations classified from official pages fetched 2026-10-16 (Spotify quota modes, Google Photos blog, Letterboxd import format, Claude connectors, Ollama gemma4) plus community sources where official pages were not reachable |
+| Import v1 — user export files (bookmarks, Letterboxd, Spotify data package, plain list) | **GREEN (technically works)** · **YELLOW (user value unmeasured)** | `parsers.test.ts` 10/10; `e2e/import.spec.ts` 2/2; `/w/import` page with per-job progress, notes, failures and an "Identify now" loop |
+| OAuth imports (Spotify, Apple Music, Pinterest, YouTube, Google Photos, Instagram) | **RED / YELLOW per provider** | Spotify dev mode ≤ 5 users + owner Premium, extended needs ≥ 250k MAU; Pinterest manual review; YouTube sensitive-scope verification; Google Photos picker only; Instagram saved posts not exposed — see Step 4 table |
+| Gemma 4 evaluation (§11) | **YELLOW — not started** | No gemma4 model installed (llama3.1, dolphin3, exaone3.5, nomic-embed-text only); tags e2b 4.6–7.5 GB … 31b 19–20 GB; needs a download approval before Gate 4 runs |
+| Regression | **GREEN** | unit 40/40; Playwright 25/25 (gates 6, Gate 4 LLM 3, mobile 4, UI 10, import 2) on the local PGlite stack after the last change; one phone-tile overflow found and fixed (long note titles now wrap) |
+| Production | __PROD__ | |
+
+## COMPLETED (this phase)
+- `docs/VISION-ALIGNMENT.md`: Steps 1–5 of the directive (verified capability matrix, gaps, reuse/extend/replace decisions, official integration feasibility table with classifications, dependency-aware roadmap M0–M9 with fail-fast rows).
+- Import pipeline: `import_job` table (migration `0001`), parsers (`src/lib/import/parsers.ts`, pure), ZIP handling via `fflate`, resumable job slices (45 s budget, `after()` + stale-job resume on poll), deduplication by external id (spotify/letterboxd/url/tmdb/imdb) then by kind + title (+ year), provenance `import:<source>` on sources and `importJobId` on entities, enrichment in batches of ≤ 25 through MusicBrainz / TMDB-or-Wikidata / OpenGraph that merges only when titles agree (Dice ≥ 0.8, score ≥ 0.85) and then caches the cover.
+- UI: `/w/import` (four sources, honest "not available yet (and why)" list, job list with progress, Identify loop), links from Home ("Bring what you already have"), Settings and Studio.
+
+## REA EVIDENCE
+- No new REA capture: import parsing follows published file formats (Letterboxd import page fetched; Spotify "Understanding my data" page fetched; Netscape bookmark format is a de-facto standard). Spotify JSON field names come from community exports and are read defensively; documented as such in the parser header.
+
+## VERIFIED
+- Everything in the CURRENT STATUS table with a test or fetched page. Enrichment e2e hits the live MusicBrainz API (network) and the Cover Art Archive.
+
+## UNVERIFIED
+- Real exports from real users (sizes, encodings, edge cases); only synthetic fixtures were run.
+- Spotify export field names beyond the shapes observed in community exports.
+- Time-to-first-meaningful-archive (the M2a validation metric).
+- Production behaviour of import on Vercel (function duration for 2,000-item files; slices are 45 s, well inside the 300 s default).
+
+## RISKS
+- Enrichment is rate-limited by MusicBrainz (1 req/s): 500 tracks ≈ 10 minutes of "Identify now"; the UI says so and resumes.
+- OpenGraph enrichment of hundreds of bookmarks fetches hundreds of pages; same batch model, but slow sites fail individually and are marked.
+- First production schema migration (additive `CREATE TABLE import_job`) runs on first request after deploy.
+
+## DECISION
+**CONTINUE**: M3 (background enrichment after save + one-tap impressions) and M4 (Daily MOTIVE) next; M6 (Gemma 4) as soon as a model download is approved.
+
+## NEXT STEPS
+1. Approve a Gemma 4 download (e4b ≈ 7 GB or 12b ≈ 8 GB) → Gate 4 with a second-model judge and Korean prompts.
+2. Try one real export each (bookmarks, Letterboxd, Spotify) on the production account and record time-to-first-meaningful-archive.
+3. M3: move catalogue lookups after the save response; add one-tap impressions.
+4. M4: Daily MOTIVE row builder and Home section.
+
+---
+
+# (archived) rev. 4 · 2026-10-16 — UI/UX reconstruction
 
 ## CURRENT STATUS
 | Gate | Verdict | Evidence |
