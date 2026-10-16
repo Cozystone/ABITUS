@@ -12,7 +12,7 @@
 | UI-G Responsive | **GREEN** | GATE G at 1440 / 1024 / 768 / 390: rail or bottom nav, no horizontal overflow on five screens + phone capture |
 | UI-H Regression | **GREEN** | unit 30/30 · e2e 23/23 — gates G0–G5 6/6, Gate 4 LLM 3/3, mobile 4/4, UI A–G 10/10 (GATE 5 ported to the v2 capture modal and re-run alone after the suite) (same server, sequential) |
 | Interpretation model | **YELLOW** | No hosted key; the user chose the best local model (llama3.1 8B via Ollama). Pipeline and labelling are honest; wording quality remains modest (`docs/GATE4-LLM-EVAL.md`). |
-| Cover cache | **GREEN** | `cover-cache.test.ts` 7/7; GATE B: saved track → local webp in 30 s poll, card src `/api/files/…`; eval archive backfill: 84 scanned, 8 cached, 0 failed, 4.3 s; second run 0 cached (idempotent) |
+| Cover cache | **GREEN** (local + production) | `cover-cache.test.ts` 7/7; GATE B: saved track → local webp in 30 s poll, card src `/api/files/…`; eval archive backfill: 84 scanned, 8 cached, 0 failed, 4.3 s; second run 0 cached (idempotent); production check: saved track → Blob-served webp in 3.7 s |
 | Production | **GREEN** | https://motive-blue.vercel.app — `e2e/prod-smoke.spec.ts` 1/1 after a forced redeploy: register 2.7 s, Blob upload 0.83 s, webp served 0.31 s, board load 0.47 s, reload restore 0.37 s. The first deploy served the v1 stylesheet from Vercel's restored build cache (no `--topbar`, board collapsed to 108 px); `vercel deploy --prod --force` rebuilt it. |
 
 ## COMPLETED (this phase)
@@ -34,7 +34,7 @@
 Every row above links to an executed Playwright test on the local PGlite stack with the gate-tester account, run after the last code change. Screenshots in `docs/screenshots/` come from the same build. Browser-computed fonts checked: body = Inter, quotes = Newsreader.
 
 ## UNVERIFIED
-- Production behaviour of the new UI beyond the smoke test (register → upload → board → restore → delete); three throwaway accounts from failed smoke/diagnostic runs remain in the production database (deleting them needs the owner's approval).
+- Production behaviour of the new UI beyond the smoke test (register → upload → board → restore → delete); nine throwaway `*@motive.local` accounts (smoke, diag, covercheck) remain in the production database because the smoke test deletes its entity but not its account; deleting them needs the owner's approval.
 - Real-device share sheet, HEIC, touch gestures on Board/Constellation at phone size.
 - Whether the sample world and Home actually make a first session feel like "a life that feels like yours" (Gate 6 user sessions not run).
 - Interpretation quality with a stronger model.
