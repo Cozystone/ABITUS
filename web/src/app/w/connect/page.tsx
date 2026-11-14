@@ -32,13 +32,6 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-6" data-testid="connect-page">
       <h1 className="t-display">이미 좋아하던 것들을 가져와 볼까?</h1>
-      <p className="t-body mt-2 max-w-xl text-ink-2">
-        Spotify, YouTube, Pinterest 같은 서비스에 흩어진 취향을 공식 API로 가져옵니다. 토큰은 서버에만 암호화되어 저장되고, 모든 항목에 출처가 남습니다. 파일로 가져오려면{" "}
-        <a className="underline" href="/w/import">
-          내보내기 파일 가져오기
-        </a>
-        를 쓰세요.
-      </p>
       <ConnectPanel initialCards={cards} initialNotice={noticeFromParams(params)} />
       <AiTokens initialTokens={tokens} connectorUrl={mcpUrl} />
     </div>

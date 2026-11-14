@@ -1,5 +1,5 @@
 /**
- * Daily MOTIVE (M4): a finite set of up to four slots built from the user's own archive — new today, something loved
+ * Daily ABITUS (M4): a finite set of up to four slots built from the user's own archive — new today, something loved
  * a while ago, a common thread found recently, something to try this week. Deterministic for the day (seeded), skips
  * what the user already saw or skipped (taste_signal rows), never invents patterns when data is thin.
  */
@@ -7,7 +7,7 @@ import "server-only";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
-import { predicateLabel } from "@/lib/ontology/predicates";
+import { predicateLabel, humanizeEvidence } from "@/lib/ontology/predicates";
 import type { Entity } from "@/lib/db/schema";
 
 export type DailySlot = "new" | "old" | "common" | "try";
@@ -75,7 +75,7 @@ export async function buildDaily(workspaceId: string, locale: "ko" | "en" = "ko"
       entity: a,
       other: b,
       title: `${a.title} ↔ ${b.title}`,
-      reason: ko ? `${predicateLabel(nr.predicate)} · ${nr.sourceKind === "ai" ? "AI 해석" : nr.sourceKind === "rules" ? "규칙으로 찾음" : nr.sourceKind === "user" ? "내가 만든 연결" : "카탈로그 사실"}` : `${predicateLabel(nr.predicate)} · ${nr.sourceKind}`,
+      reason: ko ? `${predicateLabel(nr.predicate, "ko")}, ${nr.sourceKind === "ai" ? "AI의 해석" : nr.sourceKind === "rules" ? "규칙으로 찾은 연결" : nr.sourceKind === "user" ? "내가 만든 연결" : "카탈로그의 사실"}` : `${predicateLabel(nr.predicate)}, ${nr.sourceKind === "ai" ? "an AI interpretation" : nr.sourceKind === "rules" ? "found by rules" : nr.sourceKind === "user" ? "your own link" : "a catalogue fact"}`,
       href: `/w/world?view=constellation&focus=${a.id}`,
       relationId: nr.id,
     });
@@ -103,8 +103,8 @@ export async function buildDaily(workspaceId: string, locale: "ko" | "en" = "ko"
   if (th) {
     const a = byId.get(th.fromEntityId)!;
     const b = byId.get(th.toEntityId)!;
-    const detail = (th.evidence as { detail?: string } | null)?.detail ?? predicateLabel(th.predicate);
-    items.push({ slot: "common", entity: a, other: b, title: `${a.title} · ${b.title}`, reason: detail, href: `/w/world?view=constellation&focus=${a.id}`, relationId: th.id });
+    const detail = humanizeEvidence((th.evidence as { detail?: string } | null)?.detail, locale) || predicateLabel(th.predicate, locale);
+    items.push({ slot: "common", entity: a, other: b, title: `${a.title}, ${b.title}`, reason: detail, href: `/w/world?view=constellation&focus=${a.id}`, relationId: th.id });
   }
 
   // 4) something to try: a new recommendation, else a place/food/experience-like item never marked experienced

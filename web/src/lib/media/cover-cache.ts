@@ -30,7 +30,7 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-const USER_AGENT = "MOTIVE/0.1 (personal archive; cover cache; +https://motive-blue.vercel.app)";
+const USER_AGENT = "ABITUS/0.1 (personal archive; cover cache; +https://motive-blue.vercel.app)";
 
 /** A host we must never fetch server-side: loopback, link-local, private ranges, bare IPs, .local/.internal names. */
 export function isPrivateHost(hostname: string): boolean {
@@ -117,7 +117,9 @@ export async function cacheCover(entity: CoverEntity, opts: { fetchImpl?: typeof
   if (coverUrl.startsWith("/api/files/")) return { status: "skipped", entityId: id, reason: "already local" };
   if (!opts.allowPrivate && !isCacheableCoverUrl(coverUrl)) return { status: "skipped", entityId: id, reason: "not a public https url" };
   try {
-    const fetched = await withSlot(() => fetchRemoteImage(coverUrl, { fetchImpl: opts.fetchImpl, allowPrivate: opts.allowPrivate }));
+    // one retry: the public cover hosts drop a connection now and then
+    const attempt = () => fetchRemoteImage(coverUrl, { fetchImpl: opts.fetchImpl, allowPrivate: opts.allowPrivate });
+    const fetched = await withSlot(() => attempt().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); return attempt(); }));
     const stored = await storeImage(fetched.data, entity.workspaceId);
     const storage = getStorage();
     const localUrl = storage.publicUrl(stored.displayKey);

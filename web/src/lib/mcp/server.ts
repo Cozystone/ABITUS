@@ -1,5 +1,5 @@
 /**
- * MOTIVE Context Gateway: a minimal, read-only MCP server over Streamable HTTP (JSON-RPC 2.0, single POST per
+ * ABITUS Context Gateway: a minimal, read-only MCP server over Streamable HTTP (JSON-RPC 2.0, single POST per
  * message). This module is pure: the tool implementations and the audit log come in through `McpContext`, so the
  * dispatcher is unit-tested with fakes and the route plugs in the database-backed ones.
  */
@@ -43,7 +43,7 @@ export const TOOLS: { name: ToolName; title: string; description: string; inputS
   {
     name: "search_my_archive",
     title: "Search my archive",
-    description: "Search the user's MOTIVE archive (films, music, albums, artists, places, objects, images, notes, links...). Returns matching entities with id, kind, title, subtitle, year, tags and a short excerpt. Items the user excluded from AI are never returned.",
+    description: "Search the user's ABITUS archive (films, music, albums, artists, places, objects, images, notes, links...). Returns matching entities with id, kind, title, subtitle, year, tags and a short excerpt. Items the user excluded from AI are never returned.",
     inputSchema: { type: "object", properties: { query: { type: "string", description: "Free text matched against title, subtitle, description and tags" }, kind: { type: "string", description: "Optional entity kind filter (film, music, album, artist, person, place, object, brand, artwork, video, image, url, text, note, food, experience)" }, limit: { type: "integer", minimum: 1, maximum: 100, default: 20 } }, required: ["query"] },
     scope: "read",
   },
@@ -57,7 +57,7 @@ export const TOOLS: { name: ToolName; title: string; description: string; inputS
   {
     name: "explain_cultural_connection",
     title: "Explain a connection between two items",
-    description: "The relations MOTIVE holds between two entities of the user's archive: direct relations (layer world/personal/interpretation, source, evidence) and shared neighbours one hop away.",
+    description: "The relations ABITUS holds between two entities of the user's archive: direct relations (layer world/personal/interpretation, source, evidence) and shared neighbours one hop away.",
     inputSchema: { type: "object", properties: { entityIdA: { type: "string" }, entityIdB: { type: "string" } }, required: ["entityIdA", "entityIdB"] },
     scope: "read",
   },
@@ -104,7 +104,7 @@ export async function handleJsonRpc(msg: unknown, ctx: McpContext): Promise<Json
     case "initialize": {
       const requested = typeof params.protocolVersion === "string" ? params.protocolVersion : DEFAULT_PROTOCOL;
       const protocolVersion = SUPPORTED_PROTOCOLS.includes(requested) ? requested : DEFAULT_PROTOCOL;
-      return ok(id, { protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: "Read-only access to the user's MOTIVE archive. Use search_my_archive to find items, get_my_taste_context for an overview, explain_cultural_connection for links between two items, get_my_experiences for what they lived." });
+      return ok(id, { protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: "Read-only access to the user's ABITUS archive. Use search_my_archive to find items, get_my_taste_context for an overview, explain_cultural_connection for links between two items, get_my_experiences for what they lived." });
     }
     case "ping":
       return ok(id, {});

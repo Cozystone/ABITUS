@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import type { AuthState } from "./actions";
+import { Logo } from "@/components/brand/Logo";
 import { t as translate, type Locale } from "@/lib/i18n";
 
 export function AuthForm({ mode, action, next, notice, locale = "ko" }: { mode: "login" | "register"; action: (prev: AuthState, form: FormData) => Promise<AuthState>; next?: string; notice?: string; locale?: Locale }) {
@@ -11,12 +12,10 @@ export function AuthForm({ mode, action, next, notice, locale = "ko" }: { mode: 
   const ko = locale === "ko";
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <Link href="/" className="mb-10 flex items-center gap-2 text-[15px] font-bold tracking-[0.14em]">
-        <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden />
-        MOTIVE
+      <Link href="/" className="mb-10 inline-flex">
+        <Logo size={26} withWord />
       </Link>
       <h1 className="t-display">{mode === "login" ? t("auth.welcome") : t("auth.start")}</h1>
-      <p className="t-body mt-2 text-ink-2">{mode === "login" ? (ko ? "아카이브는 두고 간 그대로 있어요." : "Your archive is where you left it.") : ko ? "마음이 움직인 것들의 비공개 아카이브. 테스트도, 피드도 없어요." : "A private archive of what moves you. No tests, no feed."}</p>
       {notice && <p className="mt-3 text-sm text-ink-2">{notice}</p>}
       <form action={formAction} className="mt-8 flex flex-col gap-4" data-testid="auth-form">
         {next && <input type="hidden" name="next" value={next} />}

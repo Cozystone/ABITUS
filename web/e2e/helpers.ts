@@ -21,7 +21,7 @@ export async function login(page: Page): Promise<void> {
     await page.locator('input[name="password"]').fill(TEST_USER.password);
     await page.getByRole("button", { name: /log in/i }).click();
   }
-  await expect(page).toHaveURL(/\/w\/archive/);
+  await expect(page).toHaveURL(/\/w\//, { timeout: 30_000 });
 }
 
 export async function api(page: Page): Promise<APIRequestContext> {

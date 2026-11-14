@@ -18,7 +18,7 @@ async function main() {
   await page.goto(`${BASE}/login`);
   await page.locator('input[name="email"]').fill(EMAIL);
   await page.locator('input[name="password"]').fill(PASSWORD);
-  await page.getByRole("button", { name: /log in/i }).click();
+  await page.getByTestId("auth-login").click();
   await page.waitForURL(/\/w\//, { timeout: 60_000 });
   const graph = await page.request.get(`${BASE}/api/graph`).then((r) => r.json());
   const name = (id: string) => graph.nodes.find((n: { id: string }) => n.id === id)?.label ?? id;

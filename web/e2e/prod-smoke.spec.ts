@@ -41,7 +41,7 @@ test("production smoke: register, upload to Blob, capture, canvas edit, reload r
     g.fillRect(0, 0, 320, 200);
     g.fillStyle = "#f4f1ea";
     g.font = "28px serif";
-    g.fillText("MOTIVE smoke", 40, 110);
+    g.fillText("ABITUS smoke", 40, 110);
     return c.toDataURL("image/png");
   });
   const up = await page.request.post(`${BASE}/api/capture/upload`, {
@@ -57,7 +57,7 @@ test("production smoke: register, upload to Blob, capture, canvas edit, reload r
   mark("image_fetch_ms", t0);
 
   // text capture through the API (no external providers → deterministic)
-  const quote = await page.request.post(`${BASE}/api/capture/resolve`, { data: { input: '"Smoke test quote" — MOTIVE' } }).then((r) => r.json());
+  const quote = await page.request.post(`${BASE}/api/capture/resolve`, { data: { input: '"Smoke test quote" — ABITUS' } }).then((r) => r.json());
   const saved = await page.request.post(`${BASE}/api/capture/save`, { data: { candidate: quote.candidates[0], placeOnCanvas: true } }).then((r) => r.json());
   expect(saved.entity.kind).toBe("text");
 

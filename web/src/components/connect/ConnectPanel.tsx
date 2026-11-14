@@ -131,7 +131,7 @@ export function ConnectPanel({ initialCards, initialNotice = null }: { initialCa
         return j.token as string;
       });
       const mk = await loadMusicKit();
-      const instance = await mk.configure({ developerToken: dev, app: { name: "MOTIVE", build: "0.1" } });
+      const instance = await mk.configure({ developerToken: dev, app: { name: "ABITUS", build: "0.1" } });
       const userToken = await instance.authorize();
       const res = await fetch("/api/connect/applemusic/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ musicUserToken: userToken }) });
       const j = await res.json();

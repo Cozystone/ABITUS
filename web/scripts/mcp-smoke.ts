@@ -1,5 +1,5 @@
 /**
- * Manual check of the MOTIVE Context Gateway from outside the app. Creates nothing: it performs
+ * Manual check of the ABITUS Context Gateway from outside the app. Creates nothing: it performs
  * initialize -> notifications/initialized -> tools/list -> tools/call search_my_archive and prints the JSON.
  *
  *   MOTIVE_MCP_TOKEN=mtv_... MOTIVE_BASE_URL=https://motive-blue.vercel.app pnpm exec tsx scripts/mcp-smoke.ts [query]

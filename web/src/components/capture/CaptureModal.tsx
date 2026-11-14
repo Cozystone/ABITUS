@@ -16,7 +16,7 @@ type Phase = "idle" | "looking" | "choose" | "saving" | "saved" | "failed";
 
 export function CaptureModal() {
   const { closeCapture, capturePreset, bump } = useShell();
-  const { t, kind } = useT();
+  const { t, kind, locale } = useT();
   const router = useRouter();
   const [value, setValue] = useState(capturePreset);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -116,7 +116,7 @@ export function CaptureModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/30 p-3 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && closeCapture()} role="presentation">
       <div
-        className={`fade-up w-full max-w-xl rounded-[var(--r-3)] border bg-bg shadow-[var(--shadow-2)] ${dragging ? "border-accent" : "border-line"}`}
+        className={`fade-up w-full max-w-xl rounded-[var(--r-3)] border bg-sheet shadow-[var(--shadow-2)] ${dragging ? "border-accent" : "border-line"}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="capture-title"
@@ -136,7 +136,7 @@ export function CaptureModal() {
           <h2 id="capture-title" className="t-h">
             {t("capture.title")}
           </h2>
-          <span className="t-micro text-ink-3">{guessLabel ? t("capture.guess", { kind: guessLabel }) : t("capture.hint")}</span>
+          <span className="t-micro text-ink-3">{guessLabel ? t("capture.guess", { kind: guessLabel }) : ""}</span>
           <button className="btn btn-ghost ml-auto h-8 w-8 justify-center px-0" onClick={closeCapture} aria-label={t("capture.close")}>
             ×
           </button>
@@ -150,7 +150,7 @@ export function CaptureModal() {
         >
           <textarea
             ref={inputRef}
-            className="input min-h-[88px] resize-none text-[16px] leading-6"
+            className="input min-h-[96px] resize-none border-transparent bg-surface text-[17px] leading-7"
             placeholder={t("capture.placeholder")}
             value={value}
             onChange={(e) => setValue(e.target.value)}
@@ -169,7 +169,7 @@ export function CaptureModal() {
             }}
             disabled={phase === "saving" || phase === "looking"}
             data-testid="capture-input"
-            aria-describedby="capture-help"
+           
           />
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && uploadFiles(e.target.files)} data-testid="capture-file" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -177,15 +177,12 @@ export function CaptureModal() {
               {phase === "looking" ? t("capture.looking") : phase === "saving" ? t("capture.saving") : t("capture.submit")}
             </button>
             <button className="btn" type="button" onClick={() => fileRef.current?.click()} disabled={phase === "saving"}>
-              Photo
+              {locale === "ko" ? "사진" : "Photo"}
             </button>
             <label className="t-small ml-auto flex items-center gap-1.5 text-ink-2">
               <input type="checkbox" checked={placeOnBoard} onChange={(e) => setPlaceOnBoard(e.target.checked)} /> {t("capture.alsoBoard")}
             </label>
           </div>
-          <p id="capture-help" className="t-micro mt-2 text-ink-3">
-            Enter saves · Shift+Enter for a new line · ⌘K opens this anywhere
-          </p>
         </form>
         {message && (
           <p className={`mx-5 mb-4 rounded-[var(--r-1)] px-3 py-2 text-[13px] ${phase === "failed" ? "bg-accent text-white" : phase === "saved" ? "bg-ink text-bg" : "bg-surface text-ink-2"}`} role="status" data-testid="capture-message">

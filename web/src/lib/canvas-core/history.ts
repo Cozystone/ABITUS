@@ -1,5 +1,5 @@
 /**
- * MOTIVE canvas-core — record diffs and undo/redo.
+ * ABITUS canvas-core — record diffs and undo/redo.
  *
  * Independent implementation of the pattern observed in @tldraw/store 5.5.2 RecordsDiff
  * (added / updated[from,to] / removed, reversible, squashable) and HistoryManager

@@ -43,24 +43,31 @@ export function Masonry({ items, targetColumn = 260, gap = 16, minColumns = 2 }:
     const heights = new Array(cols).fill(0) as number[];
     const placed = items.map((it) => {
       let span = it.feature && cols >= 3 ? 2 : 1;
-      // a feature only spans when the two columns it would bridge are level enough; otherwise it would leave a hole
+      // a feature spans only a pair of columns that are level with each other and near the top of the wall;
+      // anything else would leave a hole under the shorter one
+      let best = 0;
+      let bestTop = Infinity;
       if (span === 2) {
-        let ok = false;
-        for (let c = 0; c <= cols - 2; c++) if (Math.abs(heights[c] - heights[c + 1]) < colWidth * 0.5) ok = true;
-        if (!ok) span = 1;
+        const floor = Math.min(...heights);
+        for (let c = 0; c <= cols - 2; c++) {
+          const top = Math.max(heights[c], heights[c + 1]);
+          const level = Math.abs(heights[c] - heights[c + 1]) < 28;
+          if (level && top - floor < colWidth * 0.9 && top < bestTop - 0.5) {
+            bestTop = top;
+            best = c;
+          }
+        }
+        if (bestTop === Infinity) span = 1;
       }
       const w = colWidth * span + gap * (span - 1);
       const media = it.ratio != null ? w * it.ratio : (it.estimate?.(w) ?? w * 0.75);
       const h = Math.round(media + it.caption);
-      // shortest start column for the span (compare the max height across the spanned columns)
-      let best = 0;
-      let bestTop = Infinity;
-      for (let c = 0; c <= cols - span; c++) {
-        const top = Math.max(...heights.slice(c, c + span));
-        if (top < bestTop - 0.5) {
-          bestTop = top;
-          best = c;
-        }
+      if (span === 1) {
+        for (let c = 0; c < cols; c++)
+          if (heights[c] < bestTop - 0.5) {
+            bestTop = heights[c];
+            best = c;
+          }
       }
       const y = bestTop;
       for (let c = best; c < best + span; c++) heights[c] = y + h + gap;
@@ -84,9 +91,17 @@ export function Masonry({ items, targetColumn = 260, gap = 16, minColumns = 2 }:
   );
 }
 
-/** Estimate the height a block of text needs at a given width (editorial 17px/26px, generous padding). */
-export function estimateTextHeight(text: string, width: number, fontPx = 17, linePx = 26, padding = 48, maxLines = 10): number {
-  const charsPerLine = Math.max(12, Math.floor((width - padding) / (fontPx * 0.56)));
-  const lines = Math.min(maxLines, Math.max(2, Math.ceil(text.length / charsPerLine) + (text.match(/\n/g)?.length ?? 0)));
-  return lines * linePx + padding;
+/**
+ * Estimate the height a block of text needs at a given width. Hangul, kana and CJK ideographs are a full em wide;
+ * Latin text in the serif averages about 0.46 em — counting them the same left tall empty sheets under short lines.
+ */
+export function estimateTextHeight(text: string, width: number, fontPx = 17, linePx = 27, padding = 44, maxLines = 9): number {
+  const avail = Math.max(60, width - padding);
+  let lines = 0;
+  for (const para of text.split(/\r?\n/)) {
+    let em = 0;
+    for (const ch of para) em += /[ᄀ-ᇿ⺀-鿿가-힯＀-￯]/.test(ch) ? 1 : ch === " " ? 0.28 : 0.47;
+    lines += Math.max(1, Math.ceil((em * fontPx * 1.04) / avail));
+  }
+  return Math.min(maxLines, lines) * linePx + padding;
 }

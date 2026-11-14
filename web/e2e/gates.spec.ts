@@ -1,5 +1,5 @@
 /**
- * MOTIVE feasibility gates (PART 9). Each test is the reproducible pass criterion for one gate.
+ * ABITUS feasibility gates (PART 9). Each test is the reproducible pass criterion for one gate.
  * Run: pnpm dev --port 3131 (in another shell) then pnpm test:e2e
  */
 import { test, expect } from "@playwright/test";

@@ -38,7 +38,6 @@ export default async function SettingsPage() {
       </section>
       <section className="card mt-4 p-4">
         <div className="label">{ko ? "내 데이터" : "Your data"}</div>
-        <p className="t-small mt-1 text-ink-2">{ko ? "기본은 비공개예요. 각 항목 페이지에서 AI 분석에서 제외할 수 있고, 언제든 전체를 JSON으로 내려받을 수 있어요." : "Private by default. Items can be excluded from AI analysis on their page. Export everything as JSON at any time."}</p>
         <a className="btn mt-3" href="/api/export">
           {ko ? "아카이브 내려받기 (JSON)" : "Download archive (JSON)"}
         </a>
@@ -51,7 +50,6 @@ export default async function SettingsPage() {
       </section>
       <section className="card mt-4 p-4">
         <div className="label">{ko ? "커버 이미지" : "Cover images"}</div>
-        <p className="t-small mt-1 text-ink-2">New items copy their cover (album art, posters, page previews) into your archive so cards do not wait on other sites. Run this once for items saved before the cache existed.</p>
         <CoverCacheButton />
       </section>
       <section className="card mt-4 p-4">

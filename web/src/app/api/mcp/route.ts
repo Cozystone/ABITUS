@@ -4,14 +4,14 @@ import { dbTools } from "@/lib/mcp/tools";
 import { handleJsonRpc } from "@/lib/mcp/server";
 
 /**
- * MOTIVE Context Gateway: remote MCP server (Streamable HTTP transport, JSON responses). Authentication is a fixed
+ * ABITUS Context Gateway: remote MCP server (Streamable HTTP transport, JSON responses). Authentication is a fixed
  * Bearer token (ai_access_token) which Claude custom connectors accept as a request header; no SSE stream is offered,
  * so GET answers 405 as the spec allows.
  */
 export const dynamic = "force-dynamic";
 
 function unauthorized(): NextResponse {
-  return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: send Authorization: Bearer <MOTIVE AI token>" } }, { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="motive-context-gateway"' } });
+  return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: send Authorization: Bearer <ABITUS AI token>" } }, { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="motive-context-gateway"' } });
 }
 
 export async function POST(req: Request) {

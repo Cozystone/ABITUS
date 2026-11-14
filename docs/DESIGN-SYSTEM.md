@@ -86,3 +86,33 @@ Image nodes (`node[cover]`) with the cover as background, size by degree; fact n
 
 ## Home
 Daily MOTIVE: up to four finite slots (new today · loved a while ago · common thread · to try) with one-tap feedback; deterministic per day; ends.
+
+
+---
+
+# v4 (2026-11-14) — "museum label, magazine cover"
+
+Made with the frontend-design skill and a reference pass (public pages of Cosmos, Savee, Are.na, 29CM, MoMA, Pinterest, VSCO, mymind, Letterboxd, Kinfolk, captured with Playwright at 1440 px; nothing copied, screenshots not committed). The owner's note during the pass: keep the Apple-like calm, do not oversize type, aim between Pinterest and Apple Music.
+
+**What the references do that v3 did not**
+- Cosmos / Savee / Pinterest: media has no card chrome; the picture is the object, radius only.
+- Are.na / MoMA: captions are small labels under the thing; containers and things look different.
+- 29CM / Cosmos: navigation can be the headline; one tight grotesque carries the brand.
+- Apple Music: bold titles around 30–40 px, never poster-sized inside the app.
+
+**Decisions**
+| Axis | v3 | v4 |
+|---|---|---|
+| Cards | every item in the same bordered box with a caption strip | frameless: image + label beneath; quotes and notes are white sheets; no box around pictures |
+| Things without an image | gradient tint with a watermark letter | typographic cover: flat colour field per kind (`KIND_FIELDS`), title set large like a sleeve or jacket |
+| Labels | small uppercase tracked labels, middle dots | sentence case, comma-separated, one grey; no uppercase anywhere |
+| View switcher | tabs under a title | the four view names are the headline (`.t-view`, 22–34 px); current in ink, others grey |
+| Home | stat sentence + four identical cards | date masthead, Daily MOTIVE as a cover story (one lead + short entries), sections separated by hairlines |
+| Surfaces | beige cards on beige | paper `#F7F7F5` and white sheets (`--sheet`), hairline ring instead of borders |
+| Buttons | 4 px rectangles | pills; the capture button is the only accent-filled control in the chrome |
+| Display type | Inter 700 | Inter Tight 700 (closer to Helvetica Now Display) for display, Inter for text, Pretendard for Hangul |
+| Evidence | raw JSON / machine strings | `humanizeEvidence()` sentences; relation labels have Korean copy |
+
+**Type scale (after the owner's "not too big" note)**: `.t-hero` clamp(34–60 px), `.t-display` clamp(28–40 px), `.t-view` clamp(22–34 px), `.t-title` 22/28, `.t-h` 17/24, body 15/23, labels 12–13 px.
+
+**Motion**: removed the hover lift on every card and the per-section fade-ins; kept only motion that answers an action (panel slide, menu fade, image blur-up while actually loading). A server-rendered image that finished before hydration no longer stays blurred.

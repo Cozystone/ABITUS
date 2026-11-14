@@ -2,7 +2,7 @@
 import { useT } from "@/components/shell/ShellContext";
 
 /**
- * MOTIVE Infinite Canvas — DOM-rendered objects on a transformed layer, own camera math (canvas-core),
+ * ABITUS Infinite Canvas — DOM-rendered objects on a transformed layer, own camera math (canvas-core),
  * reversible-diff history, R-tree culling, debounced batch persistence (350 ms, flushed on unload).
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,8 +26,7 @@ import {
   type RecordsDiff,
 } from "@/lib/canvas-core";
 import type { CanvasObject, Entity } from "@/lib/db/schema";
-import { api, KIND_COLORS } from "@/lib/client";
-import { KIND_LABEL } from "@/lib/capture/classify";
+import { api, KIND_COLORS, KIND_FIELDS } from "@/lib/client";
 
 type Obj = CanvasObject & { [key: string]: unknown };
 type Patch = Partial<Pick<Obj, "x" | "y" | "w" | "h" | "rotation" | "zIndex" | "parentId" | "props">> & { id: string };
@@ -513,9 +512,9 @@ export function CanvasEditor({
 
   return (
     <div className="relative flex h-full flex-col" data-testid="canvas-editor">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-paper px-3 py-1.5 text-xs">
-        <span className="serif text-base">{name}</span>
-        <span className="label">{all.filter((o) => o.kind !== "connector").length} objects</span>
+      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-bg px-3 py-1 text-xs [&_.btn]:min-h-[30px] [&_.btn]:px-2.5 [&_.btn]:text-[12.5px]">
+        <span className="pl-1 text-[14px] font-semibold">{name}</span>
+        <span className="label px-1">{all.filter((o) => o.kind !== "connector").length}</span>
         <span className="mx-1 h-4 w-px bg-line" />
         <button className="btn btn-ghost" onClick={() => setPicker((p) => !p)} data-testid="canvas-add-from-archive">
           {t("board.fromArchive")}
@@ -643,13 +642,9 @@ export function CanvasEditor({
         </div>
         {all.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <p className="serif max-w-md text-center text-2xl text-ink-3">An empty surface. Capture something above, or add from your archive. Scroll to pan, Ctrl+scroll to zoom, double-click for a note.</p>
+            <p className="t-title text-ink-3">{t("board.fromArchive")}</p>
           </div>
         )}
-      </div>
-      <div className="flex items-center gap-4 border-t border-line bg-paper px-3 py-1 text-[11px] text-ink-3">
-        <span>Scroll: pan · Ctrl+scroll: zoom · Space/middle drag: pan · Shift+click: multi-select · Drag on empty: marquee · Alt while dragging: no snap</span>
-        <span className="ml-auto font-mono">{selection.size ? `${selection.size} selected` : ""}</span>
       </div>
     </div>
   );
@@ -683,6 +678,7 @@ const CanvasObjectView = memo(function CanvasObjectView({
   onLabel: (t: string) => void;
   onCommit: () => void;
 }) {
+  const { kind } = useT();
   const style: React.CSSProperties = { left: o.x, top: o.y, width: o.w, height: o.h, transform: o.rotation ? `rotate(${o.rotation}deg)` : undefined, zIndex: selected ? 1000 : o.zIndex + 10 };
   const ring = selected ? "outline outline-2 outline-accent-2 outline-offset-2" : "";
   const handle = selected && (
@@ -726,31 +722,37 @@ const CanvasObjectView = memo(function CanvasObjectView({
   const e = entity;
   const isText = e && (e.kind === "text" || e.kind === "note");
   const text = isText ? ((e.attributes as { text?: string }).text ?? e.description ?? e.title) : null;
+  const field = KIND_FIELDS[e?.kind ?? "object"] ?? KIND_FIELDS.object;
   return (
-    <div className={`absolute flex flex-col overflow-hidden rounded-[var(--r-2)] bg-bg shadow-[var(--shadow-2)] ${ring}`} style={style} onPointerDown={onPointerDown} data-testid="canvas-object-entity" data-object-id={o.id}>
+    <div className={`absolute flex flex-col overflow-hidden rounded-[var(--r-2)] bg-sheet shadow-[var(--shadow-1)] ${ring}`} style={style} onPointerDown={onPointerDown} data-testid="canvas-object-entity" data-object-id={o.id}>
       {e?.coverUrl ? (
+        // a print on the table: the picture fills the card, the label sits on a white strip like a photo margin
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={e.coverUrl} alt="" className="min-h-0 flex-1 w-full object-cover" draggable={false} referrerPolicy="no-referrer" loading="lazy" />
+        <img src={e.coverUrl} alt="" className="min-h-0 w-full flex-1 object-cover" draggable={false} referrerPolicy="no-referrer" loading="lazy" />
       ) : text ? (
-        <div className="serif min-h-0 flex-1 overflow-hidden p-4 text-[15px] leading-6">{text}</div>
+        <div className="serif min-h-0 flex-1 overflow-hidden p-4 text-[16px] leading-[1.5]">{text}</div>
       ) : (
-        <div className="serif flex min-h-0 flex-1 items-end bg-surface p-3 text-xl leading-tight text-ink">{e?.title ?? "Missing"}</div>
+        <div className="display flex min-h-0 flex-1 items-start overflow-hidden p-3 text-[20px] font-bold leading-[1.05]" style={{ background: field.bg, color: field.fg }}>
+          {e?.title ?? "?"}
+        </div>
       )}
-      <div className="flex-none border-t border-line px-2 py-1.5">
-        <div className="kind" style={{ color: KIND_COLORS[e?.kind ?? "object"] }}>
-          {e ? KIND_LABEL[e.kind] : "?"}
-          {e?.year ? ` · ${e.year}` : ""}
+      {(e?.coverUrl || !text) && (
+        <div className="flex-none px-2.5 py-1.5">
+          <div className="truncate text-[12.5px] font-semibold leading-4">
+            {e ? (
+              <Link href={`/w/entity/${e.id}`} onPointerDown={(ev) => ev.stopPropagation()} className="hover:underline">
+                {e.title}
+              </Link>
+            ) : (
+              o.entityId
+            )}
+          </div>
+          <div className="truncate text-[11px] leading-4 text-ink-3">
+            {e ? kind(e.kind) : ""}
+            {e?.year ? `, ${e.year}` : ""}
+          </div>
         </div>
-        <div className="truncate text-xs font-medium">
-          {e ? (
-            <Link href={`/w/entity/${e.id}`} onPointerDown={(ev) => ev.stopPropagation()} className="hover:underline">
-              {e.title}
-            </Link>
-          ) : (
-            o.entityId
-          )}
-        </div>
-      </div>
+      )}
       {handle}
       {ghost}
     </div>

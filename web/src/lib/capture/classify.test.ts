@@ -10,7 +10,7 @@ describe("classifyInput", () => {
     expect(classifyInput("음악: Blue in Green")).toEqual({ type: "lookup", query: "Blue in Green", hint: "music" });
   });
   it("detects quotes with attribution", () => {
-    expect(classifyInput('"Taste is how you choose to live" — MOTIVE')).toEqual({ type: "quote", text: "Taste is how you choose to live", author: "MOTIVE" });
+    expect(classifyInput('"Taste is how you choose to live" — ABITUS')).toEqual({ type: "quote", text: "Taste is how you choose to live", author: "ABITUS" });
   });
   it("treats long or multi-line input as text", () => {
     expect(classifyInput("line one\nline two").type).toBe("text");

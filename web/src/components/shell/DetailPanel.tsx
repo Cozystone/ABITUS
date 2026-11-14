@@ -108,7 +108,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
     <aside
       ref={ref}
       tabIndex={-1}
-      className="slide-in fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line bg-bg shadow-[var(--shadow-2)] outline-none md:static md:w-[400px] md:shrink-0 md:shadow-none"
+      className="slide-in fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line bg-sheet shadow-[var(--shadow-2)] outline-none md:static md:w-[400px] md:shrink-0 md:shadow-none"
       aria-label={t("panel.title")}
       data-testid="detail-panel"
     >
@@ -174,7 +174,6 @@ export function DetailPanel({ entityId }: { entityId: string }) {
 
             <section className="mt-6" data-testid="impressions">
               <div className="label">{t("panel.impression")}</div>
-              <p className="t-micro mt-0.5 text-ink-3">{t("panel.impression.hint")}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {IMPRESSIONS.map((f) => (
                   <button key={f} type="button" className="chip" aria-pressed={impressions.has(f)} onClick={() => toggleImpression(f)} data-testid={`impression-${f}`}>
@@ -221,7 +220,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
                       const other = r.fromEntityId === e.id ? r.toEntityId : r.fromEntityId;
                       return (
                         <li key={r.id} className="t-small flex items-baseline gap-2">
-                          <span className="w-24 shrink-0 truncate text-ink-3">{predicateLabel(r.predicate)}</span>
+                          <span className="w-24 shrink-0 truncate text-ink-3">{predicateLabel(r.predicate, locale)}</span>
                           <Link href={`/w/entity/${other}`} className="truncate hover:underline">
                             {nmap.get(other)?.title ?? other}
                           </Link>

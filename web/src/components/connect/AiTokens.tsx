@@ -1,6 +1,6 @@
 "use client";
 /**
- * AI access tokens for the MOTIVE Context Gateway (remote MCP). The raw token is shown once; Claude custom connectors
+ * AI access tokens for the ABITUS Context Gateway (remote MCP). The raw token is shown once; Claude custom connectors
  * take it as a bearer header. ChatGPT needs OAuth 2.1 + organisation verification and is marked "in preparation".
  */
 import { useState } from "react";
@@ -52,7 +52,7 @@ export function AiTokens({ initialTokens, connectorUrl }: { initialTokens: Token
       <div className="label">AI 연결 (Claude · ChatGPT)</div>
       <h2 className="t-title mt-1">내 취향을 아는 AI</h2>
       <p className="t-small mt-1 text-ink-2">
-        MOTIVE는 읽기 전용 MCP 서버를 제공합니다. Claude에 커스텀 커넥터로 추가하면 대화 중에 내 아카이브를 검색하고, 취향 요약과 항목 사이의 연결을 물어볼 수 있어요. AI에서 제외한 항목은 절대 전달되지 않고, 모든 호출은 기록됩니다.
+        ABITUS는 읽기 전용 MCP 서버를 제공합니다. Claude에 커스텀 커넥터로 추가하면 대화 중에 내 아카이브를 검색하고, 취향 요약과 항목 사이의 연결을 물어볼 수 있어요. AI에서 제외한 항목은 절대 전달되지 않고, 모든 호출은 기록됩니다.
       </p>
       <dl className="mt-3 grid gap-1 t-small">
         <dt className="label">커넥터 URL</dt>

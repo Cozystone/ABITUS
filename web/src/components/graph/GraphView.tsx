@@ -1,7 +1,8 @@
 "use client";
+import { humanizeEvidence, predicateLabel } from "@/lib/ontology/predicates";
 
 /**
- * Constellation — "Why things connect." Cytoscape.js projection of entity_relation. Data stays in MOTIVE; Cytoscape only
+ * Constellation — "Why things connect." Cytoscape.js projection of entity_relation. Data stays in ABITUS; Cytoscape only
  * renders. Three relation layers are drawn differently (world solid · personal dashed · interpretation dotted) and
  * proposals are faded until accepted. Large archives open focus-first (hubs + neighbours) and expand on demand.
  */
@@ -49,9 +50,9 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
   const [selectedEdge, setSelectedEdge] = useState<GEdge | null>(null);
   const [selectedNode, setSelectedNode] = useState<GNode | null>(null);
   const [layers, setLayers] = useState<Record<GEdge["layer"], boolean>>({ world: true, personal: true, interpretation: true });
-  const [showFacts, setShowFacts] = useState(true);
+  const [showFacts, setShowFacts] = useState(initial.nodes.length <= 40);
   const [busy, setBusy] = useState(false);
-  const { t } = useT();
+  const { t, locale } = useT();
   const layerLabel = (l: "world" | "personal" | "interpretation") => t(`graph.${l}` as const);
   const layerHint = (l: "world" | "personal" | "interpretation") => t(`graph.${l}.hint` as const);
   const [note, setNote] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
         { selector: "node[?isFactNode]", style: { shape: "round-rectangle", "background-opacity": 0.35, "border-style": "dashed", "font-style": "italic", "font-size": 9 } },
         { selector: "node[focus = 1]", style: { "border-width": 3, "border-color": "#b5452b", "font-weight": "bold" } },
         { selector: "node:selected", style: { "border-width": 3, "border-color": "#2f4f8f" } },
-        { selector: "edge", style: { width: "mapData(confidence, 0, 1, 0.7, 2.6)", "line-color": "#9a9a96", "curve-style": n > 150 ? "haystack" : "bezier", label: n > 150 ? "" : "data(label)", "font-size": 7, "text-rotation": "autorotate", color: "#8b877b", "text-background-color": "#f7f7f5", "text-background-opacity": 0.85, "text-background-padding": "1px" } },
+        { selector: "edge", style: { width: "mapData(confidence, 0, 1, 0.7, 2.6)", "line-color": "#9a9a96", "curve-style": n > 150 ? "haystack" : "bezier", label: n > 40 ? "" : "data(label)", "font-size": 7, "text-rotation": "autorotate", color: "#8b877b", "text-background-color": "#f7f7f5", "text-background-opacity": 0.85, "text-background-padding": "1px" } },
         { selector: "edge[layer = 'personal']", style: { "line-style": "dashed", "line-color": "#2f4f8f", color: "#2f4f8f" } },
         { selector: "edge[layer = 'interpretation']", style: { "line-style": "dotted", "line-color": "#b5452b", color: "#b5452b" } },
         { selector: "edge[status = 'proposed']", style: { opacity: 0.4 } },
@@ -198,11 +199,13 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
           <p className="absolute left-3 top-14 z-10 rounded bg-bg/90 px-2 py-1 text-[12px] text-ink-2" data-testid="graph-scope">
             {focusId ? (
               <>
-                Two hops around one item.{" "}
+                {locale === "ko" ? "한 항목에서 두 걸음까지. " : "Two hops around one item. "}
                 <Link href="/w/world?view=constellation" className="underline">
-                  Back to hubs
+                  {locale === "ko" ? "전체로 돌아가기" : "Back to hubs"}
                 </Link>
               </>
+            ) : locale === "ko" ? (
+              <>가장 많이 이어진 항목과 그 이웃만 보여줘요 (전체 {total}개 중 {counts.nodes}개). 사실 노드를 두 번 누르면 그 주변이 펼쳐져요.</>
             ) : (
               <>
                 Showing the most connected items and their neighbours ({counts.nodes} of {total}). Double-click a fact node to expand around it.
@@ -219,17 +222,17 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
         <div ref={ref} className="h-full w-full" data-testid="graph-canvas" />
         {data.nodes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <p className="t-title max-w-md text-center text-ink-3">No constellation yet. Capture a few things, then come back to see how they relate.</p>
+            <p className="t-title max-w-md text-center text-ink-3">{locale === "ko" ? "아직 별자리가 없어요. 몇 가지를 담고 다시 오면 서로 어떻게 이어지는지 보여요." : "No constellation yet. Capture a few things, then come back to see how they relate."}</p>
           </div>
         )}
       </div>
-      <aside className="hidden w-80 flex-none overflow-auto border-l border-line bg-surface p-4 text-[14px] scrollbar-thin md:block" data-testid="graph-side">
+      <aside className="hidden w-80 flex-none overflow-auto border-l border-line bg-bg p-5 text-[14px] scrollbar-thin md:block" data-testid="graph-side">
         {selectedEdge ? (
           <div className="fade-up">
             <div className="label">
               {LAYER_META[selectedEdge.layer].label} · {selectedEdge.sourceKind} · {selectedEdge.status}
             </div>
-            <h3 className="t-h mt-1">{selectedEdge.label}</h3>
+            <h3 className="t-h mt-1">{predicateLabel(selectedEdge.predicate, locale)}</h3>
             <p className="t-small mt-1 text-ink-2">
               {data.nodes.find((n) => n.id === selectedEdge.source)?.label} → {data.nodes.find((n) => n.id === selectedEdge.target)?.label}
             </p>
@@ -239,7 +242,7 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
             </p>
             <div className="mt-3">
               <div className="label">{t("graph.why")}</div>
-              <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-bg p-2 font-mono text-[11px] leading-4">{JSON.stringify(selectedEdge.evidence, null, 1)}</pre>
+              <p className="t-body mt-1">{humanizeEvidence((selectedEdge.evidence as { detail?: string } | null)?.detail, locale) || predicateLabel(selectedEdge.predicate, locale)}</p>
             </div>
             {selectedEdge.status === "proposed" && (
               <div className="mt-3 flex gap-2">

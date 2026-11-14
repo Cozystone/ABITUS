@@ -36,7 +36,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
     const canvas = doc ?? (await getCanvas(user.workspaceId, (await ensureDefaultCanvas(user.workspaceId)).id))!;
     const archive = all.filter((a) => !canvas.entities.some((e) => e.id === a.id));
     body = (
-      <div className="h-[calc(100vh-var(--topbar)-64px)] min-h-[480px]">
+      <div className="h-[calc(100vh-var(--topbar)-var(--worldhead))] min-h-[480px]">
         <CanvasEditor canvasId={canvas.doc.id} name={canvas.doc.name} initialCamera={canvas.doc.camera} initialObjects={canvas.objects} entities={[...canvas.entities, ...archive]} />
       </div>
     );
@@ -75,7 +75,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
         .map((r) => ({ id: r.id, source: r.fromEntityId, target: r.toEntityId, predicate: r.predicate, label: predicateLabel(r.predicate), layer: r.layer, status: r.status, confidence: r.confidence, sourceKind: r.sourceKind, evidence: r.evidence })),
     };
     body = (
-      <div className="h-[calc(100vh-var(--topbar)-64px)] min-h-[480px]">
+      <div className="h-[calc(100vh-var(--topbar)-var(--worldhead))] min-h-[480px]">
         <GraphView key={sp.focus ?? "hubs"} focusId={sp.focus} initial={initial} reduced={!sp.focus && facts.length > 60} total={facts.length} />
       </div>
     );
@@ -89,7 +89,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
       <Suspense>
         <WorldHeader view={view} count={count} />
       </Suspense>
-      <div className="fade-up" key={view}>
+      <div key={view}>
         {body}
       </div>
     </div>

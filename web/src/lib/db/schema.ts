@@ -347,7 +347,7 @@ export const connectedAccounts = pgTable(
   (t) => [uniqueIndex("connected_account_ws_provider").on(t.workspaceId, t.provider)],
 );
 
-/** Bearer tokens for the MOTIVE Context Gateway (remote MCP). Only the sha256 hash is stored. */
+/** Bearer tokens for the ABITUS Context Gateway (remote MCP). Only the sha256 hash is stored. */
 export const aiAccessTokens = pgTable(
   "ai_access_token",
   {

@@ -8,7 +8,7 @@ import type { EntityKind } from "@/lib/db/schema";
 
 const API = "https://www.wikidata.org/w/api.php";
 
-/** Property → MOTIVE predicate + object kind. Only a curated subset is turned into world facts. */
+/** Property → ABITUS predicate + object kind. Only a curated subset is turned into world facts. */
 const PROPS: Record<string, { predicate: string; kind: EntityKind }> = {
   P57: { predicate: "directed_by", kind: "person" },
   P58: { predicate: "written_by", kind: "person" },
@@ -65,7 +65,7 @@ function kindFromInstanceOf(labels: string[], description = ""): EntityKind {
   return "object";
 }
 
-/** MOTIVE predicate → Wikidata property, for "other works connected through this node" queries. */
+/** ABITUS predicate → Wikidata property, for "other works connected through this node" queries. */
 const PREDICATE_TO_PROP: Record<string, string> = Object.fromEntries(Object.entries(PROPS).map(([p, d]) => [d.predicate, p]));
 
 const SPARQL = "https://query.wikidata.org/sparql";

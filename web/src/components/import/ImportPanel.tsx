@@ -22,10 +22,10 @@ export type JobView = {
 };
 
 const SOURCES: { id: string; title: string; how: string; accept: string; status: "ready" }[] = [
-  { id: "bookmarks", title: "Browser bookmarks", how: "Chrome / Firefox / Safari / Edge → Bookmarks → Export (an .html file).", accept: ".html,.htm,.zip", status: "ready" },
-  { id: "letterboxd", title: "Letterboxd", how: "Settings → Import & Export → Export your data (ZIP), or any watched / diary / ratings CSV.", accept: ".csv,.zip", status: "ready" },
-  { id: "spotify", title: "Spotify", how: "Account → Privacy → Download your data → Account data (ZIP with YourLibrary.json and Playlist*.json). Spotify delivers it within a few days.", accept: ".json,.zip", status: "ready" },
-  { id: "list", title: "A plain list", how: "One item per line (\"film: Stalker (1979)\", a URL, a thing) or a CSV with title, kind, year columns.", accept: ".txt,.csv,.md", status: "ready" },
+  { id: "bookmarks", title: "브라우저 북마크", how: "북마크 내보내기 .html", accept: ".html,.htm,.zip", status: "ready" },
+  { id: "letterboxd", title: "Letterboxd", how: "Export your data · ZIP 또는 CSV", accept: ".csv,.zip", status: "ready" },
+  { id: "spotify", title: "Spotify", how: "데이터 다운로드 · ZIP 또는 JSON", accept: ".json,.zip", status: "ready" },
+  { id: "list", title: "목록", how: "한 줄에 하나 · txt 또는 CSV", accept: ".txt,.csv,.md", status: "ready" },
 ];
 
 const UNAVAILABLE = [
@@ -97,7 +97,7 @@ export function ImportPanel({ initialJobs }: { initialJobs: JobView[] }) {
           <div key={s.id} className="card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="t-h">{s.title}</h2>
-              <span className="label">file export</span>
+              
             </div>
             <p className="t-small mt-1 text-ink-2">{s.how}</p>
             <input
@@ -115,7 +115,7 @@ export function ImportPanel({ initialJobs }: { initialJobs: JobView[] }) {
               }}
             />
             <button className="btn btn-primary mt-3" type="button" disabled={busy === s.id} onClick={() => inputs.current[s.id]?.click()} data-testid={`import-pick-${s.id}`}>
-              {busy === s.id ? "Reading…" : "Choose file"}
+              {busy === s.id ? "읽는 중…" : "파일 선택"}
             </button>
           </div>
         ))}
@@ -128,7 +128,7 @@ export function ImportPanel({ initialJobs }: { initialJobs: JobView[] }) {
 
       {jobs.length > 0 && (
         <section data-testid="import-jobs">
-          <div className="label">Imports</div>
+          <div className="t-h">가져온 기록</div>
           <ul className="mt-2 space-y-2">
             {jobs.map((j) => {
               const pct = j.total ? Math.round((j.processed / j.total) * 100) : 100;
@@ -171,13 +171,10 @@ export function ImportPanel({ initialJobs }: { initialJobs: JobView[] }) {
       )}
 
       <section className="card p-4" data-testid="import-enrich">
-        <div className="label">Identify imported items</div>
-        <p className="t-small mt-1 text-ink-2">
-          Films, music and links come in as names. MOTIVE looks them up in MusicBrainz, Wikidata/TMDB and the page itself, and only fills in covers, years and facts when the titles agree. Runs in small batches; you can leave and come back.
-        </p>
+        <div className="t-h">가져온 항목 식별</div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button className="btn" type="button" onClick={runEnrich} disabled={enrich.running} data-testid="import-enrich-run">
-            {enrich.running ? "Identifying…" : "Identify now"}
+            {enrich.running ? "식별 중…" : "지금 식별"}
           </button>
           {enrich.remaining !== null && (
             <span className="t-small text-ink-2" role="status" data-testid="import-enrich-status">
@@ -187,16 +184,6 @@ export function ImportPanel({ initialJobs }: { initialJobs: JobView[] }) {
         </div>
       </section>
 
-      <section>
-        <div className="label">Not available yet (and why)</div>
-        <ul className="mt-2 space-y-2">
-          {UNAVAILABLE.map((u) => (
-            <li key={u.title} className="t-small text-ink-2">
-              <span className="text-ink">{u.title}</span> — {u.why}
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** PWA manifest. `share_target` follows the pattern observed in research/rea/pwa-share-target. */
 export default function manifest(): MetadataRoute.Manifest & { share_target: unknown } {
   return {
-    name: "MOTIVE",
-    short_name: "MOTIVE",
+    name: "ABITUS",
+    short_name: "ABITUS",
     description: "Discover what moves you. A personal taste operating system.",
     start_url: "/m/capture?source=pwa",
     display: "standalone",

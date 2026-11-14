@@ -15,7 +15,7 @@ import { OpenPanelCard } from "@/components/home/OpenPanelCard";
 export const dynamic = "force-dynamic";
 
 /**
- * Home — not a dashboard. Today's MOTIVE (finite), what is new in your archive, something worth rediscovering,
+ * Home — not a dashboard. Today's ABITUS (finite), what is new in your archive, something worth rediscovering,
  * a new connection, where you left off. No infinite feed: it ends.
  */
 export default async function HomePage() {
@@ -37,17 +37,17 @@ export default async function HomePage() {
   const tt = (k: Key, vars?: Record<string, string | number>) => t(locale, k, vars);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:px-6" data-testid="home">
+    <div className="mx-auto max-w-[1240px] px-4 py-8 md:px-8" data-testid="home">
       <HomeHero name={user.displayName} count={all.length} empty={empty} />
 
       {daily && <DailyMotive date={daily.date} items={daily.items} />}
 
       {recent.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="t-h">{tt("home.recent")}</h2>
-            <Link href="/w/world?view=gallery" className="t-small text-ink-2 hover:text-ink">
-              {tt("home.worldLink")}
+        <section className="mt-12 border-t border-line pt-4">
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="t-title">{tt("home.recent")}</h2>
+            <Link href="/w/world?view=gallery" className="t-small text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+              {tt("nav.world")}
             </Link>
           </div>
           <RecentStrip entities={recent} />
@@ -55,9 +55,9 @@ export default async function HomePage() {
       )}
 
       {!empty && (
-        <section className="mt-8 grid gap-4 md:grid-cols-3">
-          <div className="card p-4">
-            <div className="label">{tt("home.rediscover")}</div>
+        <section className="mt-12 grid gap-x-10 gap-y-8 border-t border-line pt-4 md:grid-cols-3">
+          <div>
+            <h2 className="t-h">{tt("home.rediscover")}</h2>
             {rediscover ? (
               <div className="mt-3">
                 <OpenPanelCard e={rediscover} />
@@ -66,26 +66,18 @@ export default async function HomePage() {
               <p className="t-small mt-2 text-ink-2">{tt("home.rediscover.empty")}</p>
             )}
           </div>
-          <div className="card p-4">
-            <div className="label">{tt("home.connections")}</div>
+          <div>
+            <h2 className="t-h">{tt("home.connections")}</h2>
             {relations.length === 0 ? (
-              <p className="t-small mt-2 text-ink-2">
-                <Link href="/w/world?view=board" className="underline">
-                  {tt("home.connections.empty.a")}
-                </Link>{" "}
-                {tt("home.connections.empty.b")}{" "}
-                <Link href="/w/world?view=constellation" className="underline">
-                  {tt("home.connections.empty.c")}
-                </Link>
-              </p>
+              <p className="t-small mt-2 text-ink-2">{tt("home.rediscover.empty")}</p>
             ) : (
-              <ul className="mt-2 space-y-2">
+              <ul className="mt-3 space-y-2.5">
                 {relations.map((r) => (
-                  <li key={r.id} className="t-small">
+                  <li key={r.id} className="t-body">
                     <Link href={`/w/entity/${r.fromEntityId}`} className="font-medium hover:underline">
                       {titles.get(r.fromEntityId)}
                     </Link>{" "}
-                    <span className="text-ink-3">{predicateLabel(r.predicate)}</span>{" "}
+                    <span className="text-ink-3">{predicateLabel(r.predicate, locale)}</span>{" "}
                     <Link href={`/w/entity/${r.toEntityId}`} className="font-medium hover:underline">
                       {titles.get(r.toEntityId)}
                     </Link>
@@ -103,9 +95,9 @@ export default async function HomePage() {
               </p>
             )}
           </div>
-          <div className="card p-4">
-            <div className="label">{tt("home.continue")}</div>
-            <ul className="mt-2 space-y-2 t-small">
+          <div>
+            <h2 className="t-h">{tt("home.continue")}</h2>
+            <ul className="t-body mt-3 space-y-2.5">
               <li>
                 <Link href={`/w/world?view=board${canvas ? `&canvas=${canvas.id}` : ""}`} className="hover:underline">
                   {tt("home.board")}
@@ -130,13 +122,12 @@ export default async function HomePage() {
 
       {empty && (
         <section className="mt-10">
-          <p className="eyebrow mb-2">{tt("home.day")}</p>
+          <h2 className="t-title mb-4">{tt("home.day")}</h2>
           <ol className="grid gap-3 md:grid-cols-4">
             {([1, 2, 3, 4] as const).map((i) => (
-              <li key={i} className={`card p-4 ${i === 1 ? "rule-accent" : ""}`}>
-                <div className="label">0{i}</div>
+              <li key={i} className="border-t border-ink pt-3">
+                <div className="display text-[28px] font-bold leading-none text-ink-3">{i}</div>
                 <div className="t-h mt-1">{tt(`home.step${i}.t` as Key)}</div>
-                <p className="t-small mt-1 text-ink-2">{tt(`home.step${i}.d` as Key)}</p>
               </li>
             ))}
           </ol>

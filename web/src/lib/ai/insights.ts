@@ -9,13 +9,14 @@ import { getAiProvider } from "./providers";
 import { AiUnavailableError, type AiProvider } from "./types";
 import { ruleCandidates } from "@/lib/ontology/rules";
 
-const JUDGE_SYSTEM = `You are a strict fact checker for MOTIVE. For each evidence note you receive the note and the listed data of the items it cites.
+const JUDGE_SYSTEM = `You are a strict fact checker for ABITUS. For each evidence note you receive the note and the listed data of the items it cites.
 Default verdict is UNSUPPORTED. A note is SUPPORTED only if you can copy, verbatim, a fragment of the listed data (a fact, attribute, tag, subtitle or note text) that directly backs the claim for the cited item. Put that fragment in "quote" exactly as it appears. Do not paraphrase. If no fragment backs the claim, leave "quote" empty and mark unsupported.
 Return ONLY JSON: {"verdicts":[{"index":0,"supported":true,"quote":"..."}]} with one verdict per note index.`;
 
 const JudgeOut = z.object({ verdicts: z.array(z.object({ index: z.number().int(), supported: z.boolean(), quote: z.string().max(400).optional() })) });
 
-const GENERAL_KNOWLEDGE = /^\s*\(general knowledge\)/i;
+const GENERAL_KNOWLEDGE = /\(general knowledge\)/i;
+const BOOKKEEPING = new Set(["thumbKey", "displayKey", "coverSource", "coverCachedAt", "coverCacheError", "coverCacheTriedAt", "width", "height", "mime", "dominantColor", "enrichment", "enrichmentNote", "enrichedBy", "matchScore", "importJobId", "rawInput", "credit", "source", "derivedFrom", "url", "oembed", "isFactNode", "instanceOf"]);
 
 function normalizeForMatch(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -32,15 +33,37 @@ function extractJson(text: string): unknown {
 
 /** Small models often return a bare array, a single hypothesis, or a differently named key; normalise to {hypotheses: []}. */
 function normalizeHypotheses(raw: unknown): unknown {
-  if (Array.isArray(raw)) return { hypotheses: raw };
-  if (raw && typeof raw === "object") {
+  let list: unknown[] | null = null;
+  if (Array.isArray(raw)) list = raw;
+  else if (raw && typeof raw === "object") {
     const o = raw as Record<string, unknown>;
-    if (Array.isArray(o.hypotheses)) return raw;
-    const arr = Object.values(o).find((v) => Array.isArray(v) && v.every((x) => x && typeof x === "object" && "statement" in (x as object)));
-    if (arr) return { hypotheses: arr };
-    if ("statement" in o && "evidence" in o) return { hypotheses: [o] };
+    if (Array.isArray(o.hypotheses)) list = o.hypotheses;
+    else {
+      const arr = Object.values(o).find((v) => Array.isArray(v) && v.every((x) => x && typeof x === "object"));
+      if (arr) list = arr as unknown[];
+      else if ("statement" in o || "evidence" in o) list = [o];
+    }
   }
-  return raw;
+  if (!list) return raw;
+  // small models rename fields; accept the common variants instead of rejecting the whole answer
+  const fixed = list.map((item) => {
+    if (!item || typeof item !== "object") return item;
+    const h = { ...(item as Record<string, unknown>) };
+    if (typeof h.statement !== "string") {
+      const alt = [h.hypothesis, h.description, h.claim, h.summary, h.text].find((v) => typeof v === "string" && v.trim());
+      if (alt) h.statement = alt;
+    }
+    if (typeof h.title !== "string" || !h.title.trim()) {
+      const alt = [h.name, h.theme, h.label].find((v) => typeof v === "string" && v.trim());
+      h.title = alt ?? (typeof h.statement === "string" ? h.statement.split(/\s+/).slice(0, 6).join(" ") : "Untitled");
+    }
+    if (!Array.isArray(h.evidence) && Array.isArray(h.citations)) h.evidence = h.citations;
+    if (!Array.isArray(h.counterexamples)) h.counterexamples = [];
+    // some models answer confidence as a percentage
+    if (typeof h.confidence === "number" && h.confidence > 1) h.confidence = Math.min(1, h.confidence / 100);
+    return h;
+  });
+  return { hypotheses: fixed };
 }
 
 async function verifyGrounding(
@@ -72,6 +95,7 @@ async function verifyGrounding(
     const q = normalizeForMatch(v.quote);
     if (q.length >= 4 && n.data.includes(q)) supportedIdx.add(v.index); // deterministic check
   }
+  if (process.env.MOTIVE_DEBUG_GROUNDING) console.warn("[grounding]", JSON.stringify({ verdicts: parsed.data.verdicts.slice(0, 6), supported: [...supportedIdx], notes: notes.slice(0, 3).map((n) => ({ text: n.text.slice(0, 500), data: n.data.slice(0, 300) })) }));
   let dropped = 0;
   const drafts: InsightDraft[] = [];
   candidates.forEach((h, hi) => {
@@ -131,7 +155,7 @@ const LlmOut = z.object({
     .max(6),
 });
 
-const SYSTEM = `You are the interpretation layer of MOTIVE, a personal taste operating system.
+const SYSTEM = `You are the interpretation layer of ABITUS, a personal taste operating system.
 You receive a user's saved cultural objects (films, music, places, objects, images, quotes) with verified facts.
 Propose at most 5 hypotheses about what connects them. Rules:
 - A hypothesis is about qualities (structure, materiality, rhythm, light, restraint, improvisation, time, texture, scale, humour...) — not personality, not psychology, not diagnosis, not "vintage vibe"-style labels.
@@ -150,6 +174,8 @@ function describe(e: Entity, rels: Relation[], titles: Map<string, string>): str
     .slice(0, 6)
     .map((r) => `${r.predicate}: ${titles.get(r.toEntityId) ?? r.toEntityId}`);
   const attrs = Object.entries(e.attributes ?? {})
+    // storage and pipeline bookkeeping is not taste data; it once crowded the real attributes out of the prompt
+    .filter(([k]) => !BOOKKEEPING.has(k))
     .filter(([, v]) => typeof v === "string" || Array.isArray(v))
     .slice(0, 6)
     .map(([k, v]) => `${k}=${Array.isArray(v) ? v.slice(0, 3).join("/") : v}`);

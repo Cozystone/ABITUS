@@ -1,5 +1,5 @@
 /**
- * MOTIVE canvas-core — camera math.
+ * ABITUS canvas-core — camera math.
  *
  * Independent implementation informed by REA findings on tldraw 5.5.2
  * (research/rea/tldraw/canvas-camera-store-persistence.md):

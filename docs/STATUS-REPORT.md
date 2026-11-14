@@ -1,4 +1,24 @@
-# MOTIVE — Status Report (PART 15 format) · 2026-10-17 (rev. 6, PART 16: creative overhaul · official integrations · everyday experience)
+# ABITUS (formerly MOTIVE) — Status Report · 2026-11-14 (rev. 7, rename + design v4)
+
+## CURRENT STATUS
+| Item | Verdict | Evidence |
+|---|---|---|
+| Rename to ABITUS (UI, metadata, manifest, MCP server text) | **GREEN** | visible strings renamed; env names, cookie names, repo and the Vercel domain keep `motive` (changing them needs the owner) |
+| Logo by Codex CLI | **GREEN** | `web/public/brand/abitus-{mark,wordmark,icon}.svg`, `components/brand/Logo.tsx`; open A with one vermilion block; app icons regenerated. Codex CLI had to be updated first (0.144.1 could not run the account's model). |
+| Design v4 ("museum label, magazine cover", toned down to Apple Music-size titles) | **GREEN** | `docs/DESIGN-SYSTEM.md` v4; screenshots `docs/screenshots/` |
+| Copy stripped of explanatory text | **GREEN** | leads, hints, blurbs and help lines removed across shell, home, gallery, capture, panel, insights, discover, studio, import, settings, connect, landing, auth |
+| Korean relation labels + readable evidence | **GREEN** | `predicateLabel(id, locale)`, `humanizeEvidence()` |
+| Local model path | **YELLOW** | port 11435 became a restricted proxy → dev now uses 11434; provider sets reasoning level and context; prompt no longer polluted by storage bookkeeping. gpt-oss:20b / qwen2.5:7b / llama3.1 all produce valid output but the grounding judge still drops every evidence note on the eval archive → interpretation quality remains unsolved |
+| Regression | **GREEN** | unit 66/66; Playwright 32/32 (gates 6, Gate 4 LLM 3, mobile 4, UI 14, import 2, connect 3+1) |
+| Production | __PROD__ | |
+
+## NOTES
+- Fixed on the way: server-rendered images stayed blurred in strips; masonry features left holes; text sheets were sized for Latin only (Hangul is a full em wide); login helper and cover download were flaky under load.
+- Next direction from the owner (2026-11-14): ABITUS as a shared taste portfolio with a public ID, an associative search/curation engine beyond images, and an AI assistant as the main way to file things.
+
+---
+
+# (archived) rev. 6 · 2026-10-17 — PART 16
 
 ## CURRENT STATUS
 | Track / item | Verdict | Evidence |

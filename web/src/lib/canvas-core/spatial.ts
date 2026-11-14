@@ -1,5 +1,5 @@
 /**
- * MOTIVE canvas-core — spatial index over object bounds.
+ * ABITUS canvas-core — spatial index over object bounds.
  * R-tree (rbush, MIT) updated incrementally per diff, as observed in tldraw's SpatialIndexManager.
  */
 import RBush from "rbush";

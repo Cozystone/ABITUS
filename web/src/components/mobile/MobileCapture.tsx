@@ -93,7 +93,7 @@ export function MobileCapture({ recent, savedIds, error, pendingShare }: { recen
     <main className="mx-auto flex min-h-screen max-w-md flex-col px-4 pb-28 pt-5" data-testid="mobile-capture">
       <header className="mb-5 flex items-center justify-between">
         <Link href="/w/home" className="text-[15px] font-semibold tracking-[0.12em]">
-          MOTIVE
+          ABITUS
         </Link>
         <span className="label">Capture</span>
       </header>

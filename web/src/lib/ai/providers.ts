@@ -49,12 +49,16 @@ export class OllamaProvider implements AiProvider {
         model: this.model,
         stream: false,
         format: req.json ? "json" : undefined,
+        // reasoning models (gpt-oss) spend their whole budget thinking unless told otherwise; "low" keeps answers fast
+        // and leaves room for the JSON. Other models do not accept the field.
+        think: /gpt-oss/i.test(this.model) ? "low" : undefined,
+        options: { num_ctx: 8192, num_predict: req.maxTokens ?? 1800, temperature: 0.4 },
         messages: [
           { role: "system", content: req.system },
           { role: "user", content: req.user },
         ],
       }),
-      signal: AbortSignal.timeout(120000),
+      signal: AbortSignal.timeout(180000),
     });
     if (!r.ok) throw new Error(`Ollama error ${r.status}`);
     const j = (await r.json()) as { message: { content: string }; prompt_eval_count?: number; eval_count?: number };

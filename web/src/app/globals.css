@@ -1,17 +1,19 @@
 @import "tailwindcss";
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
-/* MOTIVE design tokens v2 — warm paper, charcoal ink, one point colour. See docs/DESIGN-SYSTEM.md */
-/* MOTIVE design tokens v3 — warm white, near black, one vermilion accent. Editorial contrast, not beige minimalism.
+/* ABITUS design tokens v2 — warm paper, charcoal ink, one point colour. See docs/DESIGN-SYSTEM.md */
+/* ABITUS design tokens v4 — "museum label, magazine cover": warm-white paper, white sheets, near-black ink, one
+   vermilion accent; things sit on the page without frames and are captioned like museum labels.
    See docs/DESIGN-SYSTEM.md */
 :root {
   --bg: #f7f7f5;
+  --sheet: #ffffff;
   --surface: #efefec;
   --surface-2: #e4e4df;
   --ink: #171717;
   --ink-2: #4a4a48;
   --ink-3: #777775;
-  --line: #dededa;
+  --line: #e2e2de;
   --accent: #e54835;
   --accent-ink: #ffffff;
   --accent-soft: #fbe9e5;
@@ -20,28 +22,36 @@
   --warn: #b7791f;
   --shadow-1: 0 1px 2px rgba(23, 23, 23, 0.06), 0 2px 8px -4px rgba(23, 23, 23, 0.16);
   --shadow-2: 0 2px 4px rgba(23, 23, 23, 0.08), 0 20px 48px -20px rgba(23, 23, 23, 0.38);
-  --r-1: 4px;
-  --r-2: 8px;
-  --r-3: 12px;
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 18px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --t-1: 120ms;
   --t-2: 200ms;
   --t-3: 320ms;
   --topbar: 56px;
-  --rail: 220px;
+  --rail: 208px;
+  --worldhead: 54px;
   --rail-narrow: 64px;
   --panel: 400px;
   /* font stacks as plain variables too (the @theme block below is inline, so these are the ones runtime CSS can read) */
   --font-sans: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+@media (min-width: 768px) {
+  :root {
+    --worldhead: 68px;
+  }
 }
 
 :root[data-theme="dark"],
 :root:not([data-theme="light"]) {
   @media (prefers-color-scheme: dark) {
     --bg: #121212;
-    --surface: #1b1b1a;
+    --sheet: #1c1c1b;
+    --surface: #1f1f1e;
     --surface-2: #262625;
     --ink: #f2f2ef;
     --ink-2: #bdbdb8;
@@ -58,6 +68,7 @@
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-sheet: var(--sheet);
   --color-paper: var(--bg);
   --color-surface: var(--surface);
   --color-paper-2: var(--surface);
@@ -106,115 +117,127 @@ body {
 }
 
 @layer components {
-/* Type scale — Swiss, tight, confident. Hangul falls through to Pretendard in the same stack. */
+/* Type — one grotesque family in two widths: Inter Tight for display (Helvetica-like tightness), Inter for text;
+   Hangul falls through to Pretendard in the same stack. Newsreader only inside quotes and notes. */
 .t-hero {
-  font-size: clamp(40px, 6vw, 84px);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.4vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   font-weight: 700;
 }
 .t-display {
-  font-size: clamp(32px, 3.4vw, 46px);
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.9vw, 40px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.t-view {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.5vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-weight: 700;
 }
 .t-title {
-  font-size: 24px;
-  line-height: 30px;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
   font-weight: 650;
 }
 .t-h {
   font-size: 17px;
   line-height: 24px;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   font-weight: 620;
 }
 .t-body {
   font-size: 15px;
-  line-height: 22px;
+  line-height: 23px;
 }
 .t-small {
   font-size: 13px;
-  line-height: 18px;
+  line-height: 19px;
 }
 .t-micro {
   font-size: 12px;
   line-height: 16px;
 }
+/* A short line that introduces a section when the content needs one (a greeting, a date). Sentence case. */
 .eyebrow {
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
   color: var(--accent);
+}
+/* Museum-label secondary text. Sentence case, no tracking. */
+.label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.kind {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.serif {
+  font-family: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+}
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
 }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--sheet);
   font-size: 13px;
   color: var(--ink-2);
+  white-space: nowrap;
   transition: background var(--t-1) var(--ease), color var(--t-1) var(--ease), border-color var(--t-1) var(--ease);
 }
 .chip:hover { border-color: var(--ink-3); color: var(--ink); }
 .chip[aria-pressed="true"], .chip[data-on="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .rule-accent { border-top: 3px solid var(--accent); }
-.serif {
-  font-family: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
-}
-.label {
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  font-weight: 500;
-}
-.kind {
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  font-weight: 500;
-}
+.rule { border-top: 1px solid var(--line); }
 
-/* Surfaces and controls */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
+/* Surfaces: paper (page) and sheet (anything laid on it). Sheets have no border, only a hairline ring. */
+.card,
+.sheet {
+  background: var(--sheet);
   border-radius: var(--r-2);
+  box-shadow: 0 0 0 1px rgba(23, 23, 23, 0.07);
 }
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
-  padding: 0.5rem 0.85rem;
-  font-size: 13px;
+  padding: 0 1rem;
+  font-size: 13.5px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 550;
   border: 1px solid var(--line);
-  border-radius: var(--r-1);
-  background: var(--surface);
+  border-radius: 999px;
+  background: var(--sheet);
   color: var(--ink);
   cursor: pointer;
-  transition: background var(--t-1) var(--ease), border-color var(--t-1) var(--ease), color var(--t-1) var(--ease), transform var(--t-1) var(--ease);
-  min-height: 36px;
+  white-space: nowrap;
+  transition: background var(--t-1) var(--ease), border-color var(--t-1) var(--ease), color var(--t-1) var(--ease);
+  min-height: 38px;
 }
 .btn:hover {
-  background: var(--surface-2);
-  border-color: var(--ink-3);
-}
-.btn:active {
-  transform: translateY(1px);
+  border-color: var(--ink);
 }
 .btn-primary {
   background: var(--ink);
@@ -224,7 +247,17 @@ body {
 .btn-primary:hover {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
+}
+.btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-accent:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
 }
 .btn-ghost {
   background: transparent;
@@ -232,26 +265,25 @@ body {
   color: var(--ink-2);
 }
 .btn-ghost:hover {
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--ink);
   border-color: transparent;
 }
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
-  transform: none;
 }
 .input {
   width: 100%;
-  min-height: 38px;
-  padding: 0.5rem 0.75rem;
-  background: var(--bg);
+  min-height: 40px;
+  padding: 0.5rem 0.85rem;
+  background: var(--sheet);
   border: 1px solid var(--line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 20px;
-  transition: border-color var(--t-1) var(--ease), box-shadow var(--t-1) var(--ease);
+  transition: border-color var(--t-1) var(--ease);
 }
 .input::placeholder {
   color: var(--ink-3);
@@ -268,13 +300,12 @@ body {
   border-radius: 4px;
 }
 
-/* Motion helpers */
+/* Motion: only where it answers an action (open, load, confirm). */
 .lift {
-  transition: transform var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease), border-color var(--t-2) var(--ease);
+  transition: box-shadow var(--t-2) var(--ease);
 }
 .lift:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-1);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .reveal {
   transition: filter var(--t-3) var(--ease), opacity var(--t-3) var(--ease);
@@ -331,7 +362,7 @@ body {
 }
 
 .canvas-grid {
-  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1px);
 }
 
 ::selection {

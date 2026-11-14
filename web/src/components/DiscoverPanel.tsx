@@ -85,7 +85,6 @@ export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<st
                 <span className="t-h">{ko ? m.ko : m.label}</span>
                 <span className="font-mono text-[10px] text-ink-3">{Math.round(weights[m.id] * 100)}%</span>
               </div>
-              <p className="mt-1 text-xs text-ink-2">{ko ? m.koBlurb : m.blurb}</p>
             </button>
           ))}
         </div>
@@ -101,7 +100,6 @@ export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<st
       {items.length === 0 && !busy && (
         <div className="mt-8 rounded-[var(--r-2)] border border-dashed border-line p-6 text-center">
           <p className="t-h">{ko ? "아직 제안이 없어요." : "Nothing suggested yet."}</p>
-          <p className="t-small mt-1 text-ink-2">{ko ? "위에서 하나를 골라보세요. 모든 제안은 내 것 중 무엇에서 출발했는지, 어디서 찾았는지 말해줘요." : "Pick a mode above. Every suggestion will say which of your things it starts from and where it was found."}</p>
         </div>
       )}
       <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">

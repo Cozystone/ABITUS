@@ -21,9 +21,9 @@ export async function GET(req: Request) {
   const deny = new URL(redirectUri);
   deny.searchParams.set("error", "access_denied");
   deny.searchParams.set("state", state);
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mock provider · Authorize MOTIVE</title>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mock provider · Authorize ABITUS</title>
 <style>body{font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 20px;color:#111}h1{font-size:20px}p{color:#555;font-size:14px}a{display:inline-block;padding:10px 16px;border-radius:8px;text-decoration:none;font-size:14px;margin-right:8px}.allow{background:#111;color:#fff}.deny{border:1px solid #ccc;color:#333}</style></head>
-<body><h1>Mock provider</h1><p><strong>MOTIVE</strong> wants to read your library (scope: <code>${esc(u.searchParams.get("scope") ?? "library-read")}</code>). This page stands in for a real provider's consent screen.</p>
+<body><h1>Mock provider</h1><p><strong>ABITUS</strong> wants to read your library (scope: <code>${esc(u.searchParams.get("scope") ?? "library-read")}</code>). This page stands in for a real provider's consent screen.</p>
 <p><a class="allow" data-testid="mock-allow" href="${esc(allow.toString())}">Allow</a><a class="deny" data-testid="mock-deny" href="${esc(deny.toString())}">Deny</a></p></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }

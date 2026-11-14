@@ -30,7 +30,7 @@ export interface ProviderContext {
   fetch?: typeof fetch;
 }
 
-export const USER_AGENT = "MOTIVE/0.1 (personal taste OS; https://motive.local; contact: dev@motive.local)";
+export const USER_AGENT = "ABITUS/0.1 (personal taste OS; https://motive.local; contact: dev@motive.local)";
 
 export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 8000, retries = 2): Promise<T> {
   const ctrl = new AbortController();

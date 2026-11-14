@@ -1,3 +1,5 @@
+> **Name:** the product is now **ABITUS** (renamed from MOTIVE on 2026-11-14). Code identifiers, env variables and the deployment domain still use `motive`.
+
 # MOTIVE — Follow what moves you.
 
 A Personal Taste Operating System. *A life that feels like yours.* Capture anything you are drawn to, understand its cultural context, connect it to what you already keep, discover new territory with evidence, and turn taste into real choices. *Less scrolling. More living.*

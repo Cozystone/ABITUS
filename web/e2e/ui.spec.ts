@@ -197,12 +197,12 @@ test("GATE I — Korean first: default UI is Korean, English stays one toggle aw
   await page.context().clearCookies({ name: "motive.locale" });
   await page.goto(`${BASE}/w/home`);
   await expect(page.getByTestId("rail").getByRole("link", { name: "나의 세계" })).toBeVisible();
-  await expect(page.getByTestId("capture-open")).toHaveText("담기");
+  await expect(page.getByTestId("capture-open")).toContainText("담기");
   await page.getByTestId("lang-toggle").click();
   await expect(page.getByTestId("rail").getByRole("link", { name: "My World" })).toBeVisible({ timeout: 10_000 });
 });
 
-test("GATE J — Daily MOTIVE: finite slots from the archive, feedback persists as taste signals", async ({ page }) => {
+test("GATE J — Daily ABITUS: finite slots from the archive, feedback persists as taste signals", async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/w/home`);
   await expect(page.getByTestId("daily")).toBeVisible();

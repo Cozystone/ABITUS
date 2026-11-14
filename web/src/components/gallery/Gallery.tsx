@@ -21,7 +21,7 @@ function subscribeStorage(cb: () => void) {
 import { useRouter, useSearchParams } from "next/navigation";
 import { useShell, useT } from "@/components/shell/ShellContext";
 import { Masonry, estimateTextHeight, type MasonryItem } from "./Masonry";
-import { MediaCard, cardRatio, cardText, cardFeature, CAPTION_PX, type CardEntity } from "./MediaCard";
+import { MediaCard, cardRatio, cardText, cardFeature, captionHeight, type CardEntity } from "./MediaCard";
 import { SAMPLE_ENTITIES, SAMPLE_DISMISS_KEY } from "@/lib/samples";
 import { ENTITY_KINDS, type EntityKind } from "@/lib/db/schema";
 import { api } from "@/lib/client";
@@ -97,14 +97,17 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
     () =>
       list.map((e, i) => {
         const text = cardText(e);
-        // rhythm: wide images always feature; every seventh image card features too, so a wall of portraits still breathes
-        const feature = cardFeature(e) || (!!e.coverUrl && i % 7 === 3);
+        // rhythm: landscape images always feature; every seventh image features too when it is large enough to hold
+        // two columns without going soft (a 250 px sleeve thumbnail stays small)
+        const natural = (e.attributes as { width?: number }).width ?? 0;
+        const feature = cardFeature(e) || (!!e.coverUrl && natural >= 560 && i % 7 === 3);
+        const quote = e.kind === "text" && !!(e.attributes as { isQuote?: boolean }).isQuote;
         return {
           id: e.id,
           ratio: cardRatio(e),
-          caption: CAPTION_PX,
+          caption: captionHeight(e),
           feature,
-          estimate: (w: number) => (text ? Math.min(w * 1.25, estimateTextHeight(text, w) + (e.kind === "experience" ? 28 : 0)) : 150),
+          estimate: (w: number) => (text ? Math.min(w * 1.35, quote ? estimateTextHeight(text, w, 20, 27, 44, 8) : estimateTextHeight(text, w, 17, 27, 44, 9)) : 150),
           render: (w: number) => (
             <MediaCard
               e={e}
@@ -251,7 +254,7 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
           )}
         </div>
       ) : (
-        <Masonry items={items} />
+        <Masonry items={items} gap={24} targetColumn={248} />
       )}
     </div>
   );

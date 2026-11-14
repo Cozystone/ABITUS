@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n-server";
 import { t } from "@/lib/i18n";
 import { SAMPLE_ENTITIES } from "@/lib/samples";
+import { Logo } from "@/components/brand/Logo";
 
 /** Landing — the brand in one screen, with a glimpse of a real-looking world (sample items, legally sourced media). */
 export default async function Home() {
@@ -15,10 +16,7 @@ export default async function Home() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6 md:px-8">
       <header className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[15px] font-bold tracking-[0.14em]">
-          <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden />
-          MOTIVE
-        </span>
+        <Logo size={24} withWord />
         <nav className="flex gap-2">
           <Link className="btn btn-ghost" href="/login">
             {t(locale, "landing.login")}
@@ -46,12 +44,7 @@ export default async function Home() {
               </>
             )}
           </h1>
-          <p className="mt-6 max-w-lg text-[16px] leading-7 text-ink-2">
-            {ko
-              ? "그냥 보내. 알아서 쌓이고 연결되니까. 링크, 사진, 문장, 음반, 공간 — 마음에 걸린 것을 담으면 MOTIVE가 맥락을 찾고, 연결을 보여주고, 취향을 실제 선택으로 바꿔요."
-              : "Keep the things that catch you — a link, a photo, a line, a record, a room. MOTIVE finds their context, shows how they connect, and turns taste into choices you actually make."}
-          </p>
-          <p className="mt-8 text-[13px] font-medium text-ink-3">{t(locale, "brand.campaign")}</p>
+          <p className="mt-5 text-[17px] leading-7 text-ink-2">{ko ? "그냥 보내. 알아서 쌓이고 연결되니까." : "Just send it. It files itself and connects."}</p>
           <div className="mt-6 flex gap-2">
             <Link className="btn btn-primary" href="/register">
               {ko ? "내 세계 만들기" : "Begin"}
@@ -72,7 +65,6 @@ export default async function Home() {
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-2">
         <span className="label">{t(locale, "brand.principle")}</span>
-        <span className="t-micro text-ink-3">{ko ? "기본은 비공개 · 심리테스트 없음 · 내 데이터는 내 것" : "Private by default · No personality tests · Your data is yours"}</span>
       </footer>
     </main>
   );

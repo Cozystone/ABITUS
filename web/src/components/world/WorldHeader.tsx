@@ -5,7 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/shell/ShellContext";
 import { VIEWS, viewLabel, viewPurpose, type ViewId } from "./views";
 
-/** Sticky sub-header: one archive, four perspectives. Switching keeps the other query params (q, kind, focus, canvas). */
+/**
+ * One archive, four perspectives — typeset as the page's headline. The view names are the title: the current one in
+ * ink, the others waiting in grey. Switching keeps the other query params (q, kind, focus, canvas).
+ */
 export function WorldHeader({ view, count }: { view: ViewId; count: number }) {
   const params = useSearchParams();
   const { t, locale } = useT();
@@ -15,20 +18,15 @@ export function WorldHeader({ view, count }: { view: ViewId; count: number }) {
     return `/w/world?${p.toString()}`;
   };
   return (
-    <div className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur" data-testid="world-header">
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 px-4 pb-0 pt-4 md:px-6">
-        <div className="mr-auto">
-          <h1 className="t-title">{t("world.title")}</h1>
-          <p className="t-micro text-ink-3">
-            {viewPurpose(locale, view)} · {t("world.count", { n: count })}
-          </p>
-        </div>
-        <nav className="-mb-px flex gap-1 overflow-x-auto" aria-label={t("world.views.aria")} data-testid="view-switcher">
+    <div className="sticky top-0 z-30 flex h-[var(--worldhead)] items-end border-b border-line bg-bg/95 backdrop-blur" data-testid="world-header">
+      <h1 className="sr-only">{t("world.title")}</h1>
+      <div className="flex w-full items-baseline gap-x-4 px-4 pb-3 md:gap-x-7 md:px-6 md:pb-3.5">
+        <nav className="flex min-w-0 items-baseline gap-x-4 overflow-x-auto md:gap-x-7" aria-label={t("world.views.aria")} data-testid="view-switcher">
           {VIEWS.map((v) => (
             <Link
               key={v.id}
               href={href(v.id)}
-              className={`whitespace-nowrap border-b-2 px-3 py-2 text-[14px] transition-colors duration-150 ${view === v.id ? "border-accent font-semibold text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}
+              className={`t-view whitespace-nowrap transition-colors duration-150 ${view === v.id ? "text-ink" : "text-ink-3/45 hover:text-ink-2"}`}
               aria-current={view === v.id ? "page" : undefined}
               data-testid={`view-${v.id}`}
             >
@@ -36,6 +34,9 @@ export function WorldHeader({ view, count }: { view: ViewId; count: number }) {
             </Link>
           ))}
         </nav>
+        <p className="t-small ml-auto hidden whitespace-nowrap text-ink-3 lg:block">
+          {viewPurpose(locale, view)}, {t("world.count", { n: count })}
+        </p>
       </div>
     </div>
   );

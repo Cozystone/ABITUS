@@ -3,16 +3,20 @@
 import { useShell } from "@/components/shell/ShellContext";
 import { MediaCard, type CardEntity } from "@/components/gallery/MediaCard";
 
-/** Horizontal strip of recent items; cards open the contextual panel. */
+/** A contact-sheet strip of recent items: frameless, top-aligned, each at its own proportion; cards open the panel. */
 export function RecentStrip({ entities }: { entities: CardEntity[] }) {
   const { openPanel } = useShell();
   return (
-    <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-thin md:-mx-6 md:px-6" data-testid="recent-strip">
-      {entities.map((e) => (
-        <div key={e.id} className="w-44 flex-none md:w-52">
-          <MediaCard e={e} width={208} onOpen={() => openPanel(e.id)} />
-        </div>
-      ))}
+    <div className="-mx-4 flex items-start gap-5 overflow-x-auto px-4 pb-3 scrollbar-thin md:-mx-8 md:px-8" data-testid="recent-strip">
+      {entities.map((e) => {
+        const text = e.kind === "text" || e.kind === "note" || e.kind === "experience";
+        const w = text ? 248 : 196;
+        return (
+          <div key={e.id} className="flex-none" style={{ width: w }}>
+            <MediaCard e={e} width={w} onOpen={() => openPanel(e.id)} />
+          </div>
+        );
+      })}
     </div>
   );
 }
