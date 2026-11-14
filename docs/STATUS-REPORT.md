@@ -11,7 +11,7 @@
 | Explanatory copy removed (sample-world sentences, slogans, hints, purposes, onboarding steps) | **GREEN** | `lib/i18n.ts` (42 keys deleted), gallery, home, landing, auth, graph, insights, studio, discover |
 | Regression | **GREEN except one known RED** | unit 104/104; Playwright 37 of 38 pass (ui 17, gates 6, gate4-llm 1 of 2 + 1 not run, mobile 4, import 2, connect 4). `gate4-llm` "hypotheses…" fails: the local model's 7 evidence notes were all dropped by the grounding check — the unsolved interpretation-quality problem, not a regression. GATE 2 and GATE B each failed once on a provider timeout and passed on rerun. |
 | Real provider connections (Spotify, YouTube, Google Photos, Apple Music, Pinterest) | **RED (blocked on owner credentials)** | no `*_CLIENT_ID` / `*_CLIENT_SECRET` / `APPLE_MUSIC_*` set locally or in Vercel; code and mock loop pass (`connect.spec` 4/4) |
-| Production | **not deployed yet** | these changes are committed locally only |
+| Production | **GREEN (read-only checks)** | https://motive-blue.vercel.app — commit `13cf31c` deployed; landing serves the new wordmark and no slogan; `/api/daily` and `/api/search` 401 without a session; unknown `/@handle` 404. The logged-in smoke was not run, so no new test account was created in production. |
 
 ---
 
