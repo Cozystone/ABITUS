@@ -36,6 +36,7 @@ export function extractImportFiles(source: ImportSource, fileName: string, buf: 
       if (source === "bookmarks") return n.endsWith(".html") || n.endsWith(".htm");
       if (source === "letterboxd") return n.endsWith(".csv") && !n.includes("/lists/") && !n.includes("comments");
       if (source === "spotify") return n.endsWith(".json") && (n.includes("yourlibrary") || n.includes("playlist"));
+      if (source === "youtube-history") return n.endsWith(".json") && (n.includes("watch-history") || n.includes("시청 기록") || n.includes("시청기록"));
       return n.endsWith(".txt") || n.endsWith(".csv");
     },
   });

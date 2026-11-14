@@ -8,6 +8,9 @@ import { VIEWS, type ViewId } from "@/components/world/views";
 import { Gallery } from "@/components/gallery/Gallery";
 import { CanvasEditor } from "@/components/canvas/CanvasEditor";
 import { GraphView, type GraphData } from "@/components/graph/GraphView";
+import { loadWorld } from "@/lib/engine";
+import { trends } from "@/lib/engine/trends";
+import { KIND_WORDS } from "@/lib/services/home";
 import { InsightsView } from "@/components/world/InsightsView";
 import { getLocale } from "@/lib/i18n-server";
 
@@ -80,8 +83,11 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
       </div>
     );
   } else {
-    const [stats, ai, facts] = await Promise.all([dashboardStats(user.workspaceId), aiStatus(), listEntities(user.workspaceId, { limit: 400, includeFactNodes: true })]);
-    body = <InsightsView stats={stats} ai={ai} titles={Object.fromEntries(facts.map((e) => [e.id, e.title]))} locale={await getLocale()} />;
+    const [stats, ai, facts, world] = await Promise.all([dashboardStats(user.workspaceId), aiStatus(), listEntities(user.workspaceId, { limit: 400, includeFactNodes: true }), loadWorld(user.workspaceId)]);
+    // how the keeping has been moving: the last 30 days against the half year before, by the day things were kept
+    const moving = trends(world.things, new Date(), { skip: KIND_WORDS });
+    const cut = (list: typeof moving.rising) => list.filter((x) => x.type === "word").slice(0, 4).map((x) => ({ label: x.label, fresh: x.fresh }));
+    body = <InsightsView stats={stats} ai={ai} titles={Object.fromEntries(facts.map((e) => [e.id, e.title]))} locale={await getLocale()} moving={{ rising: cut(moving.rising), fading: cut(moving.fading) }} />;
   }
 
   return (

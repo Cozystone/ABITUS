@@ -17,6 +17,12 @@ function rawRows<T>(res: unknown): T[] {
   return r.rows ?? [];
 }
 
+/**
+ * When the person kept a thing: the provider's "added" date for imported things, else the row's date (the same rule
+ * as keptAt in lib/engine/provenance.ts). An import made today must not look like a day's worth of keeping.
+ */
+const KEPT_AT = sql`(CASE WHEN attributes->>'addedAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN (attributes->>'addedAt')::timestamptz ELSE created_at END)`;
+
 export async function listEntities(workspaceId: string, opts: { q?: string; kind?: string; limit?: number; includeFactNodes?: boolean } = {}): Promise<Entity[]> {
   const db = await getDb();
   const conds = [eq(schema.entities.workspaceId, workspaceId), isNull(schema.entities.deletedAt)];
@@ -26,7 +32,7 @@ export async function listEntities(workspaceId: string, opts: { q?: string; kind
     conds.push(or(sql`${schema.entities.title} ILIKE ${like}`, sql`${schema.entities.subtitle} ILIKE ${like}`, sql`${schema.entities.description} ILIKE ${like}`, sql`${schema.entities.tags}::text ILIKE ${like}`)!);
   }
   if (!opts.includeFactNodes) conds.push(sql`coalesce((${schema.entities.attributes}->>'isFactNode')::boolean, false) = false`);
-  return db.select().from(schema.entities).where(and(...conds)).orderBy(desc(schema.entities.createdAt)).limit(opts.limit ?? 200);
+  return db.select().from(schema.entities).where(and(...conds)).orderBy(sql`${KEPT_AT} DESC`).limit(opts.limit ?? 200);
 }
 
 export async function getEntity(workspaceId: string, id: string): Promise<Entity | null> {
@@ -177,10 +183,24 @@ export async function dashboardStats(workspaceId: string) {
     SELECT t AS tag, count(*)::int AS n FROM cultural_entity, jsonb_array_elements_text(tags) AS t
     WHERE workspace_id = ${workspaceId} AND deleted_at IS NULL GROUP BY t ORDER BY n DESC LIMIT 14`);
   const weekly = await db.execute(sql`
-    SELECT to_char(date_trunc('week', created_at), 'YYYY-MM-DD') AS week, count(*)::int AS n
+    SELECT to_char(date_trunc('week', ${KEPT_AT}), 'YYYY-MM-DD') AS week, count(*)::int AS n
     FROM cultural_entity WHERE workspace_id = ${workspaceId} AND deleted_at IS NULL AND coalesce((attributes->>'isFactNode')::boolean,false) = false
     GROUP BY 1 ORDER BY 1 DESC LIMIT 12`);
-  return { kinds, layers, hypotheses: hyp, recent, experiences, topTags: rawRows<{ tag: string; n: number }>(topTags), weekly: rawRows<{ week: string; n: number }>(weekly).reverse() };
+  // the years the person kept things in, by the day they kept them
+  const yearly = await db.execute(sql`
+    SELECT extract(year FROM ${KEPT_AT})::int AS year, count(*)::int AS n
+    FROM cultural_entity WHERE workspace_id = ${workspaceId} AND deleted_at IS NULL AND coalesce((attributes->>'isFactNode')::boolean,false) = false
+    GROUP BY 1 ORDER BY 1`);
+  return {
+    kinds,
+    layers,
+    hypotheses: hyp,
+    recent,
+    experiences,
+    topTags: rawRows<{ tag: string; n: number }>(topTags),
+    weekly: rawRows<{ week: string; n: number }>(weekly).reverse(),
+    yearly: rawRows<{ year: number; n: number }>(yearly),
+  };
 }
 
 export function publicUrlFor(key: string | null | undefined): string | null {

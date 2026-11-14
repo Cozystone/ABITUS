@@ -5,11 +5,15 @@ import { getDb, schema } from "@/lib/db/client";
 import type { Entity } from "@/lib/db/schema";
 import { mirror, portrait, type Portrait, type Shown, type Signal, type Thing, type UnseenReason } from "./mirror";
 import { buildGraph, type RGraph, type RRelation } from "./resonance";
+import { isBulk, keepWeight, keptAt } from "./provenance";
 
 export type EThing = Thing & { entity: Entity };
 
 export function toThing(e: Entity): EThing {
-  return { id: e.id, kind: e.kind, title: e.title, year: e.year, tags: e.tags ?? [], createdAt: new Date(e.createdAt), entity: e };
+  // who made it is a thread too: the channel, the artist, the author
+  const a = e.attributes as { channel?: unknown; artist?: unknown; author?: unknown };
+  const facets = [a.channel, a.artist, a.author].filter((x): x is string => typeof x === "string" && x.length > 1 && x.length <= 60);
+  return { id: e.id, kind: e.kind, title: e.title, year: e.year, tags: e.tags ?? [], facets, createdAt: keptAt(e), weight: keepWeight(e), bulk: isBulk(e), entity: e };
 }
 
 const SIGNAL_MAP: Record<string, Signal["kind"] | undefined> = { saved: "saved", liked: "liked", disliked: "disliked", experienced: "experienced", viewed: "seen", revisited: "seen" };
@@ -53,7 +57,7 @@ export async function loadWorld(workspaceId: string): Promise<World> {
     if (r.status === "accepted" || r.status === "rejected") for (const id of [r.from, r.to]) signals.push({ entityId: id, kind: r.status });
   }
   let g: RGraph | null = null;
-  const graph = () => (g ??= buildGraph([...things.map((t) => ({ id: t.id, tags: t.tags })), ...facts.map((f) => ({ id: f.id, isFact: true, tags: f.tags ?? [] }))], relations));
+  const graph = () => (g ??= buildGraph([...things.map((t) => ({ id: t.id, tags: [...(t.tags ?? []), ...(t.facets ?? [])] })), ...facts.map((f) => ({ id: f.id, isFact: true, tags: f.tags ?? [] }))], relations));
   return { things, facts, relations, signals, portrait: portrait(things, signals), graph };
 }
 

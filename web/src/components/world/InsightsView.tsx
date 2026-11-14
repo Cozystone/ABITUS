@@ -11,7 +11,12 @@ type Stats = Awaited<ReturnType<typeof dashboardStats>>;
  * one sentence, the things themselves, what grew, what recurs, interpretations with feedback, what was lived.
  * Built only from the user's rows. No scores, no types.
  */
-export function InsightsView({ stats, ai, titles, locale }: { stats: Stats; ai: { text: { provider: string; model: string }; embeddings: { provider: string; model: string } }; titles: Record<string, string>; locale: Locale }) {
+interface Moving {
+  rising: { label: string; fresh: boolean }[];
+  fading: { label: string; fresh: boolean }[];
+}
+
+export function InsightsView({ stats, ai, titles, locale, moving }: { stats: Stats; ai: { text: { provider: string; model: string }; embeddings: { provider: string; model: string } }; titles: Record<string, string>; locale: Locale; moving?: Moving }) {
   const ko = locale === "ko";
   const total = stats.kinds.reduce((a, k) => a + k.n, 0);
   const layerCount = (layer: string, status?: string) => stats.layers.filter((l) => l.layer === layer && (!status || l.status === status)).reduce((a, l) => a + l.n, 0);
@@ -22,6 +27,8 @@ export function InsightsView({ stats, ai, titles, locale }: { stats: Stats; ai: 
     .join(", ");
   const weeks = stats.weekly;
   const maxWeek = Math.max(1, ...weeks.map((w) => w.n));
+  const years = stats.yearly ?? [];
+  const maxYear = Math.max(1, ...years.map((y) => y.n));
   const maxKind = Math.max(1, ...topKinds.map((k) => k.n));
   const proposed = layerCount("interpretation", "proposed");
   const withCover = stats.recent.filter((e) => e.coverUrl).slice(0, 6);
@@ -42,6 +49,25 @@ export function InsightsView({ stats, ai, titles, locale }: { stats: Stats; ai: 
           </div>
         )}
       </section>
+
+      {moving && (moving.rising.length > 0 || moving.fading.length > 0) && (
+        <section className="mt-12 grid gap-x-10 gap-y-6 border-t border-line pt-4 md:grid-cols-2" data-testid="insights-moving">
+          {(["rising", "fading"] as const).map((side) =>
+            moving[side].length === 0 ? null : (
+              <div key={side}>
+                <h2 className="t-h">{side === "rising" ? (ko ? "요즘 늘어난" : "More lately") : ko ? "요즘 뜸해진" : "Less lately"}</h2>
+                <p className="mt-3 flex flex-wrap gap-1.5">
+                  {moving[side].map((x) => (
+                    <Link key={x.label} href={`/w/search?q=${encodeURIComponent(x.label)}`} className={`chip ${side === "fading" ? "text-ink-3" : ""}`}>
+                      {x.label}
+                    </Link>
+                  ))}
+                </p>
+              </div>
+            ),
+          )}
+        </section>
+      )}
 
       <section className="mt-12 grid gap-x-10 gap-y-8 border-t border-line pt-4 md:grid-cols-3">
         <div>
@@ -68,6 +94,17 @@ export function InsightsView({ stats, ai, titles, locale }: { stats: Stats; ai: 
             ))}
           </div>
           <p className="t-micro mt-2 text-ink-3">{weeks.length ? (weeks.length === 1 ? weeks[0].week : `${weeks[0].week} – ${weeks[weeks.length - 1].week}`) : ""}</p>
+          {years.length > 1 && (
+            <ul className="mt-4 space-y-1.5" data-testid="insights-years">
+              {years.map((y) => (
+                <li key={y.year} className="flex items-center gap-3">
+                  <span className="t-small w-10 flex-none tabular-nums text-ink-2">{y.year}</span>
+                  <span className="h-1.5 rounded-full bg-ink" style={{ width: `${Math.max(3, (Math.sqrt(y.n) / Math.sqrt(maxYear)) * 70)}%` }} aria-hidden />
+                  <span className="t-small tabular-nums text-ink-3">{y.n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div>
           <h2 className="t-h">{t(locale, "insights.words")}</h2>

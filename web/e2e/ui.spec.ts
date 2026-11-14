@@ -365,10 +365,13 @@ test("GATE P — assistant as a secretary: it offers questions made from the arc
   expect(quiet).toMatchObject({ intent: "ask", topic: "quiet" });
   const near = await page.request.post(`${BASE}/api/assistant`, { data: { message: "What goes with Paris, Texas?" } }).then((r) => r.json());
   expect(near).toMatchObject({ intent: "ask", topic: "near" });
-  // no model of its own is configured in tests: the assistant must not pretend to speak
-  expect(quiet.text).toBeUndefined();
+  // it speaks only when it was given a model of its own, and then says which one wrote the words
   const status = await page.request.get(`${BASE}/api/status`).then((r) => r.json());
-  expect(status.ai.assistant.prose).toBe(false);
+  if (!status.ai.assistant.prose) expect(quiet.text).toBeUndefined();
+  else if (quiet.text !== undefined) {
+    expect(quiet.text.length).toBeGreaterThan(3);
+    expect(quiet.model).toContain(status.ai.assistant.provider);
+  }
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("home-shelf").first()).toBeVisible();
 });

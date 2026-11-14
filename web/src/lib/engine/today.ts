@@ -33,7 +33,8 @@ export function stateSeeds(things: Thing[], signals: Signal[], p: Portrait, now:
   const add = (id: string, w: number) => {
     if (known.has(id) && !p.declined.has(id)) seeds.set(id, (seeds.get(id) ?? 0) + w);
   };
-  for (const t of things) if (t.createdAt && t.createdAt.getTime() >= since) add(t.id, 1);
+  // kept on the day the person kept it, weighed by what keeping it says; a save-for-later pile is not their state
+  for (const t of things) if (t.createdAt && t.createdAt.getTime() >= since && (t.weight ?? 1) >= 0.2) add(t.id, t.weight ?? 1);
   const said = new Set<string>();
   for (const s of signals) {
     if (!s.at || s.at.getTime() < since || (opts.saidBefore !== undefined && s.at.getTime() >= opts.saidBefore)) continue;

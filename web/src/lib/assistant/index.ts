@@ -121,7 +121,7 @@ export async function handleMessage(workspaceId: string, message: string, locale
     else reply.answer = await find(workspaceId, plan.subject ?? plan.question ?? "", locale);
     reply.question = plan.question;
     reply.topic = topic;
-    const spoken = await speak(plan.question ?? "", reply.answer, locale);
+    const spoken = await speak(plan.question ?? "", reply.answer, locale, topic);
     if (spoken) {
       reply.text = spoken.text;
       reply.model = `${spoken.provider}/${spoken.model}`;

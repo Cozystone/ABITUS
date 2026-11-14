@@ -67,8 +67,17 @@ describe("youtube", () => {
       { playlist: { id: "PL1", title: "Architecture" }, items: [item("abc123", "Koyaanisqatsi excerpt"), item("def456", "Barbican tour")] },
     ]);
     expect(c).toHaveLength(2);
-    expect(c[0]).toMatchObject({ kind: "video", title: "Koyaanisqatsi excerpt", subtitle: "Some Channel", year: 2019, externalIds: { youtube: "abc123" }, coverUrl: "https://i.ytimg.com/vi/abc123/hqdefault.jpg", providerUrl: "https://www.youtube.com/watch?v=abc123", provider: "import:youtube", tags: ["Liked videos"] });
+    expect(c[0]).toMatchObject({ kind: "video", title: "Koyaanisqatsi excerpt", subtitle: "Some Channel", year: 2019, externalIds: { youtube: "abc123" }, coverUrl: "https://i.ytimg.com/vi/abc123/hqdefault.jpg", providerUrl: "https://www.youtube.com/watch?v=abc123", provider: "import:youtube", tags: ["Architecture"] });
+    // a like is a statement, not a tag; the named playlist is the tag; one candidate per video
+    expect(c[0].attributes).toMatchObject({ liked: true, playlists: ["Architecture"], playlist: "Architecture" });
     expect(c[1].tags).toEqual(["Architecture"]);
+    expect(c[1].attributes.liked).toBe(false);
+    // details make a music video music and add its topics
+    const withDetails = normalizeYoutubeLibrary(
+      [{ playlist: { id: "LL", title: "Liked videos" }, items: [item("abc123", "A song")] }],
+      new Map([["abc123", { id: "abc123", snippet: { categoryId: "10" }, topicDetails: { topicCategories: ["https://en.wikipedia.org/wiki/Music", "https://en.wikipedia.org/wiki/Hip_hop_music"] } }]]),
+    );
+    expect(withDetails[0]).toMatchObject({ kind: "music", tags: ["Hip hop music"] });
   });
   it("needs the Google client env", () => {
     delete process.env.GOOGLE_CLIENT_ID;

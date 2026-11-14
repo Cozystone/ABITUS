@@ -21,6 +21,8 @@ import { loadWorld, type EThing } from "@/lib/engine";
 import { mirror, type Thing } from "@/lib/engine/mirror";
 import { buildGraph, resonate } from "@/lib/engine/resonance";
 import { stateSeeds } from "@/lib/engine/today";
+import { searchYouTube, youtubeConnected } from "@/lib/providers/youtube-search";
+import { KIND_WORDS } from "./home";
 
 export interface DiscoverItem {
   id: string;
@@ -77,7 +79,7 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
   const things = world.things.filter((t) => t.entity.privacy !== "excluded_from_ai" && !p.declined.has(t.id));
   if (!things.length) return { items: [], note: "empty" };
   const byId = new Map(things.map((t) => [t.id, t]));
-  const g = buildGraph([...things.map((t) => ({ id: t.id, tags: t.tags })), ...world.facts.map((f) => ({ id: f.id, isFact: true }))], world.relations);
+  const g = buildGraph([...things.map((t) => ({ id: t.id, tags: [...(t.tags ?? []), ...(t.facets ?? [])] })), ...world.facts.map((f) => ({ id: f.id, isFact: true }))], world.relations);
 
   // hubs: fact nodes the person's things point to
   const factById = new Map(world.facts.map((f) => [f.id, f]));
@@ -141,6 +143,41 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
     });
   }
 
+  // --- YouTube, when the person connected it: the channel and the word their state resonates with most ---
+  if (await youtubeConnected(workspaceId)) {
+    const channels = new Map<string, { name: string; id: string; things: EThing[] }>();
+    for (const t of things) {
+      const a = t.entity.attributes as { channel?: unknown; channelId?: unknown };
+      if (typeof a.channel !== "string" || typeof a.channelId !== "string") continue;
+      const c = channels.get(a.channelId) ?? { name: a.channel, id: a.channelId, things: [] };
+      c.things.push(t);
+      channels.set(a.channelId, c);
+    }
+    const strength = (ts: EThing[]) => ts.reduce((n, t) => n + (scores.get(t.id) ?? 0) + (t.weight ?? 1) * 1e-4, 0);
+    const channel = [...channels.values()].filter((c) => c.things.length >= 2).sort((a, b) => strength(b.things) - strength(a.things) || a.id.localeCompare(b.id))[0];
+    if (channel)
+      routes.push({
+        mode: "adjacent",
+        unseen: false,
+        weight: 0.9,
+        reason: `${titles(channel.things.slice(0, 4).map((t) => t.id))} → ${channel.name}`,
+        evidence: { entityIds: channel.things.map((t) => t.id), detail: `${channel.things.length} kept from ${channel.name}` },
+        fetch: () => searchYouTube(workspaceId, { channelId: channel.id }, 8),
+      });
+    const thread = [...carriers.entries()]
+      .filter(([tag, ts]) => ts.length >= 2 && ts.length <= things.length * 0.6 && !KIND_WORDS.has(tag) && tag.length >= 2)
+      .sort((a, b) => (scores.get(`word:${b[0]}`) ?? 0) - (scores.get(`word:${a[0]}`) ?? 0) || b[1].length - a[1].length || a[0].localeCompare(b[0]))[0];
+    if (thread)
+      routes.push({
+        mode: "adjacent",
+        unseen: false,
+        weight: 0.75,
+        reason: `"${thread[0]}" runs through ${thread[1].length} kept things`,
+        evidence: { entityIds: thread[1].map((t) => t.id), detail: `word: ${thread[0]}` },
+        fetch: () => searchYouTube(workspaceId, { q: thread[0] }, 8),
+      });
+  }
+
   // --- the unseen side: start from the thinnest sides and from what was not looked at for a long time ---
   if (share > 0) {
     const minShare = Math.min(...[...p.kinds.values()].filter((v) => v > 0), 1);
@@ -178,6 +215,7 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
   const closed = new Set(past.filter((r) => r.status !== "new").map((r) => key(String((r.candidate as { title?: string }).title ?? ""))));
   const waiting = new Map(past.filter((r) => r.status === "new").map((r) => [key(String((r.candidate as { title?: string }).title ?? "")), r.id]));
   const have = new Set(world.things.map((t) => key(t.title)));
+  const haveVideo = new Set(world.things.map((t) => t.entity.externalIds.youtube).filter(Boolean));
   const seen = new Set<string>();
   const cands: (Thing & { candidate: EntityCandidate; route: Route })[] = [];
   const rank = new Map<string, number>();
@@ -187,6 +225,7 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
     for (const c of a.value) {
       const k = key(c.title);
       if (!k || /^q\d+$/.test(k) || have.has(k) || closed.has(k) || seen.has(k)) continue;
+      if (c.externalIds.youtube && haveVideo.has(c.externalIds.youtube)) continue; // already kept, under any title
       seen.add(k);
       const id = `c${cands.length}`;
       cands.push({ id, kind: c.kind, title: c.title, year: c.year, tags: c.tags ?? [], createdAt: now, candidate: c, route: routes[ri] });

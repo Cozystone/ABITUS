@@ -27,6 +27,17 @@ A random walk with restart over the person's own graph: the things they kept, th
 - What the person turned away from is never shown.
 - `drift()` measures how far the shown mix departs from the person's own; the tests hold it under 0.05.
 
+## What a kept thing says (`lib/engine/provenance.ts`)
+Connecting an account pours in hundreds of things at once. They are the person's, but they do not all mean the same.
+- **The day kept** is the day the person liked or added the thing at the provider, not the day it was imported. Lists, the weekly and yearly record, today's seeds and trends all use it.
+- **Weight**: handed over one at a time 1; rated 0.8; liked 0.7; a library entry 0.5; on a playlist the person named 0.45; watched (from an export the person brought) 0.15, rising to 0.55 when they came back to it; on a save-for-later pile 0.1.
+- **Diminishing returns**: what arrived in bulk counts as `2·√mass − 1` per kind, so one connected account cannot become the whole portrait. An archive kept by hand is unchanged.
+- **Who made it** (channel, artist, author) is a thread like a word.
+- Watch history never comes from an API: only from an export file the person uploads themself. It is a record of what they did elsewhere, weighed lightly, used to describe change; nothing is ranked by it to bring them back.
+
+## Trends (`lib/engine/trends.ts`)
+The last 30 days against the 180 before, by the day kept and by weight. Rising: a thread's share grew by at least 8 points and 1.6 times, or it is new, with at least two things. Fading: it was at least 10% of the earlier stretch and fell to a third or less. With fewer than four things in either window nothing is claimed. Shown on Insights as two short lists; an import made today moves nothing.
+
 ## Where it runs
 - Search (`lib/search`): words and meaning choose the hits, resonance spreads from them, relevance decides the set and the mirror arranges it. Results mix kinds; text, people and places appear beside images.
 - The assistant uses the same search for questions and for what a new item touches.
@@ -42,6 +53,8 @@ A random walk with restart over the person's own graph: the things they kept, th
   - The unseen ceiling has a control on the Discover page (0 to 40%, kept on the device).
 - Home shelves (`lib/services/home.ts`): rows of the person's own things around a fact or a word several of them share, ranked by resonance with their present state; a word that only repeats the kind is skipped; one row for what has gone quiet.
 - The assistant's questions (`lib/assistant`): "lately" is the state seeds and what they recall, "quiet" is the longest-idle things, "near" and "find" go through search. Routing needs no model.
+- YouTube, when the person connected it, is also a source for Discover: the newest videos of a channel they keep from (by date, never by view count) and videos for the word that runs through what they keep. The provider's own ordering of a word search is outside the engine; the engine chooses the question and arranges the answers.
+- A year as context on Home: what was kept around this time in an earlier year, else the earliest year with a few things.
 - Bridges (`bridges()` in `resonance.ts`): things that are the only connection between two parts of the archive (articulation points with at least two things on each side; unreviewed guesses do not count as a path). They come first on the unseen side.
 - The interface shows results without explanations; reasons stay inside the engine.
 

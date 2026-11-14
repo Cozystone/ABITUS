@@ -33,7 +33,12 @@ export interface Thing {
   tags?: string[];
   /** makers, genres, places, movements this thing is linked to by facts */
   facets?: string[];
+  /** when the person kept it (the provider's "added" date for imported things), not when the row was written */
   createdAt?: Date;
+  /** how much this one thing says about the person, 0..1 (lib/engine/provenance.ts); 1 when absent */
+  weight?: number;
+  /** arrived in bulk from a connected account or an export file: counts with diminishing returns */
+  bulk?: boolean;
 }
 
 export interface Portrait {
@@ -49,6 +54,8 @@ export interface Portrait {
   lastSeen: Map<string, Date>;
 }
 
+import { tempered } from "./provenance";
+
 const norm = (s: string) => s.toLowerCase().trim();
 
 /** Build the portrait from the archive and the person's own statements. Statements weigh more than keeping. */
@@ -63,10 +70,16 @@ export function portrait(things: Thing[], signals: Signal[]): Portrait {
     for (const f of [...(t.tags ?? []), ...(t.facets ?? [])]) facets.set(norm(f), (facets.get(norm(f)) ?? 0) + w);
     if (t.year) decades.set(Math.floor(t.year / 10) * 10, (decades.get(Math.floor(t.year / 10) * 10) ?? 0) + Math.max(0, w));
   };
+  // what was handed over one at a time counts in full; what arrived in bulk counts by what it says (a like more than
+  // a save-for-later) and with diminishing returns, so one connected account cannot become the whole portrait
+  const bulk = new Map<string, number>();
   for (const t of things) {
-    kinds.set(t.kind, (kinds.get(t.kind) ?? 0) + 1);
-    add(t, 1);
+    const w = t.weight ?? 1;
+    if (t.bulk) bulk.set(t.kind, (bulk.get(t.kind) ?? 0) + w);
+    else kinds.set(t.kind, (kinds.get(t.kind) ?? 0) + w);
+    add(t, w);
   }
+  for (const [k, m] of bulk) kinds.set(k, (kinds.get(k) ?? 0) + tempered(m));
   for (const s of signals) {
     const t = byId.get(s.entityId);
     if (!t) continue;
@@ -80,9 +93,9 @@ export function portrait(things: Thing[], signals: Signal[]): Portrait {
       if (!prev || prev < s.at) lastSeen.set(t.id, s.at);
     }
   }
-  const total = things.length;
-  for (const [k, n] of kinds) kinds.set(k, total ? n / total : 0);
-  return { total, kinds, facets, decades, declined, lastSeen };
+  const mass = [...kinds.values()].reduce((a, n) => a + n, 0);
+  for (const [k, n] of kinds) kinds.set(k, mass ? n / mass : 0);
+  return { total: things.length, kinds, facets, decades, declined, lastSeen };
 }
 
 /** How much a thing belongs to the portrait: overlap of its tags / facets with what the person kept and said. In [0,1]. */

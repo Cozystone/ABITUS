@@ -13,8 +13,8 @@ import type { EntityKind } from "@/lib/db/schema";
 import { ENTITY_KINDS } from "@/lib/db/schema";
 import { csvRecords } from "./csv";
 
-export type ImportSource = "bookmarks" | "letterboxd" | "spotify" | "list";
-export const IMPORT_SOURCES: ImportSource[] = ["bookmarks", "letterboxd", "spotify", "list"];
+export type ImportSource = "bookmarks" | "letterboxd" | "spotify" | "youtube-history" | "list";
+export const IMPORT_SOURCES: ImportSource[] = ["bookmarks", "letterboxd", "spotify", "youtube-history", "list"];
 
 export interface ParseResult {
   source: ImportSource;
@@ -331,6 +331,84 @@ export function parseList(text: string, defaultKind: EntityKind = "object"): Par
   return { source: "list", candidates, skipped, notes: [] };
 }
 
+interface TakeoutWatch {
+  header?: string;
+  title?: string;
+  titleUrl?: string;
+  subtitles?: { name?: string; url?: string }[];
+  time?: string;
+  details?: { name?: string }[];
+}
+
+/**
+ * Google Takeout "watch-history.json" (YouTube and YouTube Music → history → format JSON). The YouTube API does not
+ * expose what was watched, so the export file is the only way in. One candidate per video: how many times it was
+ * watched and when, first and last. Ads and removed videos are dropped. Kept: everything watched in the last
+ * `recentDays`, and anything watched more than once; the newest `max` of those.
+ */
+export function parseYoutubeHistory(json: string, fileName = "", opts: { now?: Date; recentDays?: number; max?: number } = {}): ParseResult {
+  const source = "youtube-history" as const;
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return { source, candidates: [], skipped: 0, notes: [`${fileName || "file"}: not valid JSON (in Takeout, set the history format to JSON)`] };
+  }
+  if (!Array.isArray(data)) return { source, candidates: [], skipped: 0, notes: [`${fileName || "file"}: not a watch history list`] };
+  const now = opts.now ?? new Date();
+  const since = now.getTime() - (opts.recentDays ?? 365) * 864e5;
+  const max = opts.max ?? 1500;
+  const byId = new Map<string, { id: string; title: string; channel: string | null; channelUrl: string | null; music: boolean; count: number; first: string; last: string }>();
+  let skipped = 0;
+  for (const raw of data as TakeoutWatch[]) {
+    const id = /[?&]v=([\w-]{6,})/.exec(raw.titleUrl ?? "")?.[1];
+    if (!id || !raw.time || (raw.details ?? []).some((d) => /ads/i.test(d.name ?? ""))) {
+      skipped++;
+      continue;
+    }
+    const title = (raw.title ?? "")
+      .replace(/^Watched\s+/, "")
+      .replace(/\s*을\(를\) 시청했습니다\.?$/, "")
+      .replace(/\s*시청함$/, "")
+      .trim();
+    if (!title || /^https?:\/\//.test(title)) {
+      skipped++;
+      continue;
+    }
+    const prev = byId.get(id);
+    if (prev) {
+      prev.count++;
+      if (raw.time < prev.first) prev.first = raw.time;
+      if (raw.time > prev.last) prev.last = raw.time;
+    } else byId.set(id, { id, title, channel: raw.subtitles?.[0]?.name ?? null, channelUrl: raw.subtitles?.[0]?.url ?? null, music: raw.header === "YouTube Music", count: 1, first: raw.time, last: raw.time });
+  }
+  const all = [...byId.values()];
+  const kept = all.filter((v) => v.count > 1 || new Date(v.last).getTime() >= since).sort((a, b) => (a.last < b.last ? 1 : -1));
+  const candidates: EntityCandidate[] = kept.slice(0, max).map((v) => ({
+    kind: v.music ? ("music" as const) : ("video" as const),
+    title: v.title,
+    subtitle: v.channel ?? undefined,
+    externalIds: { youtube: v.id },
+    attributes: {
+      channel: v.channel,
+      channelId: /\/channel\/([\w-]+)/.exec(v.channelUrl ?? "")?.[1] ?? null,
+      history: true,
+      watchCount: v.count,
+      firstWatchedAt: v.first,
+      watchedDate: v.last,
+    },
+    tags: [],
+    coverUrl: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+    provider: "import:youtube-history",
+    providerUrl: `https://www.youtube.com/watch?v=${v.id}`,
+    confidence: 0.9,
+  }));
+  const notes: string[] = [];
+  if (all.length > kept.length) notes.push(`${all.length - kept.length} videos watched once, more than a year ago, were left out.`);
+  if (kept.length > max) notes.push(`Only the ${max} most recently watched of ${kept.length} videos are imported.`);
+  return { source, candidates, skipped, notes };
+}
+
 /** Pick the parser by declared source; `fileName` only helps messages and Spotify multi-file packages. */
 export function parseImport(source: ImportSource, text: string, fileName = ""): ParseResult {
   switch (source) {
@@ -340,6 +418,8 @@ export function parseImport(source: ImportSource, text: string, fileName = ""): 
       return parseLetterboxd(text);
     case "spotify":
       return parseSpotify(text, fileName);
+    case "youtube-history":
+      return parseYoutubeHistory(text, fileName);
     case "list":
       return parseList(text);
   }

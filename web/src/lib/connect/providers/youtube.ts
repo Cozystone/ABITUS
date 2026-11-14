@@ -68,7 +68,7 @@ export function youtubeItemToCandidate(item: YtPlaylistItem, playlist: { id: str
       addedAt: item.snippet?.publishedAt ?? null,
       videoPublishedAt: item.contentDetails?.videoPublishedAt ?? null,
     },
-    tags: [playlist.title],
+    tags: playlist.id === "LL" ? [] : [playlist.title],
     coverUrl: th?.high?.url ?? th?.medium?.url ?? th?.default?.url,
     provider: PROVIDER,
     providerUrl: `https://www.youtube.com/watch?v=${videoId}`,
@@ -76,17 +76,61 @@ export function youtubeItemToCandidate(item: YtPlaylistItem, playlist: { id: str
   };
 }
 
-export function normalizeYoutubeLibrary(playlists: { playlist: { id: string; title: string }; items: YtPlaylistItem[] }[]): EntityCandidate[] {
-  const out: EntityCandidate[] = [];
-  const seen = new Set<string>();
+export interface YtVideo {
+  id: string;
+  snippet?: { categoryId?: string };
+  topicDetails?: { topicCategories?: string[] };
+}
+
+/** Bumped when the shape below changes, so an earlier sync's rows are brought up to date on the next one. */
+export const YT_DETAIL = 2;
+const MUSIC_CATEGORY = "10";
+
+/** "https://en.wikipedia.org/wiki/Hip_hop_music" → "Hip hop music"; the broad "Music" / "Entertainment" are dropped. */
+export function topicNames(urls: string[] | undefined): string[] {
+  const out: string[] = [];
+  for (const u of urls ?? []) {
+    const name = decodeURIComponent(u.split("/wiki/")[1] ?? "").replace(/_/g, " ").replace(/\s*\(.*\)$/, "").trim();
+    if (name && !/^(music|entertainment|lifestyle|society|knowledge|hobby)$/i.test(name) && !out.includes(name)) out.push(name);
+  }
+  return out.slice(0, 4);
+}
+
+/**
+ * One candidate per video, however many lists it is on. A like is recorded as a statement (attributes.liked), not as
+ * a tag; the playlists the person named become the tags, with the video's topics. A music video is kept as music.
+ * The date kept is the earliest date the person added it anywhere.
+ */
+export function normalizeYoutubeLibrary(playlists: { playlist: { id: string; title: string }; items: YtPlaylistItem[] }[], details?: Map<string, YtVideo>): EntityCandidate[] {
+  const byId = new Map<string, EntityCandidate>();
   for (const p of playlists)
     for (const it of p.items) {
       const c = youtubeItemToCandidate(it, p.playlist);
-      if (!c || seen.has(c.externalIds.youtube)) continue;
-      seen.add(c.externalIds.youtube);
-      out.push(c);
+      if (!c) continue;
+      const liked = p.playlist.id === "LL";
+      const prev = byId.get(c.externalIds.youtube);
+      const cur = prev ?? { ...c, tags: [], attributes: { ...c.attributes, liked: false, playlists: [] as string[], detail: YT_DETAIL } };
+      const a = cur.attributes as { liked: boolean; playlists: string[]; addedAt: string | null; playlist: string; playlistId: string };
+      if (liked) a.liked = true;
+      else if (!a.playlists.includes(p.playlist.title)) a.playlists.push(p.playlist.title);
+      // the list shown for the item is one the person named, when there is one
+      if (!liked && (a.playlistId === "LL" || !prev)) [a.playlist, a.playlistId] = [p.playlist.title, p.playlist.id];
+      const added = c.attributes.addedAt as string | null;
+      if (added && (!a.addedAt || added < a.addedAt)) a.addedAt = added;
+      byId.set(c.externalIds.youtube, cur);
     }
-  return out;
+  for (const [id, c] of byId) {
+    const d = details?.get(id);
+    const topics = topicNames(d?.topicDetails?.topicCategories);
+    const a = c.attributes as { playlists: string[] };
+    c.tags = [...a.playlists, ...topics.filter((t) => !a.playlists.includes(t))];
+    if (d) {
+      c.attributes.categoryId = d.snippet?.categoryId ?? null;
+      c.attributes.topics = topics;
+      if (d.snippet?.categoryId === MUSIC_CATEGORY) c.kind = "music";
+    }
+  }
+  return [...byId.values()];
 }
 
 async function googleToken(body: Record<string, string>): Promise<OAuthTokens> {
@@ -173,7 +217,16 @@ export const youtube: ProviderAdapter = {
       });
       playlists.push({ playlist: p, items });
     }
-    const candidates = normalizeYoutubeLibrary(playlists);
-    return { candidates, stats: { playlists: targets.length, items: playlists.reduce((n, p) => n + p.items.length, 0), quotaUnitsUsed: 2 + playlists.length * 2 } };
+    // what each video is (music or not, its topics): videos.list, 50 ids and 1 unit per call
+    const ids = [...new Set(playlists.flatMap((p) => p.items.map((it) => it.contentDetails?.videoId ?? it.snippet?.resourceId?.videoId).filter((x): x is string => !!x)))];
+    const details = new Map<string, YtVideo>();
+    let detailCalls = 0;
+    for (let i = 0; i < ids.length; i += 50) {
+      detailCalls++;
+      const r = await providerJson<YtList<YtVideo>>(`${API}/videos?part=snippet,topicDetails&id=${ids.slice(i, i + 50).join(",")}&maxResults=50`, { headers: { Authorization: `Bearer ${t}` } }).catch(() => ({ items: [] as YtVideo[] }));
+      for (const v of r.items ?? []) details.set(v.id, v);
+    }
+    const candidates = normalizeYoutubeLibrary(playlists, details);
+    return { candidates, stats: { playlists: targets.length, items: playlists.reduce((n, p) => n + p.items.length, 0), quotaUnitsUsed: 2 + playlists.length * 2 + detailCalls } };
   },
 };

@@ -116,3 +116,34 @@ describe("parseCsv", () => {
     ]);
   });
 });
+
+describe("parseYoutubeHistory", () => {
+  const now = new Date("2026-11-14T00:00:00Z");
+  const watch = (id: string, title: string, time: string, extra: object = {}) => ({ header: "YouTube", title: `Watched ${title}`, titleUrl: `https://www.youtube.com/watch?v=${id}`, subtitles: [{ name: "Some Channel", url: "https://www.youtube.com/channel/UC123" }], time, ...extra });
+  it("makes one item per video with its watch count and dates; drops ads, removed videos and old one-offs", async () => {
+    const { parseYoutubeHistory } = await import("./parsers");
+    const r = parseYoutubeHistory(
+      JSON.stringify([
+        watch("aaaaaaaaaaa", "A talk", "2026-11-10T10:00:00Z"),
+        watch("aaaaaaaaaaa", "A talk", "2026-10-01T10:00:00Z"),
+        watch("bbbbbbbbbbb", "An old one-off", "2022-01-01T10:00:00Z"),
+        watch("ccccccccccc", "An old favourite", "2022-01-01T10:00:00Z"),
+        watch("ccccccccccc", "An old favourite", "2022-03-01T10:00:00Z"),
+        watch("ddddddddddd", "An ad", "2026-11-01T10:00:00Z", { details: [{ name: "From Google Ads" }] }),
+        { header: "YouTube", title: "Watched a video that has been removed", time: "2026-11-02T10:00:00Z" },
+        { header: "YouTube Music", title: "노래 을(를) 시청했습니다", titleUrl: "https://music.youtube.com/watch?v=eeeeeeeeeee", time: "2026-11-12T10:00:00Z" },
+      ]),
+      "watch-history.json",
+      { now },
+    );
+    expect(r.candidates.map((c) => c.title)).toEqual(["노래", "A talk", "An old favourite"]);
+    expect(r.candidates[1]).toMatchObject({ kind: "video", subtitle: "Some Channel", externalIds: { youtube: "aaaaaaaaaaa" }, attributes: { history: true, watchCount: 2, firstWatchedAt: "2026-10-01T10:00:00Z", watchedDate: "2026-11-10T10:00:00Z", channelId: "UC123" } });
+    expect(r.candidates[0].kind).toBe("music");
+    expect(r.skipped).toBe(2);
+    expect(r.notes.join(" ")).toMatch(/left out/);
+  });
+  it("says what to do when the file is not JSON", async () => {
+    const { parseYoutubeHistory } = await import("./parsers");
+    expect(parseYoutubeHistory("<html>", "watch-history.html").notes[0]).toMatch(/JSON/);
+  });
+});

@@ -2,9 +2,9 @@
  * The assistant's model: the one place where the assistant talks to a language model. Everything else in the
  * assistant is deterministic, so replacing the model is a configuration change:
  *
- *   MOTIVE_ASSISTANT_PROVIDER = openai | anthropic | ollama | none
+ *   MOTIVE_ASSISTANT_PROVIDER = gemini | openai | anthropic | ollama | none
  *   MOTIVE_ASSISTANT_MODEL    = the provider's model id
- *   (OPENAI_API_KEY / OPENAI_BASE_URL, ANTHROPIC_API_KEY, OLLAMA_URL as the provider needs)
+ *   (GEMINI_API_KEY, OPENAI_API_KEY / OPENAI_BASE_URL, ANTHROPIC_API_KEY, OLLAMA_URL as the provider needs)
  *
  * Two jobs, both bounded by the person's own data:
  *   extractNamed: pick named things out of a sentence; only titles the person wrote are accepted (plan.ts)
@@ -14,7 +14,8 @@
 import "server-only";
 import { ENTITY_KINDS, type Entity } from "@/lib/db/schema";
 import { assistantConfigured, getAiProvider } from "@/lib/ai/providers";
-import { acceptExtracted } from "./plan";
+import { acceptExtracted, type AskTopic } from "./plan";
+import { grounded } from "./ground";
 
 const within = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
@@ -48,7 +49,15 @@ export interface Spoken {
 }
 
 /** A short spoken answer about `found`. Null when the assistant has no model of its own, or the model is slow or fails. */
-export async function answer(question: string, found: Entity[], locale: "ko" | "en"): Promise<Spoken | null> {
+/** What the listed items are, for each kind of question, so the model does not have to guess. */
+const HOW: Record<AskTopic, string> = {
+  lately: "The items are what the person kept or liked most recently, followed by what those bring to mind in their archive. Say what they have been drawn to lately.",
+  quiet: "The items are things the person kept long ago and has not looked at since. Bring a few of them back to mind.",
+  near: "The first item may be the thing they asked about; the rest are what their own archive connects to it. Name the ones that go with it.",
+  find: "The items are what their archive holds for the question, closest first. Answer the question from them.",
+};
+
+export async function answer(question: string, found: Entity[], locale: "ko" | "en", topic: AskTopic = "find"): Promise<Spoken | null> {
   if (!assistantConfigured() || !found.length) return null;
   try {
     const ai = await getAiProvider("assistant");
@@ -59,14 +68,19 @@ export async function answer(question: string, found: Entity[], locale: "ko" | "
       .join("\n");
     const res = await within(
       ai.complete({
-        system: `You are a personal assistant for one person's archive of things they love. Answer their question in ${locale === "ko" ? "Korean, in a plain friendly register" : "English"}, in one or two short sentences. Use ONLY the items listed; name them exactly as written. Do not add facts, opinions about the person, or suggestions from outside the list.`,
+        system: [
+          "You are the personal assistant for one person's archive of things they love.",
+          `Answer in ${locale === "ko" ? "Korean, in polite 해요체 (never 반말)" : "English"}, in one or two short sentences, like a secretary who knows the archive well.`,
+          HOW[topic],
+          "Use ONLY the items listed. Mention at most three, by title only (no kind, year or brackets). Write every title exactly as listed, in its original language; never translate a title. Do not add facts, do not describe the person or their taste, do not praise, do not recommend anything that is not listed, do not say how you found the items, and add no closing remark: stop once the items are named.",
+        ].join(" "),
         user: `Question: ${question}\n\nFrom their archive:\n${list}`,
         maxTokens: 220,
       }),
       15000,
     );
-    const text = res?.text.trim();
-    return text && res ? { text: text.slice(0, 600), provider: res.provider, model: res.model } : null;
+    const text = res ? grounded(res.text, found) : "";
+    return text && res ? { text, provider: res.provider, model: res.model } : null;
   } catch {
     return null;
   }

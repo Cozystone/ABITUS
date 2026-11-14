@@ -3,6 +3,9 @@
  * (snapshot of external ids kept in meta), hand the rest to the import pipeline as one job and record the summary.
  */
 import "server-only";
+import { and, eq, sql } from "drizzle-orm";
+import { getDb, schema } from "@/lib/db/client";
+import type { EntityCandidate } from "@/lib/providers/types";
 import { createImportJobFromCandidates } from "@/lib/import/from-candidates";
 import { stripItems } from "@/lib/import";
 import type { ImportJob } from "@/lib/db/schema";
@@ -19,6 +22,38 @@ export interface SyncResult {
   new: number;
   alreadySynced: number;
   stats: Record<string, number | string>;
+}
+
+const REFRESHED = ["liked", "playlists", "playlist", "playlistId", "addedAt", "categoryId", "topics", "detail"];
+
+/**
+ * Bring rows from an earlier sync up to date when the adapter learned to say more about them (attributes.detail is
+ * the adapter's shape version): what the thing is, its topics, whether it was liked, which lists it is on, the day
+ * it was first kept. Only fields the provider owns are touched; a kind the person changed by hand is left alone.
+ */
+async function refreshExisting(workspaceId: string, key: string, candidates: EntityCandidate[]): Promise<number> {
+  const fresh = new Map(candidates.filter((c) => c.attributes.detail !== undefined && c.externalIds[key]).map((c) => [c.externalIds[key], c]));
+  if (!fresh.size) return 0;
+  const db = await getDb();
+  const rows = await db
+    .select({ id: schema.entities.id, kind: schema.entities.kind, tags: schema.entities.tags, attributes: schema.entities.attributes, ext: schema.entities.externalIds })
+    .from(schema.entities)
+    .where(and(eq(schema.entities.workspaceId, workspaceId), sql`jsonb_exists(${schema.entities.externalIds}, ${key})`));
+  let n = 0;
+  for (const row of rows) {
+    const c = fresh.get(row.ext[key]);
+    if (!c || row.attributes.detail === c.attributes.detail) continue;
+    const attributes = { ...row.attributes };
+    for (const f of REFRESHED) if (c.attributes[f] !== undefined) attributes[f] = c.attributes[f];
+    // tags the provider gave before are replaced by what it gives now; tags the person added stay
+    const lists = new Set([row.attributes.playlist, "Liked videos", ...((row.attributes.playlists as string[] | undefined) ?? []), ...((row.attributes.topics as string[] | undefined) ?? [])]);
+    const own = (row.tags ?? []).filter((t) => !lists.has(t));
+    const tags = [...new Set([...own, ...(c.tags ?? [])])];
+    const kind = row.kind === "video" ? c.kind : row.kind;
+    await db.update(schema.entities).set({ kind, tags, attributes, updatedAt: new Date() }).where(eq(schema.entities.id, row.id));
+    n++;
+  }
+  return n;
 }
 
 export async function runSync(workspaceId: string, providerId: string): Promise<SyncResult> {
@@ -41,6 +76,8 @@ export async function runSync(workspaceId: string, providerId: string): Promise<
     return !id || !seen.has(id);
   });
   const alreadySynced = result.candidates.length - fresh.length;
+  const refreshed = await refreshExisting(workspaceId, key, result.candidates);
+  if (refreshed) result.stats.refreshed = refreshed;
   const job = await createImportJobFromCandidates(workspaceId, {
     source: providerId,
     fileName: `${adapter.label} sync ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,

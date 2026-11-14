@@ -25,6 +25,7 @@ const SOURCES: { id: string; title: string; how: string; accept: string; status:
   { id: "bookmarks", title: "브라우저 북마크", how: "북마크 내보내기 .html", accept: ".html,.htm,.zip", status: "ready" },
   { id: "letterboxd", title: "Letterboxd", how: "Export your data · ZIP 또는 CSV", accept: ".csv,.zip", status: "ready" },
   { id: "spotify", title: "Spotify", how: "데이터 다운로드 · ZIP 또는 JSON", accept: ".json,.zip", status: "ready" },
+  { id: "youtube-history", title: "YouTube 시청 기록", how: "Google Takeout · 기록 형식 JSON · ZIP 또는 watch-history.json", accept: ".json,.zip", status: "ready" },
   { id: "list", title: "목록", how: "한 줄에 하나 · txt 또는 CSV", accept: ".txt,.csv,.md", status: "ready" },
 ];
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { acceptExtracted, planMessage } from "./plan";
+import { grounded } from "./ground";
 
 describe("planMessage", () => {
   it("files links, each as its own item, and keeps the words around them", () => {
@@ -32,6 +33,7 @@ describe("planMessage", () => {
     expect(planMessage("요즘 내가 끌리는 건?")).toMatchObject({ intent: "ask", topic: "lately" });
     expect(planMessage("What am I drawn to lately?")).toMatchObject({ intent: "ask", topic: "lately" });
     expect(planMessage("한동안 안 본 것 보여줘")).toMatchObject({ intent: "ask", topic: "quiet" });
+    expect(planMessage("한동안 안 본 것")).toMatchObject({ intent: "ask", topic: "quiet" });
     expect(planMessage("Paris, Texas와 닿는 것")).toMatchObject({ intent: "ask", topic: "near", subject: "Paris, Texas" });
     expect(planMessage("What goes with Kind of Blue?")).toMatchObject({ intent: "ask", topic: "near", subject: "Kind of Blue" });
     expect(planMessage("내가 담은 재즈 뭐 있어?")).toMatchObject({ intent: "ask", topic: "find" });
@@ -48,5 +50,18 @@ describe("acceptExtracted", () => {
     const out = acceptExtracted(msg, [{ kind: "film", title: "화양연화" }, { kind: "album", title: "async" }, { kind: "film", title: "Chungking Express" }, { kind: "weird", title: "Ryuichi Sakamoto" }], ["film", "album", "artist", "object"]);
     expect(out.map((o) => o.title)).toEqual(["화양연화", "async", "Ryuichi Sakamoto"]);
     expect(out[2].kind).toBe("object");
+  });
+});
+
+describe("grounded", () => {
+  const found = [{ title: "Paris, Texas" }, { title: "Less, but better." }, { title: "Blue in Green" }];
+  it("keeps sentences that name the person's own things and drops the rest", () => {
+    expect(grounded("오랜만에 Paris, Texas와 Blue in Green을 떠올려 보세요. 아카이브에서 고이 간직해 온 작품들입니다.", found)).toBe("오랜만에 Paris, Texas와 Blue in Green을 떠올려 보세요.");
+  });
+  it("does not split inside a title that ends with a full stop", () => {
+    expect(grounded("최근에는 Less, but better. 그리고 Blue in Green에 끌리셨어요. 멋진 취향이네요!", found)).toBe("최근에는 Less, but better. 그리고 Blue in Green에 끌리셨어요.");
+  });
+  it("says nothing when the model named none of the listed things (a translated title does not count)", () => {
+    expect(grounded("파리, 텍사스를 다시 보세요.", found)).toBe("");
   });
 });

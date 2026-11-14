@@ -57,7 +57,8 @@ export function planMessage(raw: string): Plan {
   const withoutUrls = text.replace(URL_RE, " ").trim();
   // a question about the archive: no links, and it reads like one
   const single = !urls.length && text.length <= 200 && !text.includes("\n");
-  if (single && (ASK_RE.test(text) || NEAR_KO.test(text) || NEAR_EN.test(text))) return { intent: "ask", items: [], question: text, ...askTopic(text) };
+  // a short line about what has gone quiet is a question even without a question mark ("한동안 안 본 것")
+  if (single && (ASK_RE.test(text) || NEAR_KO.test(text) || NEAR_EN.test(text) || (text.length <= 40 && QUIET_RE.test(text)))) return { intent: "ask", items: [], question: text, ...askTopic(text) };
 
   const items: PlannedItem[] = urls.map((url) => ({ type: "url" as const, url: url.replace(/[),.;]+$/, "") }));
   const lines = withoutUrls.split("\n").map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);

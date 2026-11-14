@@ -51,12 +51,21 @@ export function buildShelves(world: World, locale: "ko" | "en", now = new Date()
   }
   for (const [id, ids] of around) if (ids.size >= 3) groups.push({ key: `fact:${id}`, title: factById.get(id)!.title, ids, score: (scores.get(id) ?? 0) * Math.sqrt(ids.size) });
   const carriers = new Map<string, Set<string>>();
-  for (const t of things) for (const tag of new Set((t.tags ?? []).map((x) => x.toLowerCase().trim()).filter(Boolean))) (carriers.get(tag) ?? carriers.set(tag, new Set()).get(tag)!).add(t.id);
+  const written = new Map<string, string>(); // the word as the person wrote it
+  for (const t of things)
+    for (const raw of [...(t.tags ?? []), ...(t.facets ?? [])]) {
+      const tag = raw.toLowerCase().trim();
+      if (!tag) continue;
+      if (!written.has(tag)) written.set(tag, raw.trim());
+      (carriers.get(tag) ?? carriers.set(tag, new Set()).get(tag)!).add(t.id);
+    }
   const n = things.length;
   for (const [tag, ids] of carriers) {
     // a word that only repeats the kind ("film" on every film) is not a thread
     if (ids.size < 3 || ids.size > n * 0.6 || tag.length > 28 || KIND_WORDS.has(tag)) continue;
-    groups.push({ key: `word:${tag}`, title: tag, ids, score: (scores.get(`word:${tag}`) ?? 0) * Math.sqrt(ids.size) });
+    // a collection the person named is a thread even when nothing recent resonates with it
+    const score = Math.max(scores.get(`word:${tag}`) ?? 0, 1e-6) * Math.sqrt(ids.size);
+    groups.push({ key: `word:${tag}`, title: written.get(tag) ?? tag, ids, score });
   }
   groups.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
 
@@ -70,10 +79,28 @@ export function buildShelves(world: World, locale: "ko" | "en", now = new Date()
     if (!same) shelves.push({ key: g.key, title: g.title, items: newest(g.ids) });
   }
 
+  // a year as context: what the person kept around this time in an earlier year, else the earliest year with a few
+  // things in it. The date is the day they kept it, not the day it was imported.
+  const taken = new Set<string>();
+  const past = things.filter((t) => t.createdAt && t.createdAt.getFullYear() < now.getFullYear());
+  const dayOfYear = (d: Date) => Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / DAY);
+  const near = (d: Date) => Math.min(Math.abs(dayOfYear(d) - dayOfYear(now)), 365 - Math.abs(dayOfYear(d) - dayOfYear(now))) <= 30;
+  const byYear = new Map<number, typeof past>();
+  for (const t of past) (byYear.get(t.createdAt!.getFullYear()) ?? byYear.set(t.createdAt!.getFullYear(), []).get(t.createdAt!.getFullYear())!).push(t);
+  const years = [...byYear.entries()].sort((a, b) => a[0] - b[0]);
+  const season = years.map(([y, ts]) => [y, ts.filter((t) => near(t.createdAt!))] as const).filter(([, ts]) => ts.length >= 3)[0];
+  const whole = years.filter(([, ts]) => ts.length >= 3)[0];
+  const pick = season ? { year: season[0], items: season[1], title: locale === "ko" ? `${season[0]}년 이맘때` : `This time in ${season[0]}` } : whole ? { year: whole[0], items: whole[1], title: String(whole[0]) } : null;
+  if (pick) {
+    const items = pick.items.sort((a, b) => +a.createdAt! - +b.createdAt!).slice(0, 12);
+    for (const t of items) taken.add(t.id);
+    shelves.push({ key: `year:${pick.year}`, title: pick.title, items: items.map((t) => t.entity) });
+  }
+
   // what has gone quiet
   const idle = (id: string, created?: Date) => now.getTime() - (p.lastSeen.get(id) ?? created ?? new Date(0)).getTime();
   const quiet = things
-    .filter((t) => !opts.exclude?.has(t.id) && idle(t.id, t.createdAt) > 21 * DAY)
+    .filter((t) => !opts.exclude?.has(t.id) && !taken.has(t.id) && idle(t.id, t.createdAt) > 21 * DAY)
     .sort((a, b) => idle(b.id, b.createdAt) - idle(a.id, a.createdAt) || a.id.localeCompare(b.id))
     .slice(0, 12)
     .map((t) => t.entity);

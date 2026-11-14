@@ -57,6 +57,36 @@ export class OpenAICompatibleProvider implements AiProvider {
   }
 }
 
+/* ---------- Gemini (Google AI, generateContent) ---------- */
+/** One HTTPS call to the Generative Language API. The model id comes from GEMINI_MODEL (or is passed in); never guessed. */
+export class GeminiProvider implements AiProvider {
+  id = "gemini";
+  model: string;
+  constructor(model?: string) {
+    this.model = model ?? process.env.GEMINI_MODEL ?? "";
+  }
+  async available() {
+    return !!process.env.GEMINI_API_KEY && !!this.model;
+  }
+  async complete(req: AiTextRequest): Promise<AiTextResponse> {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: req.system }] },
+        contents: [{ role: "user", parts: [{ text: req.user }] }],
+        // models that think before answering spend output tokens on it; leave room so the answer is not cut off
+        generationConfig: { maxOutputTokens: Math.max(1024, (req.maxTokens ?? 1500) * 3), temperature: 0.4, responseMimeType: req.json ? "application/json" : undefined },
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!r.ok) throw new Error(`Gemini error ${r.status}`);
+    const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; modelVersion?: string; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } };
+    const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+    return { text, provider: this.id, model: j.modelVersion ?? this.model, inputTokens: j.usageMetadata?.promptTokenCount, outputTokens: j.usageMetadata?.candidatesTokenCount };
+  }
+}
+
 /* ---------- Ollama (local) ---------- */
 const OLLAMA = () => process.env.OLLAMA_URL ?? "http://127.0.0.1:11434";
 
@@ -159,6 +189,7 @@ class NoneEmbeddings implements EmbeddingProvider {
 const TEXT_PROVIDERS: Record<string, (model?: string) => AiProvider> = {
   anthropic: (m) => Object.assign(new AnthropicProvider(), m ? { model: m } : {}),
   openai: (m) => new OpenAICompatibleProvider(m),
+  gemini: (m) => new GeminiProvider(m),
   ollama: (m) => new OllamaProvider(m),
 };
 
