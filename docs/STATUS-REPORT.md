@@ -15,7 +15,7 @@
 | Associative search (words + meaning + resonance, mixed kinds) | **GREEN** | `lib/search`, `/w/search`, GATE M |
 | ABITUS ID (`/@handle`, private by default, only chosen items) | **GREEN** | migration 0003, `lib/profile`, GATE N |
 | Regression (after these) | **GREEN** | unit 92/92; Playwright 35/35 |
-| Production | __PROD__ | |
+| Production | **GREEN** | https://motive-blue.vercel.app — commits `855a161`, `457fce4` deployed; prod smoke 1/1; `/api/search` 401 without a session, unknown `/@handle` 404; migration 0003 applied on first request |
 
 ## NOTES
 - Fixed on the way: server-rendered images stayed blurred in strips; masonry features left holes; text sheets were sized for Latin only (Hangul is a full em wide); login helper and cover download were flaky under load.
