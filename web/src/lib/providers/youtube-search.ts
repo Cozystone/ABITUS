@@ -1,5 +1,6 @@
 /**
- * YouTube as a source of things to choose from, through the person's own connected account (scope youtube.readonly).
+ * YouTube as a source of things to choose from: through the person's own connected account when there is one
+ * (scope youtube.readonly), otherwise with the project's API key (YOUTUBE_API_KEY), so no account is needed.
  * The engine decides what to ask for (a channel they keep from, a word that runs through what they keep); this only
  * asks. search.list costs 100 quota units of the project's 10,000 a day, so answers are remembered for six hours.
  */
@@ -40,8 +41,9 @@ export function searchItemToCandidate(it: YtSearchItem): EntityCandidate | null 
   };
 }
 
-/** Whether this workspace has a usable YouTube connection. */
+/** Whether videos can be asked for: the person connected YouTube, or the project has a key of its own. */
 export async function youtubeConnected(workspaceId: string): Promise<boolean> {
+  if (process.env.YOUTUBE_API_KEY) return true;
   try {
     await getValidTokens(workspaceId, "youtube");
     return true;
@@ -58,19 +60,23 @@ export async function searchYouTube(workspaceId: string, ask: { q?: string; chan
   const key = `${workspaceId}|${ask.channelId ?? ""}|${(ask.q ?? "").toLowerCase()}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.items;
-  let token: string;
+  // the person's own connection when there is one; otherwise the project's key, so videos show without an account
+  let token: string | null = null;
   try {
     token = (await getValidTokens(workspaceId, "youtube")).tokens.accessToken;
   } catch {
-    return [];
+    token = null;
   }
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!token && !apiKey) return [];
   const params = new URLSearchParams({ part: "snippet", type: "video", maxResults: String(Math.min(25, limit)), safeSearch: "moderate" });
   if (ask.channelId) {
     params.set("channelId", ask.channelId);
     params.set("order", "date");
   }
   if (ask.q) params.set("q", ask.q);
-  const r = await providerJson<{ items?: YtSearchItem[] }>(`${API}/search?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!token) params.set("key", apiKey!);
+  const r = await providerJson<{ items?: YtSearchItem[] }>(`${API}/search?${params}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
   const items = (r.items ?? []).map(searchItemToCandidate).filter((c): c is EntityCandidate => !!c);
   cache.set(key, { at: Date.now(), items });
   return items;

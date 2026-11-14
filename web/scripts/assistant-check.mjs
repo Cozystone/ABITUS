@@ -17,6 +17,6 @@ console.log("ideas:", JSON.stringify(ideas.suggestions));
 for (const message of process.argv.slice(2).length ? process.argv.slice(2) : ideas.suggestions.slice(0, 3)) {
   const t0 = Date.now();
   const r = await page.request.post(`${BASE}/api/assistant`, { data: { message } }).then((x) => x.json());
-  console.log(`\nQ: ${message}\n  ${Date.now() - t0}ms · ${r.topic} · ${r.answer?.length ?? 0} things · ${r.model ?? "no model"}\n  ${r.text ?? "(no spoken answer)"}\n  ${(r.answer ?? []).slice(0, 5).map((e) => e.title).join(" / ")}`);
+  console.log(`\nQ: ${message}\n  ${Date.now() - t0}ms · ${r.intent} · saved ${r.saved?.length ?? 0} · found ${r.answer?.length ?? 0} · steps ${JSON.stringify(r.steps ?? [])} · ${r.model ?? "no model"}\n  ${r.text ?? "(no spoken answer)"}\n  ${(r.answer ?? []).slice(0, 5).map((e) => e.title).join(" / ")}`);
 }
 await b.close();

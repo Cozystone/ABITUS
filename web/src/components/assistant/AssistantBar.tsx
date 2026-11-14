@@ -21,7 +21,8 @@ interface Turn {
   already: Entity[];
   related: Entity[];
   answer: Entity[];
-  intent: "save" | "ask";
+  intent: "save" | "ask" | "act" | "chat";
+  steps?: ({ type: "navigate"; href: string } | { type: "open"; id: string } | { type: "refresh" })[];
   text?: string;
   model?: string;
   error?: string;
@@ -109,12 +110,28 @@ export function AssistantBar() {
         const r = await api<{ entity: Entity }>("/api/capture/upload", { method: "POST", body: fd });
         saved.push(r.entity);
       }
-      let reply: Pick<Turn, "saved" | "already" | "related" | "answer" | "intent" | "text" | "model"> = { saved: [], already: [], related: [], answer: [], intent: "save" };
-      if (said) reply = await api<typeof reply>("/api/assistant", { method: "POST", json: { message: said } });
+      let reply: Pick<Turn, "saved" | "already" | "related" | "answer" | "intent" | "text" | "model" | "steps"> = { saved: [], already: [], related: [], answer: [], intent: "save" };
+      // what the previous answer showed, so "put that on the board" has something to point at
+      const last = turns[turns.length - 1];
+      const onScreen = last ? [...last.saved, ...last.already, ...last.answer].slice(0, 10).map((e) => e.title.slice(0, 200)) : [];
+      if (said) reply = await api<typeof reply>("/api/assistant", { method: "POST", json: { message: said, onScreen } });
       patch(id, { ...reply, saved: [...saved, ...reply.saved], state: "done" });
       if (saved.length || reply.saved.length) {
         bump();
         router.refresh();
+      }
+      // the assistant operates the app: go where it says, open what it says
+      for (const step of reply.steps ?? []) {
+        if (step.type === "navigate") {
+          router.push(step.href);
+          closeCapture();
+        } else if (step.type === "open") {
+          openPanel(step.id);
+          closeCapture();
+        } else {
+          bump();
+          router.refresh();
+        }
       }
     } catch (e) {
       patch(id, { state: "failed", error: (e as Error).message });
@@ -137,6 +154,7 @@ export function AssistantBar() {
     if (x.state === "working") return ko ? "정리하는 중…" : "Filing…";
     if (x.state === "failed") return `${t("capture.failed")}: ${x.error ?? ""}`;
     if (x.undone) return ko ? "되돌렸어요" : "Undone";
+    if (x.intent === "act" || x.intent === "chat") return x.text ?? (x.steps?.length ? (ko ? "열었어요" : "Done") : ko ? "무엇을 도와드릴까요?" : "What can I do for you?");
     if (x.intent === "ask") return x.answer.length ? (ko ? `${x.answer.length}개 찾았어요` : `Found ${x.answer.length}`) : ko ? "아직 없어요" : "Nothing yet";
     const n = x.saved.length;
     if (n && x.already.length) return ko ? `${n}개 담았어요, ${x.already.length}개는 이미 있어요` : `Saved ${n}, ${x.already.length} already here`;
@@ -196,7 +214,7 @@ export function AssistantBar() {
                       </Link>
                     )}
                   </p>
-                  {x.text && (
+                  {x.text && x.intent !== "act" && x.intent !== "chat" && (
                     <p className="mt-1.5 max-w-[56ch] text-[14.5px] leading-[1.55] text-ink-2" data-testid="assistant-text" title={x.model}>
                       {x.text}
                     </p>

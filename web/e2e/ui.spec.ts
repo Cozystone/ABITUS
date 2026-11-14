@@ -333,7 +333,7 @@ test("GATE O — Discover: one action and one ceiling; what comes back is from p
   const none = await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0 } }).then((r) => r.json());
   expect(none.items.every((i: { role: string }) => i.role === "mirror")).toBe(true); // zero means zero
   const some = await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0.2 } }).then((r) => r.json());
-  expect(some.items.length).toBeLessThanOrEqual(8);
+  expect(some.items.length).toBeLessThanOrEqual(12);
   expect(some.items.filter((i: { role: string }) => i.role === "unseen").length).toBeLessThanOrEqual(Math.floor(some.items.length * 0.2));
   for (const it of some.items) expect(it.provider).not.toBe("manual");
   const twice = await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0.2 } }).then((r) => r.json());

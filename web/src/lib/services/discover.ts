@@ -22,6 +22,7 @@ import { mirror, type Thing } from "@/lib/engine/mirror";
 import { buildGraph, resonate } from "@/lib/engine/resonance";
 import { stateSeeds } from "@/lib/engine/today";
 import { searchYouTube, youtubeConnected } from "@/lib/providers/youtube-search";
+import { openPictures, openWriting } from "@/lib/providers/open";
 import { KIND_WORDS } from "./home";
 
 export interface DiscoverItem {
@@ -37,6 +38,8 @@ export interface DiscoverItem {
 const KINDS: Entity["kind"][] = ["film", "music", "album", "artist", "place", "object", "artwork", "person", "brand", "food"];
 const SYMMETRIC = new Set(["same_era", "related_to", "placed_near", "grouped_with", "connected"]);
 const DAY = 864e5;
+/** The share a kind not kept yet is given in Discover when it is reached along the person's own thread. */
+const STANDING_SHARE = 0.18;
 
 interface Hub {
   fact: Entity;
@@ -50,6 +53,18 @@ interface Route {
   reason: string;
   evidence: DiscoverItem["evidence"];
   fetch: () => Promise<EntityCandidate[]>;
+}
+
+/**
+ * A word alone is ambiguous ("jazz" is also a basketball team, "modal" also a logic). The kind of the things that
+ * carry it says which sense the person means, so the question asked outside carries that sense with it.
+ */
+function inContext(word: string, carriers: { kind: string }[]): string {
+  const n = (ks: string[]) => carriers.filter((c) => ks.includes(c.kind)).length;
+  const music = n(["music", "album", "artist"]);
+  const film = n(["film"]);
+  const sense = music > carriers.length / 2 ? "music" : film > carriers.length / 2 ? "film" : "";
+  return sense && !word.toLowerCase().includes(sense) ? `${word} ${sense}` : word;
 }
 
 async function fromHub(h: Hub): Promise<EntityCandidate[]> {
@@ -71,7 +86,7 @@ async function fromHub(h: Hub): Promise<EntityCandidate[]> {
 export async function discover(workspaceId: string, opts: { unseenShare?: number; limit?: number; now?: Date } = {}): Promise<{ items: DiscoverItem[]; note?: "empty" | "thin" | "providers" }> {
   const db = await getDb();
   const now = opts.now ?? new Date();
-  const limit = opts.limit ?? 8;
+  const limit = opts.limit ?? 12;
   const share = Math.max(0, Math.min(0.4, opts.unseenShare ?? 0.2));
   const world = await loadWorld(workspaceId);
   const p = world.portrait;
@@ -174,9 +189,20 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
         weight: 0.75,
         reason: `"${thread[0]}" runs through ${thread[1].length} kept things`,
         evidence: { entityIds: thread[1].map((t) => t.id), detail: `word: ${thread[0]}` },
-        fetch: () => searchYouTube(workspaceId, { q: thread[0] }, 8),
+        fetch: () => searchYouTube(workspaceId, { q: inContext(thread[0], thread[1]) }, 8),
       });
   }
+
+  // --- open sources, no account needed: pictures and writing for the words that run through what the person keeps ---
+  const threads = [...carriers.entries()]
+    .filter(([tag, ts]) => ts.length >= 2 && ts.length <= Math.max(2, things.length * 0.6) && !KIND_WORDS.has(tag) && tag.length >= 2 && tag.length <= 40)
+    .sort((a, b) => (scores.get(`word:${b[0]}`) ?? 0) - (scores.get(`word:${a[0]}`) ?? 0) || b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .slice(0, 2);
+  threads.forEach(([tag, ts], i) => {
+    const evidence = { entityIds: ts.slice(0, 12).map((t) => t.id), detail: `word: ${tag}` };
+    routes.push({ mode: "cross_domain", unseen: false, weight: 0.85 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → pictures`, evidence, fetch: () => openPictures(inContext(tag, ts), 3) });
+    routes.push({ mode: "cross_domain", unseen: false, weight: 0.8 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → writing`, evidence, fetch: () => openWriting(tag, 2) });
+  });
 
   // --- the unseen side: start from the thinnest sides and from what was not looked at for a long time ---
   if (share > 0) {
@@ -232,7 +258,13 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
       rank.set(id, routes[ri].weight - n++ * 0.15);
     }
   });
-  const shown = mirror(cands, p, { slots: limit, unseenShare: share, now, rank, bridges: new Set(cands.filter((c) => c.route.unseen).map((c) => c.id)) });
+  // Outside the archive, a kind the person has not kept yet is not shut out: when it was reached along one of their
+  // own threads it gets a small standing share, so a new archive is not locked into the form of its first source.
+  const open = new Map(p.kinds);
+  for (const c of cands) if (!c.route.unseen && !(open.get(c.kind) ?? 0)) open.set(c.kind, STANDING_SHARE);
+  const total = [...open.values()].reduce((a, n) => a + n, 0) || 1;
+  for (const [k, n] of open) open.set(k, n / total);
+  const shown = mirror(cands, { ...p, kinds: open }, { slots: limit, unseenShare: share, now, rank, bridges: new Set(cands.filter((c) => c.route.unseen).map((c) => c.id)) });
   const items: DiscoverItem[] = [];
   for (const s of shown) {
     const { candidate: c, route } = s.thing;
