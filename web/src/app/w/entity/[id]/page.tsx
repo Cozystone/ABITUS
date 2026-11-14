@@ -86,7 +86,7 @@ export default async function EntityPage({ params }: { params: Promise<{ id: str
               <span className="ml-2 text-ink-3">{new Date(source.createdAt).toLocaleString()}</span>
             </p>
           ) : (
-            <p className="mt-1 text-ink-2">{ko ? "직접 입력했거나 카탈로그 사실에서 만들어졌어요." : "Entered manually or derived from a provider fact."}</p>
+            <p className="mt-1 text-ink-2">{ko ? "직접 입력" : "Entered by hand"}</p>
           )}
           {Object.keys(entity.externalIds).length > 0 && <p className="mt-1 font-mono text-ink-3">{Object.entries(entity.externalIds).map(([k, v]) => `${k}:${v}`).join("  ")}</p>}
         </div>

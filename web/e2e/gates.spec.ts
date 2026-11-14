@@ -145,9 +145,8 @@ test("GATE 4 — discovery/insights: connections across domains carry evidence, 
 test("GATE 5 — end to end: save, arrange, explore relations, discover, respond, revisit", async ({ page }) => {
   test.setTimeout(300_000);
   await login(page);
-  // 1. save (v2: global capture modal; a quote is saved without a confirmation step)
+  // 1. save (the assistant bar; a quote is saved without a confirmation step)
   await page.goto("/w/home");
-  await page.getByTestId("capture-open").click();
   await page.getByTestId("capture-input").fill('"Less, but better." — Dieter Rams');
   await page.getByTestId("capture-submit").click();
   await expect(page.getByTestId("capture-message")).toContainText(/Saved|Already here/, { timeout: 20_000 });

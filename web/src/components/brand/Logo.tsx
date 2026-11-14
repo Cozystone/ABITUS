@@ -10,7 +10,7 @@ export function Logo({ size = 32, withWord = false, className }: LogoProps) {
       className={className}
       role="img"
       aria-label="ABITUS"
-      style={{ display: "inline-flex", alignItems: "center", gap: size * 0.2, verticalAlign: "middle" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: size * 0.42, verticalAlign: "middle" }}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -26,9 +26,9 @@ export function Logo({ size = 32, withWord = false, className }: LogoProps) {
       </svg>
       {withWord && (
         <span
-          className="display font-bold"
+          className="display font-semibold"
           aria-hidden="true"
-          style={{ fontSize: size * 1.15, letterSpacing: "-0.03em", lineHeight: 1 }}
+          style={{ fontSize: size * 0.72, letterSpacing: "0.14em", lineHeight: 1 }}
         >
           ABITUS
         </span>

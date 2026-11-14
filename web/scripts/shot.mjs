@@ -1,5 +1,5 @@
 /**
- * Quick visual check while designing: node scripts/shot.mjs <outDir> [--w=1440] [--h=900] [--full] [--panel] [--capture] [--fresh] [--anon] [--dark] name=w/path ...
+ * Quick visual check while designing: node scripts/shot.mjs <outDir> [--w=1440] [--h=900] [--full] [--panel] [--capture] [--fresh] [--anon] [--dark] [--click=testid] [--wait=ms] name=w/path ...
  * Logs in as the eval account (Korean UI) and saves one PNG per name. Not part of the test suite.
  */
 import { chromium } from "@playwright/test";
@@ -38,8 +38,13 @@ for (const [name, url] of shots) {
     await page.waitForTimeout(1000);
   }
   if (flags.capture !== undefined) {
-    await page.getByTestId("capture-open").click().catch(() => {});
+    await page.getByTestId("capture-input").click().catch(() => {});
     await page.waitForTimeout(500);
+  }
+  if (flags.click) {
+    await page.getByTestId(flags.click).click().catch(() => {});
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(Number(flags.wait ?? 3000));
   }
   await page.screenshot({ path: `${outDir}/${name}.png`, fullPage: flags.full !== undefined });
   console.log("saved", name);

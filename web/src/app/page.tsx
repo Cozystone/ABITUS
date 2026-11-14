@@ -28,8 +28,7 @@ export default async function Home() {
       </header>
       <section className="my-auto grid gap-12 py-14 md:grid-cols-[1.15fr_1fr] md:items-center">
         <div>
-          <p className="eyebrow">{ko ? "느좋은 쌓이는 거야." : t(locale, "brand.philosophy")}</p>
-          <h1 className="t-hero mt-4">
+          <h1 className="t-hero">
             {ko ? (
               <>
                 마음이 움직이는 것을
@@ -44,13 +43,12 @@ export default async function Home() {
               </>
             )}
           </h1>
-          <p className="mt-5 text-[17px] leading-7 text-ink-2">{ko ? "그냥 보내. 알아서 쌓이고 연결되니까." : "Just send it. It files itself and connects."}</p>
           <div className="mt-6 flex gap-2">
             <Link className="btn btn-primary" href="/register">
               {ko ? "내 세계 만들기" : "Begin"}
             </Link>
             <Link className="btn" href="/login">
-              {ko ? "이미 세계가 있어요" : "I have a world"}
+              {t(locale, "landing.login")}
             </Link>
           </div>
         </div>
@@ -63,9 +61,6 @@ export default async function Home() {
           ))}
         </ul>
       </section>
-      <footer className="flex flex-wrap items-center justify-between gap-2">
-        <span className="label">{t(locale, "brand.principle")}</span>
-      </footer>
     </main>
   );
 }

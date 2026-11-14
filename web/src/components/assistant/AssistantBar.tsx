@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The assistant sheet (⌘K / Ctrl+K / top-bar button). One field: drop in links, photos, names, lines or a question.
- * It files what it is given and shows what it did, with an undo; identification and covers follow in the background.
- * Nothing is asked up front and nothing has to be chosen.
+ * The assistant: a bar that is always at the bottom of the workspace. Hand it links, photos, names, lines or a
+ * question; it files what it is given and shows what it did, with an undo. The conversation opens upward from the
+ * bar and stays while the person moves between pages. ⌘K / Ctrl+K puts the cursor in it; Escape folds it away.
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -44,31 +44,46 @@ function Thumb({ e, onOpen }: { e: Entity; onOpen: () => void }) {
   );
 }
 
-export function CaptureModal() {
-  const { closeCapture, capturePreset, bump, openPanel } = useShell();
+export function AssistantBar() {
+  const { captureOpen, captureTick, openCapture, closeCapture, bump, openPanel } = useShell();
   const { t, locale } = useT();
   const ko = locale === "ko";
   const router = useRouter();
-  const [value, setValue] = useState(capturePreset);
+  const [value, setValue] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [dragging, setDragging] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
   const busy = turns.some((x) => x.state === "working");
+  const expanded = captureOpen && turns.length > 0;
 
+  // a request from anywhere in the shell (shortcut, a button on a page) puts the cursor in the bar
   useEffect(() => {
-    inputRef.current?.focus();
+    if (captureTick) inputRef.current?.focus();
+  }, [captureTick]);
+  useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeCapture();
+      if (e.key === "Escape" && (captureOpen || document.activeElement === inputRef.current)) {
+        closeCapture();
+        inputRef.current?.blur();
+      }
+    }
+    function onDown(e: MouseEvent) {
+      if (captureOpen && rootRef.current && !rootRef.current.contains(e.target as Node)) closeCapture();
     }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [closeCapture]);
+    window.addEventListener("mousedown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onDown);
+    };
+  }, [captureOpen, closeCapture]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [turns]);
+    if (expanded) endRef.current?.scrollIntoView({ block: "end" });
+  }, [turns, expanded]);
 
   const patch = (id: number, p: Partial<Turn>) => setTurns((prev) => prev.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
@@ -79,6 +94,8 @@ export function CaptureModal() {
     const id = ++seq.current;
     setTurns((prev) => [...prev, { id, said, images: images.length, state: "working", saved: [], already: [], related: [], answer: [], intent: "save" }]);
     setValue("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
+    openCapture();
     try {
       const saved: Entity[] = [];
       for (const f of images) {
@@ -125,13 +142,14 @@ export function CaptureModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 p-3 pt-[10vh] backdrop-blur-[3px]" onMouseDown={(e) => e.target === e.currentTarget && closeCapture()} role="presentation">
+    <div className="pointer-events-none absolute inset-x-0 bottom-[calc(52px+env(safe-area-inset-bottom))] z-30 flex justify-center bg-gradient-to-t from-bg via-bg/85 to-transparent px-3 pb-3 pt-8 md:bottom-0 md:px-6 md:pb-5">
       <div
-        className={`fade-up flex max-h-[78vh] w-full max-w-[640px] flex-col overflow-hidden rounded-[var(--r-3)] bg-sheet shadow-[var(--shadow-2)] ring-1 ${dragging ? "ring-accent" : "ring-black/5"}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("capture.title")}
-        data-testid="capture-modal"
+        ref={rootRef}
+        className={`pointer-events-auto flex max-h-[min(70vh,640px)] w-full max-w-[680px] flex-col overflow-hidden bg-sheet shadow-[var(--shadow-2)] ring-1 transition-[border-radius] duration-150 ${expanded ? "rounded-[22px]" : "rounded-[26px]"} ${dragging ? "ring-accent" : "ring-black/[0.07]"}`}
+        role="region"
+        aria-label={ko ? "어시스턴트" : "Assistant"}
+        data-testid="assistant-bar"
+        data-expanded={expanded}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -143,7 +161,7 @@ export function CaptureModal() {
           void send(value, Array.from(e.dataTransfer.files));
         }}
       >
-        {turns.length > 0 && (
+        {expanded && (
           <div className="min-h-0 flex-1 space-y-5 overflow-auto px-5 pb-2 pt-5 scrollbar-thin" data-testid="assistant-thread">
             {turns.map((x, i) => (
               <div key={x.id}>
@@ -185,21 +203,22 @@ export function CaptureModal() {
           </div>
         )}
         <form
-          className={`flex items-end gap-2 px-3 py-3 ${turns.length ? "border-t border-line" : ""}`}
+          className={`flex items-end gap-1.5 px-2 py-1.5 ${expanded ? "border-t border-line" : ""}`}
           onSubmit={(e) => {
             e.preventDefault();
             void send(value);
           }}
         >
-          <button type="button" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[22px] leading-none text-ink-2 hover:bg-surface hover:text-ink" onClick={() => fileRef.current?.click()} aria-label={ko ? "사진 추가" : "Add photos"}>
+          <button type="button" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[22px] leading-none text-ink-3 hover:bg-surface hover:text-ink" onClick={() => fileRef.current?.click()} aria-label={ko ? "사진 추가" : "Add photos"}>
             +
           </button>
           <textarea
             ref={inputRef}
             rows={1}
-            className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-[17px] leading-6 outline-none placeholder:text-ink-3"
+            className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-[16px] leading-6 outline-none placeholder:text-ink-3"
             placeholder={t("capture.placeholder")}
             value={value}
+            onFocus={() => turns.length > 0 && openCapture()}
             onChange={(e) => {
               setValue(e.target.value);
               e.target.style.height = "auto";
@@ -219,11 +238,19 @@ export function CaptureModal() {
               }
             }}
             data-testid="capture-input"
-            aria-label={t("capture.title")}
+            aria-label={ko ? "어시스턴트에게 건네기" : "Hand to the assistant"}
           />
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && void send(value, Array.from(e.target.files))} data-testid="capture-file" />
-          <button className="btn btn-accent h-10 min-h-0 flex-none px-4" type="submit" disabled={!value.trim() || busy} data-testid="capture-submit">
-            {t("capture.submit")}
+          <button
+            className={`flex h-9 w-9 flex-none items-center justify-center self-center rounded-full bg-accent text-[var(--accent-ink)] transition-opacity duration-150 disabled:opacity-0 ${value.trim() ? "" : "pointer-events-none"}`}
+            type="submit"
+            disabled={!value.trim() || busy}
+            aria-label={t("capture.submit")}
+            data-testid="capture-submit"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </form>
       </div>

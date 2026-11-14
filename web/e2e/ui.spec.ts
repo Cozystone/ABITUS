@@ -28,12 +28,14 @@ test("GATE A — app shell: top bar, rail, four destinations, legacy redirects, 
   await expect(page).toHaveURL(/view=constellation/);
   await page.goto(`${BASE}/w/canvas`);
   await expect(page).toHaveURL(/view=board/);
-  // keyboard shortcut opens capture; Escape closes
+  // the assistant is a bar that is always there; the shortcut puts the cursor in it, Escape leaves it
+  await expect(page.getByTestId("assistant-bar")).toBeVisible();
+  await expect(page.getByTestId("capture-open")).toHaveCount(0);
   await page.keyboard.press("Control+k");
-  await expect(page.getByTestId("capture-modal")).toBeVisible();
   await expect(page.getByTestId("capture-input")).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("capture-modal")).toHaveCount(0);
+  await expect(page.getByTestId("capture-input")).not.toBeFocused();
+  await expect(page.getByTestId("assistant-bar")).toBeVisible();
   await noOverflow(page);
 });
 
@@ -145,20 +147,19 @@ test("GATE E — insights: built from the user's rows, labelled model, no fake s
   expect(text).toMatch(/Interpretation runs on/);
 });
 
-test("GATE F — capture: modal saves a note, gallery reflects it, data survives re-login", async ({ page }) => {
+test("GATE F — capture: the assistant bar saves a note, gallery reflects it, data survives re-login", async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/w/world?view=gallery`);
-  await page.getByTestId("capture-open").click();
   const title = `Capture gate ${Date.now().toString(36)}`;
   await page.getByTestId("capture-input").fill(title + "\nA second line makes this a note.");
   await page.getByTestId("capture-submit").click();
   await expect(page.getByTestId("capture-message")).toContainText("Saved", { timeout: 20_000 });
-  // the assistant stays open to show what it filed; Escape closes it
+  // the conversation stays open to show what it filed; Escape folds it away, the bar stays
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("capture-modal")).toHaveCount(0, { timeout: 5_000 });
+  await expect(page.getByTestId("assistant-thread")).toHaveCount(0, { timeout: 5_000 });
+  await expect(page.getByTestId("assistant-bar")).toBeVisible();
   await expect(page.locator("[data-testid=media-card]", { hasText: title })).toBeVisible({ timeout: 10_000 });
   // failure state is shown, not swallowed
-  await page.getByTestId("capture-open").click();
   await page.getByTestId("capture-input").fill("https://127.0.0.1:1/private");
   await page.getByTestId("capture-submit").click();
   await expect(page.getByTestId("capture-message")).toBeVisible({ timeout: 20_000 });
@@ -199,12 +200,12 @@ test("GATE I — Korean first: default UI is Korean, English stays one toggle aw
   await page.context().clearCookies({ name: "motive.locale" });
   await page.goto(`${BASE}/w/home`);
   await expect(page.getByTestId("rail").getByRole("link", { name: "나의 세계" })).toBeVisible();
-  await expect(page.getByTestId("capture-open")).toContainText("담기");
+  await expect(page.getByTestId("capture-input")).toHaveAttribute("placeholder", /[가-힣]/);
   await page.getByTestId("lang-toggle").click();
   await expect(page.getByTestId("rail").getByRole("link", { name: "My World" })).toBeVisible({ timeout: 10_000 });
 });
 
-test("GATE J — Daily ABITUS: finite slots from the archive, feedback persists as taste signals", async ({ page }) => {
+test("GATE J — Today: a finite set from the archive composed by the engine, no reasons, stable through the day", async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/w/home`);
   await expect(page.getByTestId("daily")).toBeVisible();
@@ -212,12 +213,20 @@ test("GATE J — Daily ABITUS: finite slots from the archive, feedback persists 
   expect(Array.isArray(daily.items)).toBe(true);
   expect(daily.items.length).toBeLessThanOrEqual(4);
   expect(daily.items.length).toBeGreaterThanOrEqual(1);
-  for (const it of daily.items) expect(it.reason, JSON.stringify(it)).toBeTruthy();
-  const again = await page.request.get(`${BASE}/api/daily`).then((r) => r.json());
-  expect(again.items.map((i: { slot: string; title: string }) => i.slot + i.title)).toEqual(daily.items.map((i: { slot: string; title: string }) => i.slot + i.title)); // deterministic within the day
+  const mine = new Set((await page.request.get(`${BASE}/api/entities?limit=1000`).then((r) => r.json())).entities.map((e: { id: string }) => e.id));
+  for (const it of daily.items) {
+    expect(["mirror", "unseen"]).toContain(it.role);
+    expect(it.reason, "no reasons leave the engine").toBeUndefined();
+    expect(it.entity?.id).toBeTruthy();
+    if (mine.size < 300) expect(mine.has(it.entity.id)).toBe(true); // only the person's own things
+  }
+  expect(daily.items.filter((i: { role: string }) => i.role === "unseen").length).toBeLessThanOrEqual(1); // the unseen side is a ceiling
+  await expect(page.getByTestId("daily-item")).toHaveCount(daily.items.length);
   const first = daily.items[0];
-  const res = await page.request.post(`${BASE}/api/daily`, { data: { date: daily.date, slot: first.slot, entityId: first.entity?.id ?? null, action: "like" } });
+  const res = await page.request.post(`${BASE}/api/daily`, { data: { date: daily.date, slot: first.slot, entityId: first.entity.id, action: "like" } });
   expect(res.ok()).toBeTruthy();
+  const again = await page.request.get(`${BASE}/api/daily`).then((r) => r.json());
+  expect(again.items.map((i: { entity: { id: string } }) => i.entity.id)).toEqual(daily.items.map((i: { entity: { id: string } }) => i.entity.id)); // reacting does not reshuffle the day
 });
 
 test("GATE K — one-tap impressions: a chip tap persists as a user statement and survives reload", async ({ page }) => {
@@ -240,7 +249,6 @@ test("GATE L — assistant: files a list and a link in one message, undo removes
   await login(page);
   const tag = Date.now().toString(36);
   await page.goto(`${BASE}/w/home`);
-  await page.getByTestId("capture-open").click();
   await page.getByTestId("capture-input").fill(`Assistant thing ${tag}
 Assistant other ${tag}
 https://example.com/assistant-${tag}`);
@@ -300,7 +308,7 @@ test("GATE N — ABITUS ID: private by default; a public page shows only chosen 
   await visitor.goto(`${BASE}/@${handle}`);
   await expect(visitor.getByTestId("public-profile")).toBeVisible();
   await expect(visitor.getByTestId("profile-handle")).toHaveText(`@${handle}`);
-  await expect(visitor.locator("[data-testid=media-card]")).toHaveCount(1);
+  await expect(visitor.locator("[data-testid=media-card]", { hasText: `shown ${tag}` })).toHaveCount(1); // earlier runs of this gate leave their own chosen items on the same profile
   const text = await visitor.getByTestId("public-profile").innerText();
   expect(text).toContain(`shown ${tag}`);
   expect(text).not.toContain(`hidden ${tag}`);
@@ -312,4 +320,28 @@ test("GATE N — ABITUS ID: private by default; a public page shows only chosen 
   await page.goto(`${BASE}/w/world?view=gallery&q=${encodeURIComponent(`Shown ${tag}`)}`);
   await page.locator("[data-testid=media-card] button").first().click();
   await expect(page.getByTestId("detail-profile")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("GATE O — Discover: one action and one ceiling; what comes back is from providers and the unseen side stays under it", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto(`${BASE}/w/discover`);
+  await expect(page.getByTestId("discover-panel")).toBeVisible();
+  await expect(page.getByTestId("discover-run")).toBeVisible();
+  await expect(page.getByTestId("discover-unseen")).toHaveAttribute("max", "40");
+  expect((await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0.9 } })).status()).toBe(400); // the ceiling cannot be raised past 40%
+  const none = await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0 } }).then((r) => r.json());
+  expect(none.items.every((i: { role: string }) => i.role === "mirror")).toBe(true); // zero means zero
+  const some = await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0.2 } }).then((r) => r.json());
+  expect(some.items.length).toBeLessThanOrEqual(8);
+  expect(some.items.filter((i: { role: string }) => i.role === "unseen").length).toBeLessThanOrEqual(Math.floor(some.items.length * 0.2));
+  for (const it of some.items) expect(it.provider).not.toBe("manual");
+  const twice = await page.request.post(`${BASE}/api/discover`, { data: { unseenShare: 0.2 } }).then((r) => r.json());
+  // asking again reuses what is already waiting: one title never gets two suggestions
+  const idByTitle = new Map<string, string>();
+  for (const it of [...none.items, ...some.items, ...twice.items] as { id: string; candidate: { title: string } }[]) {
+    const k = it.candidate.title.toLowerCase().trim();
+    expect(idByTitle.get(k) ?? it.id, k).toBe(it.id);
+    idByTitle.set(k, it.id);
+  }
 });

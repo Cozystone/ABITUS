@@ -33,7 +33,7 @@ export default async function HomePage() {
   const [reco] = await db.select().from(schema.recommendations).where(and(eq(schema.recommendations.workspaceId, user.workspaceId), eq(schema.recommendations.status, "new"))).orderBy(desc(schema.recommendations.createdAt)).limit(1);
   const [hyp] = await db.select().from(schema.hypotheses).where(and(eq(schema.hypotheses.workspaceId, user.workspaceId), eq(schema.hypotheses.status, "proposed"))).orderBy(desc(schema.hypotheses.createdAt)).limit(1);
   const empty = all.length === 0;
-  const daily = empty ? null : await buildDaily(user.workspaceId, locale);
+  const daily = empty ? null : await buildDaily(user.workspaceId);
   const tt = (k: Key, vars?: Record<string, string | number>) => t(locale, k, vars);
 
   return (
@@ -88,9 +88,8 @@ export default async function HomePage() {
             )}
             {hyp && (
               <p className="t-small mt-3 border-t border-line pt-3 text-ink-2">
-                {tt("home.interpretation")} <i>{hyp.title}</i>.{" "}
-                <Link href="/w/world?view=insights" className="underline">
-                  {tt("home.interpretation.read")}
+                <Link href="/w/world?view=insights" className="italic hover:underline">
+                  {hyp.title}
                 </Link>
               </p>
             )}
@@ -112,7 +111,7 @@ export default async function HomePage() {
               </li>
               {reco && (
                 <li className="border-t border-line pt-2">
-                  <span className="text-ink-3">{tt("home.waiting")}</span> {(reco.candidate as { title?: string }).title}
+                  <Link href="/w/discover" className="hover:underline">{(reco.candidate as { title?: string }).title}</Link>
                 </li>
               )}
             </ul>
@@ -120,19 +119,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {empty && (
-        <section className="mt-10">
-          <h2 className="t-title mb-4">{tt("home.day")}</h2>
-          <ol className="grid gap-3 md:grid-cols-4">
-            {([1, 2, 3, 4] as const).map((i) => (
-              <li key={i} className="border-t border-ink pt-3">
-                <div className="display text-[28px] font-bold leading-none text-ink-3">{i}</div>
-                <div className="t-h mt-1">{tt(`home.step${i}.t` as Key)}</div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
     </div>
   );
 }

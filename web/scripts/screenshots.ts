@@ -82,7 +82,7 @@ async function main() {
       }
       await page.goto(`${BASE}${s.url}`);
       if (s.action === "capture") {
-        await page.getByTestId("capture-open").click().catch(async () => page.goto(`${BASE}/m/capture`));
+        await page.getByTestId("capture-input").click().catch(async () => page.goto(`${BASE}/m/capture`));
         await page.waitForTimeout(500);
       }
       if (s.action === "panel") {

@@ -52,7 +52,6 @@ export default async function StudioPage() {
               <h2 className="t-h">{t.title}</h2>
               <span className={`label rounded px-1.5 py-0.5 ${t.status === "available" ? "bg-ink text-bg" : "bg-surface-2"}`}>{t.status === "available" ? (ko ? "동작" : "works") : ko ? "계획" : "planned"}</span>
             </div>
-            {t.status === "available" && <p className="t-small mt-1 text-ink-2">{t.text}</p>}
             {"href" in t && (
               <Link href={t.href} className="btn mt-3" prefetch={false}>
                 {ko ? "열기" : "Open"}

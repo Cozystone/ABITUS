@@ -1,146 +1,121 @@
 "use client";
-import { useT } from "@/components/shell/ShellContext";
 
-import { useState } from "react";
+/**
+ * Discover — things from outside the archive, found by following the person's own world outward (lib/services/
+ * discover.ts). One action; one control: how much of the unseen side to let in (a ceiling, can be zero).
+ */
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { api, KIND_COLORS } from "@/lib/client";
-import { KIND_LABEL } from "@/lib/capture/classify";
+import { useT } from "@/components/shell/ShellContext";
+import { api, KIND_FIELDS } from "@/lib/client";
 import type { EntityCandidate } from "@/lib/providers/types";
 
-type Mode = "adjacent" | "cross_domain" | "serendipity";
 interface Item {
   id: string;
-  mode: Mode;
   candidate: EntityCandidate;
-  reason: string;
-  evidence: { entityIds: string[]; detail: string };
-  provider: string;
+  role?: "mirror" | "unseen";
 }
 
-const MODES: { id: Mode; label: string; blurb: string; ko: string; koBlurb: string }[] = [
-  { id: "adjacent", label: "Adjacent", blurb: "Close to what you keep, found by following world facts (same maker, genre, movement).", ko: "가까운 것", koBlurb: "내가 모은 것 바로 옆. 같은 사람, 장르, 사조 같은 사실을 따라가요." },
-  { id: "cross_domain", label: "Cross-domain", blurb: "A quality shared by two kinds of things in your archive, followed into a third kind.", ko: "분야를 넘어", koBlurb: "서로 다른 종류의 두 가지가 공유하는 성질을 따라 세 번째 종류로." },
-  { id: "serendipity", label: "Serendipity", blurb: "Something outside your usual range, chosen from the kinds you have fewest of.", ko: "뜻밖의 것", koBlurb: "평소 범위 바깥. 내가 가장 적게 가진 종류에서 골라요." },
-];
+const STORE = "abitus.unseen";
+const noSubscribe = () => () => {};
+function readStored(): number {
+  try {
+    const raw = localStorage.getItem(STORE);
+    const v = Number(raw);
+    return raw !== null && v >= 0 && v <= 40 ? v : 20;
+  } catch {
+    return 20;
+  }
+}
 
-export function DiscoverPanel({ titles, initialItems = [] }: { titles: Record<string, string>; initialItems?: Item[] }) {
+export function DiscoverPanel({ initialItems = [] }: { initialItems?: Item[] }) {
   const router = useRouter();
-  const { locale } = useT();
+  const { locale, t } = useT();
   const ko = locale === "ko";
-  const [mix, setMix] = useState(35); // 0 = all adjacent, 100 = all serendipity
+  // percent, 0..40; remembered on this device
+  const stored = useSyncExternalStore(noSubscribe, readStored, () => 20);
+  const [picked, setPicked] = useState<number | null>(null);
+  const unseen = picked ?? stored;
   const [items, setItems] = useState<Item[]>(initialItems);
-  const [ranOnce, setRanOnce] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notes, setNotes] = useState<string[]>([]);
+  const [note, setNote] = useState<string | null>(null);
 
-  const weights = (() => {
-    const s = mix / 100;
-    return { adjacent: Math.max(0, 1 - s * 1.6), cross_domain: 1 - Math.abs(s - 0.5) * 2, serendipity: Math.max(0, s * 1.6 - 0.6) };
-  })();
+  function changeUnseen(v: number) {
+    setPicked(v);
+    try {
+      localStorage.setItem(STORE, String(v));
+    } catch {}
+  }
 
-  async function run(single?: Mode) {
+  async function run() {
     setBusy(true);
-    setNotes([]);
-    const modes: Mode[] = single ? [single] : (Object.entries(weights) as [Mode, number][]).filter(([, w]) => w > 0.15).map(([m]) => m);
-    const out: Item[] = [];
-    const ns: string[] = [];
-    for (const mode of modes) {
-      try {
-        const r = await api<{ items: Item[]; note?: string }>("/api/discover", { method: "POST", json: { mode, seed: Date.now() + Math.floor(Math.random() * 1e6) } });
-        out.push(...r.items);
-        if (r.note) ns.push(`${mode}: ${r.note}`);
-      } catch (e) {
-        ns.push(`${mode}: ${(e as Error).message}`);
-      }
+    setNote(null);
+    try {
+      const r = await api<{ items: Item[]; note?: "empty" | "thin" | "providers" }>("/api/discover", { method: "POST", json: { unseenShare: unseen / 100 } });
+      setItems(r.items);
+      if (r.note === "providers") setNote(ko ? "지금은 닿지 않아요." : "Can't reach the sources right now.");
+      else if (!r.items.length) setNote(ko ? "아직 없어요." : "Nothing yet.");
+    } catch {
+      setNote(t("common.error"));
     }
-    setItems(out);
-    setNotes(ns);
-    setRanOnce(true);
     setBusy(false);
   }
 
   async function respond(id: string, action: "save" | "dismiss" | "tried") {
-    const r = await api<{ ok: true; entityId: string | null }>("/api/discover?action=respond", { method: "POST", json: { id, action } });
     setItems((prev) => prev.filter((i) => i.id !== id));
-    if (action === "save" && r.entityId) router.refresh();
+    try {
+      const r = await api<{ ok: true; entityId: string | null }>("/api/discover?action=respond", { method: "POST", json: { id, action } });
+      if (action === "save" && r.entityId) router.refresh();
+    } catch {
+      setNote(t("common.error"));
+    }
   }
 
   return (
     <div data-testid="discover-panel">
-      <div className="card p-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="flex flex-1 items-center gap-3 text-xs">
-            <span className="label">{ko ? "가까운 것" : "Adjacent"}</span>
-            <input type="range" min={0} max={100} value={mix} onChange={(e) => setMix(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" aria-label="Discovery mix" />
-            <span className="label">{ko ? "뜻밖의 것" : "Serendipity"}</span>
-          </label>
-          <button className="btn btn-primary" onClick={() => run()} disabled={busy} data-testid="discover-run">
-            {busy ? (ko ? "찾는 중…" : "Searching providers…") : ko ? "발견하기" : "Discover"}
-          </button>
-        </div>
-        <div className="mt-3 grid gap-2 md:grid-cols-3">
-          {MODES.map((m) => (
-            <button key={m.id} className="rounded border border-line bg-paper p-3 text-left hover:border-ink" onClick={() => run(m.id)} disabled={busy} data-testid={`discover-mode-${m.id}`}>
-              <div className="flex items-center justify-between">
-                <span className="t-h">{ko ? m.ko : m.label}</span>
-                <span className="font-mono text-[10px] text-ink-3">{Math.round(weights[m.id] * 100)}%</span>
-              </div>
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <button className="btn btn-primary" onClick={run} disabled={busy} data-testid="discover-run">
+          {busy ? (ko ? "찾는 중…" : "Looking…") : ko ? "발견하기" : "Discover"}
+        </button>
+        <label className="flex items-center gap-3 text-[14px] text-ink-2">
+          <span>{ko ? "보지 못한 면" : "Unseen side"}</span>
+          <input type="range" min={0} max={40} step={10} value={unseen} onChange={(e) => changeUnseen(Number(e.target.value))} className="w-36 accent-[var(--accent)]" aria-label={ko ? "보지 못한 면" : "Unseen side"} aria-valuetext={`${unseen}%`} data-testid="discover-unseen" />
+        </label>
       </div>
-      {notes.length > 0 && (
-        <ul className="mt-3 space-y-1 text-xs text-ink-2" role="status">
-          {notes.map((n, i) => (
-            <li key={i}>{n}</li>
-          ))}
-        </ul>
+      {note && (
+        <p className="t-small mt-4 text-ink-2" role="status" data-testid="discover-note">
+          {note}
+        </p>
       )}
-      {items.length > 0 && !ranOnce && <p className="label mt-5">{ko ? "기다리는 것" : "Waiting for you"}</p>}
-      {items.length === 0 && !busy && (
-        <div className="mt-8 rounded-[var(--r-2)] border border-dashed border-line p-6 text-center">
-          <p className="t-h">{ko ? "아직 제안이 없어요." : "Nothing suggested yet."}</p>
-        </div>
-      )}
-      <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {items.map((it) => (
-          <li key={it.id} className="card flex flex-col p-3" data-testid="discover-item">
-            <div className="flex gap-3">
-              {it.candidate.coverUrl ? (
+      <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-9 md:grid-cols-3 lg:grid-cols-4">
+        {items.map((it) => {
+          const c = it.candidate;
+          const field = KIND_FIELDS[c.kind] ?? KIND_FIELDS.object;
+          return (
+            <li key={it.id} data-testid="discover-item" data-role={it.role}>
+              {c.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={it.candidate.coverUrl} alt="" className="h-20 w-20 flex-none rounded object-cover" referrerPolicy="no-referrer" />
+                <img src={c.coverUrl} alt="" className="aspect-square w-full rounded-[var(--r-2)] object-cover" loading="lazy" referrerPolicy="no-referrer" />
               ) : (
-                <div className="h-20 w-20 flex-none rounded" style={{ background: KIND_COLORS[it.candidate.kind], opacity: 0.25 }} />
-              )}
-              <div className="min-w-0">
-                <div className="kind" style={{ color: KIND_COLORS[it.candidate.kind] }}>
-                  {KIND_LABEL[it.candidate.kind]} · {it.mode.replace("_", " ")} · via {it.provider}
+                <div className="flex aspect-square w-full items-start overflow-hidden rounded-[var(--r-2)] p-4" style={{ background: field.bg, color: field.fg }}>
+                  <span className="display font-bold" style={{ fontSize: 22, lineHeight: 1.08, display: "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    {c.title}
+                  </span>
                 </div>
-                <div className="t-h leading-tight">{it.candidate.title}</div>
-                {it.candidate.subtitle && <div className="truncate text-xs text-ink-2">{it.candidate.subtitle}</div>}
+              )}
+              <div className="mt-2.5 truncate text-[15px] font-semibold leading-5 tracking-[-0.01em]">{c.title}</div>
+              {(c.subtitle || c.year) && <div className="t-small truncate text-ink-2">{[c.subtitle, c.year].filter(Boolean).join(", ")}</div>}
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <button className="chip" onClick={() => respond(it.id, "save")} data-testid="discover-save">
+                  {ko ? "담기" : "Keep"}
+                </button>
+                <button className="chip" onClick={() => respond(it.id, "dismiss")} data-testid="discover-dismiss">
+                  {t("daily.skip")}
+                </button>
               </div>
-            </div>
-            <p className="mt-2 text-sm leading-5">{it.reason}</p>
-            <p className="mt-1 text-xs text-ink-2">
-              Because of: {it.evidence.entityIds.map((id) => titles[id] ?? id).filter(Boolean).join(", ") || it.evidence.detail}
-              {it.evidence.entityIds.length ? ` (${it.evidence.detail})` : ""}
-            </p>
-            {it.candidate.providerUrl && (
-              <a className="mt-1 text-xs underline" href={it.candidate.providerUrl} target="_blank" rel="noreferrer noopener">
-                Source: {it.candidate.providerUrl.replace(/^https?:\/\//, "").slice(0, 50)}
-              </a>
-            )}
-            <div className="mt-auto flex gap-1.5 pt-3">
-              <button className="btn btn-primary" onClick={() => respond(it.id, "save")} data-testid="discover-save">{ko ? "담기" : "Save"}</button>
-              <button className="btn btn-ghost" onClick={() => respond(it.id, "tried")}>
-                I tried it
-              </button>
-              <button className="btn btn-ghost" onClick={() => respond(it.id, "dismiss")}>
-                Not for me
-              </button>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

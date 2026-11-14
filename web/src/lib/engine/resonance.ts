@@ -110,6 +110,59 @@ export function resonate(g: RGraph, seeds: Map<string, number>, opts: { restart?
   return out;
 }
 
+/**
+ * Bridges: things that are the only connection between two parts of the archive. Removing one would leave at least
+ * `minSide` things on each of two sides with no other path between them. Unreviewed guesses (weak edges) do not
+ * count as a path. Articulation points by depth-first search, counting the things in every separated subtree.
+ */
+export function bridges(g: RGraph, opts: { minWeight?: number; minSide?: number } = {}): Set<string> {
+  const minWeight = opts.minWeight ?? 0.3;
+  const minSide = opts.minSide ?? 2;
+  const isThing = (id: string) => g.nodes.get(id)?.type === "thing";
+  const next = (id: string) => (g.adj.get(id) ?? []).filter((e) => e.w >= minWeight).map((e) => e.to);
+  const disc = new Map<string, number>();
+  const low = new Map<string, number>();
+  const out = new Set<string>();
+  let clock = 0;
+  for (const root of g.nodes.keys()) {
+    if (disc.has(root)) continue;
+    const sides = new Map<string, number[]>(); // node -> thing counts of the subtrees it alone holds on
+    const stack: { id: string; parent: string | null; ns: string[]; i: number; things: number }[] = [];
+    const open = (id: string, parent: string | null) => {
+      disc.set(id, clock);
+      low.set(id, clock++);
+      stack.push({ id, parent, ns: next(id), i: 0, things: isThing(id) ? 1 : 0 });
+    };
+    open(root, null);
+    let total = 0;
+    while (stack.length) {
+      const f = stack[stack.length - 1];
+      if (f.i < f.ns.length) {
+        const to = f.ns[f.i++];
+        if (to === f.parent) continue;
+        if (disc.has(to)) low.set(f.id, Math.min(low.get(f.id)!, disc.get(to)!));
+        else open(to, f.id);
+        continue;
+      }
+      stack.pop();
+      const up = stack[stack.length - 1];
+      if (!up) {
+        total = f.things;
+        break;
+      }
+      up.things += f.things;
+      low.set(up.id, Math.min(low.get(up.id)!, low.get(f.id)!));
+      if (low.get(f.id)! >= disc.get(up.id)!) (sides.get(up.id) ?? sides.set(up.id, []).get(up.id)!).push(f.things);
+    }
+    for (const [id, held] of sides) {
+      if (!isThing(id)) continue;
+      const rest = total - 1 - held.reduce((a, n) => a + n, 0);
+      if ([...held, rest].filter((n) => n >= minSide).length >= 2) out.add(id);
+    }
+  }
+  return out;
+}
+
 /** The things (not facts or words) the seeds bring to mind, strongest first, seeds excluded. */
 export function recall(g: RGraph, seeds: Map<string, number>, limit = 40, opts?: { restart?: number; iterations?: number }): { id: string; score: number }[] {
   const scores = resonate(g, seeds, opts);

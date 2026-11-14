@@ -111,6 +111,11 @@ export interface MirrorOptions {
   now?: Date;
   /** ids that connect two otherwise unconnected parts of the archive (computed by the caller from the graph) */
   bridges?: Set<string>;
+  /**
+   * How strongly each candidate was brought to mind (resonance). When given, mirror slots inside each kind are filled
+   * in this order instead of by word overlap; the division among kinds stays the person's own.
+   */
+  rank?: Map<string, number>;
 }
 
 /** Largest-remainder allocation of `slots` across kinds in proportion to `shares`. */
@@ -151,7 +156,8 @@ export function mirror<T extends Thing>(candidates: T[], p: Portrait, opts: Mirr
   for (const c of pool) if (!present.has(c.kind)) present.set(c.kind, p.kinds.get(c.kind) ?? 0);
   // kinds the person has never kept get no mirror slots; they can only appear on the unseen side
   const alloc = allocate(present, mirrorSlots);
-  const scored = pool.map((c) => ({ c, a: affinity(c, p) })).sort((x, y) => y.a.score - x.a.score || x.c.title.localeCompare(y.c.title));
+  const rk = (c: T) => opts.rank?.get(c.id) ?? 0;
+  const scored = pool.map((c) => ({ c, a: affinity(c, p) })).sort((x, y) => rk(y.c) - rk(x.c) || y.a.score - x.a.score || x.c.title.localeCompare(y.c.title));
   const taken = new Set<string>();
   const out: Shown<T>[] = [];
   for (const [kind, n] of alloc) {

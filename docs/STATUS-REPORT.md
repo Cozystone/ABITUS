@@ -1,4 +1,21 @@
-# ABITUS (formerly MOTIVE) — Status Report · 2026-11-14 (rev. 7, rename + design v4)
+# ABITUS — Status Report · 2026-11-14 (rev. 8, engine everywhere, assistant bar)
+
+## CURRENT STATUS
+| Item | Verdict | Evidence |
+|---|---|---|
+| Today (Home) composed by the engine | **GREEN (synthetic tests)** · **YELLOW (no real-archive evaluation)** | `lib/engine/today.ts`, `services/daily.ts`; state seeds (14 days of keeping and saying), day-angle seeds, resonance-ranked mirror, one unseen slot; `today.test.ts` 12 tests; GATE J |
+| Discover on the engine | **GREEN (local, live providers)** | `services/discover.ts`: resonance picks fact hubs, the tying word and thin sides; providers answer; the mirror arranges; no editorial prompt list, no random pick; unseen ceiling control 0–40%; GATE O |
+| Bridges (articulation points of the person's graph) | **GREEN** | `bridges()` in `resonance.ts`, 2 tests |
+| Assistant as a docked bar (not a modal) | **GREEN** | `components/assistant/AssistantBar.tsx`; top-bar capture button and mobile "+" tab removed; GATE A, F, L |
+| Wordmark smaller with open tracking | **GREEN** | `components/brand/Logo.tsx`, `public/brand/abitus-wordmark.svg` |
+| Explanatory copy removed (sample-world sentences, slogans, hints, purposes, onboarding steps) | **GREEN** | `lib/i18n.ts` (42 keys deleted), gallery, home, landing, auth, graph, insights, studio, discover |
+| Regression | **GREEN except one known RED** | unit 104/104; Playwright 37 of 38 pass (ui 17, gates 6, gate4-llm 1 of 2 + 1 not run, mobile 4, import 2, connect 4). `gate4-llm` "hypotheses…" fails: the local model's 7 evidence notes were all dropped by the grounding check — the unsolved interpretation-quality problem, not a regression. GATE 2 and GATE B each failed once on a provider timeout and passed on rerun. |
+| Real provider connections (Spotify, YouTube, Google Photos, Apple Music, Pinterest) | **RED (blocked on owner credentials)** | no `*_CLIENT_ID` / `*_CLIENT_SECRET` / `APPLE_MUSIC_*` set locally or in Vercel; code and mock loop pass (`connect.spec` 4/4) |
+| Production | **not deployed yet** | these changes are committed locally only |
+
+---
+
+# (archived) rev. 7 · 2026-11-14 — rename + design v4
 
 ## CURRENT STATUS
 | Item | Verdict | Evidence |

@@ -116,3 +116,8 @@ Made with the frontend-design skill and a reference pass (public pages of Cosmos
 **Type scale (after the owner's "not too big" note)**: `.t-hero` clamp(34–60 px), `.t-display` clamp(28–40 px), `.t-view` clamp(22–34 px), `.t-title` 22/28, `.t-h` 17/24, body 15/23, labels 12–13 px.
 
 **Motion**: removed the hover lift on every card and the per-section fade-ins; kept only motion that answers an action (panel slide, menu fade, image blur-up while actually loading). A server-rendered image that finished before hydration no longer stays blurred.
+
+## v4.1 (2026-11-14) — assistant bar, quieter wordmark, no sentences
+- The assistant is a bar docked at the bottom of every workspace page (`components/assistant/AssistantBar.tsx`): a white pill, 680 px at most, over a fade of the page colour. Its conversation opens upward from the bar and stays across pages; Escape or a click outside folds it. There is no capture button in the top bar and no "+" tab on phones (the bar sits above the tab bar).
+- Wordmark: 0.72 of the mark's size, semibold, tracking 0.14em, gap 0.42 of the mark. `public/brand/abitus-wordmark.svg` follows the same proportions.
+- Copy: labels only. Removed slogans, sample-world sentences, view purposes, nav and legend hints, empty-state instructions and the onboarding steps. An empty state says "아직 없어요." or nothing.

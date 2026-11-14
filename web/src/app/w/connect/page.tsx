@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/i18n-server";
+import { t } from "@/lib/i18n";
 import { providerCards } from "@/lib/connect";
 import { listAiTokens } from "@/lib/mcp/auth";
 import { ConnectPanel, type Notice } from "@/components/connect/ConnectPanel";
@@ -31,7 +33,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   const [cards, tokens, params, mcpUrl] = await Promise.all([providerCards(user.workspaceId), listAiTokens(user.workspaceId), searchParams, connectorUrl()]);
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-6" data-testid="connect-page">
-      <h1 className="t-display">이미 좋아하던 것들을 가져와 볼까?</h1>
+      <h1 className="t-display">{t(await getLocale(), "connect.title")}</h1>
       <ConnectPanel initialCards={cards} initialNotice={noticeFromParams(params)} />
       <AiTokens initialTokens={tokens} connectorUrl={mcpUrl} />
     </div>

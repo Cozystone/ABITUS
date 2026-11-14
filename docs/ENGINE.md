@@ -30,9 +30,20 @@ A random walk with restart over the person's own graph: the things they kept, th
 ## Where it runs
 - Search (`lib/search`): words and meaning choose the hits, resonance spreads from them, relevance decides the set and the mirror arranges it. Results mix kinds; text, people and places appear beside images.
 - The assistant uses the same search for questions and for what a new item touches.
+- Today (`lib/engine/today.ts`, Home): up to four things from the archive.
+  - Seeds are the person's present state: what they kept in the last 14 days (weight 1) and what they said something about (1.5 more). Flat inside the window; views seed nothing.
+  - Two more seeds are a different corner of their own archive each day, so the set turns even when nothing new was kept.
+  - The seeds resonate through the graph; the mirror fills each kind's slots in resonance order. One slot at most is the unseen side.
+  - The seeds themselves are not shown back. What was looked at through the engine before today rests for 30 days. What the person says today moves tomorrow's set, so the set does not reshuffle under their hands.
+- Discover (`lib/services/discover.ts`): things from outside the archive, reached only by following the person's own world outward.
+  - The facts (makers, genres, movements) their present state resonates with most are followed to other works attached to them. The word that ties two kinds of their things together is followed into a kind they keep little of.
+  - The unseen side starts the same walk from their thinnest sides and from what they have not looked at for a long time. There is no editorial list of prompts and no random pick.
+  - What the providers return is arranged by the mirror. A kind the person never kept can only appear on the unseen side. Titles they turned away from never return; asking again reuses what is already waiting.
+  - The unseen ceiling has a control on the Discover page (0 to 40%, kept on the device).
+- Bridges (`bridges()` in `resonance.ts`): things that are the only connection between two parts of the archive (articulation points with at least two things on each side; unreviewed guesses do not count as a path). They come first on the unseen side.
 - The interface shows results without explanations; reasons stay inside the engine.
 
 ## Not done yet
-- Daily and Discover still use their earlier rules; they should move onto resonance and the mirror.
-- The unseen-side ceiling has no control in the interface.
+- The unseen ceiling is a device setting on Discover only; Search and Today use fixed ceilings (20% and one slot of four).
+- Home's "rediscover" card still uses a date rule, not the engine.
 - No evaluation with real archives yet; the tests are synthetic.

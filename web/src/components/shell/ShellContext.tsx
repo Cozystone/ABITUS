@@ -8,7 +8,10 @@ interface ShellState {
   panelEntityId: string | null;
   openPanel: (entityId: string) => void;
   closePanel: () => void;
+  /** the assistant's conversation is unfolded */
   captureOpen: boolean;
+  /** bumped on every request to put the cursor in the assistant bar */
+  captureTick: number;
   openCapture: (preset?: string) => void;
   closeCapture: () => void;
   capturePreset: string;
@@ -25,6 +28,7 @@ export function ShellProvider({ children, locale = DEFAULT_LOCALE }: { children:
   const [panelEntityId, setPanelEntityId] = useState<string | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [capturePreset, setCapturePreset] = useState("");
+  const [captureTick, setCaptureTick] = useState(0);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [revision, setRevision] = useState(0);
   const openPanel = useCallback((id: string) => setPanelEntityId(id), []);
@@ -32,13 +36,14 @@ export function ShellProvider({ children, locale = DEFAULT_LOCALE }: { children:
   const openCapture = useCallback((preset = "") => {
     setCapturePreset(preset);
     setCaptureOpen(true);
+    setCaptureTick((n) => n + 1);
   }, []);
   const closeCapture = useCallback(() => setCaptureOpen(false), []);
   const toggleRail = useCallback(() => setRailCollapsed((v) => !v), []);
   const bump = useCallback(() => setRevision((r) => r + 1), []);
   const value = useMemo(
-    () => ({ locale, panelEntityId, openPanel, closePanel, captureOpen, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump }),
-    [locale, panelEntityId, openPanel, closePanel, captureOpen, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump],
+    () => ({ locale, panelEntityId, openPanel, closePanel, captureOpen, captureTick, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump }),
+    [locale, panelEntityId, openPanel, closePanel, captureOpen, captureTick, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

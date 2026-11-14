@@ -1,22 +1,31 @@
 /**
- * Discovery engine (MVP): three modes with explicit reasons and evidence.
- *  - adjacent: WORLD-graph neighbours of liked/saved items not yet in the archive (via provider facts; e.g. same director, same genre)
- *  - cross_domain: a shared attribute/genre/movement bridging two different kinds, then a provider lookup in a third kind
- *  - serendipity: a random Wikidata item from an under-represented kind, labelled as such
- * Candidates are provider-sourced (never invented). When providers fail, the mode reports it.
+ * Discover: things from outside the archive, reached by following the person's own world outward (docs/ENGINE.md).
+ *
+ * The engine decides where to look, never an editorial list:
+ *  - the facts (makers, genres, movements) that the person's present state resonates with most are followed to
+ *    other works attached to them;
+ *  - the word that ties two different kinds of their things together is followed into a kind they keep little of;
+ *  - for the unseen side, the same is done starting from their thinnest sides and from what they have not looked at
+ *    for a long time.
+ * What comes back is arranged by the mirror: divided among kinds the way the archive is, the unseen side under its
+ * ceiling, nothing the person already turned away from. Candidates come from providers and are never invented.
  */
 import "server-only";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
 import { searchWikidata, relatedByProperty, releaseGroupsByArtist } from "@/lib/providers";
 import type { EntityCandidate } from "@/lib/providers";
 import type { DiscoverMode, Entity } from "@/lib/db/schema";
-import { listEntities, listRelations } from "./workspace";
+import { loadWorld, type EThing } from "@/lib/engine";
+import { mirror, type Thing } from "@/lib/engine/mirror";
+import { buildGraph, resonate } from "@/lib/engine/resonance";
+import { stateSeeds } from "@/lib/engine/today";
 
 export interface DiscoverItem {
   id: string;
   mode: DiscoverMode;
+  role: "mirror" | "unseen";
   candidate: EntityCandidate;
   reason: string;
   evidence: { entityIds: string[]; detail: string };
@@ -24,141 +33,181 @@ export interface DiscoverItem {
 }
 
 const KINDS: Entity["kind"][] = ["film", "music", "album", "artist", "place", "object", "artwork", "person", "brand", "food"];
+const SYMMETRIC = new Set(["same_era", "related_to", "placed_near", "grouped_with", "connected"]);
+const DAY = 864e5;
 
-function pick<T>(arr: T[], seed: number): T | undefined {
-  if (!arr.length) return undefined;
-  return arr[Math.abs(seed) % arr.length];
+interface Hub {
+  fact: Entity;
+  subjects: Set<string>;
+  predicates: Set<string>;
+}
+interface Route {
+  mode: DiscoverMode;
+  unseen: boolean;
+  weight: number;
+  reason: string;
+  evidence: DiscoverItem["evidence"];
+  fetch: () => Promise<EntityCandidate[]>;
 }
 
-export async function discover(workspaceId: string, mode: DiscoverMode, seed = Date.now()): Promise<{ items: DiscoverItem[]; note?: string }> {
+async function fromHub(h: Hub): Promise<EntityCandidate[]> {
+  const ids = h.fact.externalIds;
+  let cands: EntityCandidate[] = [];
+  if (ids.musicbrainz && h.fact.kind === "artist") cands = await releaseGroupsByArtist(ids.musicbrainz, 6);
+  else if (ids.wikidata) {
+    for (const p of h.predicates) {
+      cands.push(...(await relatedByProperty(ids.wikidata, p, 6)));
+      if (cands.length >= 6) break;
+    }
+  }
+  if (!cands.length) cands = (await searchWikidata(h.fact.title, 5)).filter((c) => c.title.toLowerCase() !== h.fact.title.toLowerCase());
+  // attach the hub's real title to the world fact so saving the suggestion links it back into the graph
+  for (const c of cands) for (const f of c.worldFacts ?? []) if (!f.objectTitle) f.objectTitle = h.fact.title;
+  return cands;
+}
+
+export async function discover(workspaceId: string, opts: { unseenShare?: number; limit?: number; now?: Date } = {}): Promise<{ items: DiscoverItem[]; note?: "empty" | "thin" | "providers" }> {
   const db = await getDb();
-  const entities = await listEntities(workspaceId, { limit: 300, includeFactNodes: true });
-  const visible = entities.filter((e) => e.privacy !== "excluded_from_ai");
-  const saved = visible.filter((e) => !(e.attributes as { isFactNode?: boolean }).isFactNode);
-  if (saved.length === 0) return { items: [], note: "Save a few things first — discovery starts from what you already keep." };
-  const have = new Set(saved.map((e) => e.title.toLowerCase()));
-  const relations = await listRelations(workspaceId);
-  const titles = new Map(entities.map((e) => [e.id, e]));
+  const now = opts.now ?? new Date();
+  const limit = opts.limit ?? 8;
+  const share = Math.max(0, Math.min(0.4, opts.unseenShare ?? 0.2));
+  const world = await loadWorld(workspaceId);
+  const p = world.portrait;
+  // things marked "not for AI" are not followed outward
+  const things = world.things.filter((t) => t.entity.privacy !== "excluded_from_ai" && !p.declined.has(t.id));
+  if (!things.length) return { items: [], note: "empty" };
+  const byId = new Map(things.map((t) => [t.id, t]));
+  const g = buildGraph([...things.map((t) => ({ id: t.id, tags: t.tags })), ...world.facts.map((f) => ({ id: f.id, isFact: true }))], world.relations);
+
+  // hubs: fact nodes the person's things point to
+  const factById = new Map(world.facts.map((f) => [f.id, f]));
+  const hubs = new Map<string, Hub>();
+  for (const r of world.relations) {
+    if (r.layer !== "world" || r.status === "rejected" || SYMMETRIC.has(r.predicate)) continue;
+    const fact = factById.get(r.to);
+    if (!fact || !byId.has(r.from) || !(fact.externalIds.wikidata || fact.externalIds.musicbrainz)) continue;
+    const h = hubs.get(fact.id) ?? { fact, subjects: new Set<string>(), predicates: new Set<string>() };
+    h.subjects.add(r.from);
+    h.predicates.add(r.predicate);
+    hubs.set(fact.id, h);
+  }
+  // words: who carries each tag
+  const carriers = new Map<string, EThing[]>();
+  for (const t of things) for (const tag of new Set((t.tags ?? []).map((x) => x.toLowerCase().trim()).filter(Boolean))) (carriers.get(tag) ?? carriers.set(tag, []).get(tag)!).push(t);
+
+  const titles = (ids: Iterable<string>) => [...ids].map((id) => byId.get(id)?.title).filter(Boolean).join(", ");
+  const hubRoute = (h: Hub, unseen: boolean, weight: number): Route => ({
+    mode: unseen ? "serendipity" : "adjacent",
+    unseen,
+    weight,
+    reason: `${titles(h.subjects)} → ${h.fact.title} (${[...h.predicates].map((x) => x.replace(/_/g, " ")).join("/")})`,
+    evidence: { entityIds: [...h.subjects, h.fact.id], detail: `${h.subjects.size} kept → ${h.fact.title}` },
+    fetch: () => fromHub(h),
+  });
+  const topHubs = (scores: Map<string, number>, n: number, skip: Set<string>) =>
+    [...hubs.values()]
+      .filter((h) => !skip.has(h.fact.id) && (scores.get(h.fact.id) ?? 0) > 0)
+      .sort((a, b) => scores.get(b.fact.id)! - scores.get(a.fact.id)! || a.fact.id.localeCompare(b.fact.id))
+      .slice(0, n);
+  // kinds from the thinnest up: first the ones the person keeps, then any
+  const thinFirst = [...KINDS].sort((a, b) => (p.kinds.get(a) ?? 0) - (p.kinds.get(b) ?? 0));
+  const keptThinFirst = thinFirst.filter((k) => (p.kinds.get(k) ?? 0) > 0);
+
+  const routes: Route[] = [];
+  const used = new Set<string>();
+
+  // --- the mirror side: start from the person's present state, or from all of it when nothing is recent ---
+  let seeds = stateSeeds(things, world.signals, p, now);
+  if (!seeds.size) seeds = stateSeeds(things, world.signals, p, now, { windowDays: 36500 });
+  const scores = resonate(g, seeds);
+  topHubs(scores, 3, used).forEach((h, i) => {
+    used.add(h.fact.id);
+    routes.push(hubRoute(h, false, 1 - i * 0.2));
+  });
+  const word = [...carriers.entries()]
+    .filter(([tag, ts]) => new Set(ts.map((t) => t.kind)).size >= 2 && (scores.get(`word:${tag}`) ?? 0) > 0)
+    .sort((a, b) => scores.get(`word:${b[0]}`)! - scores.get(`word:${a[0]}`)! || a[0].localeCompare(b[0]))[0];
+  if (word) {
+    const [tag, ts] = word;
+    const has = new Set(ts.map((t) => t.kind));
+    const kind = keptThinFirst.find((k) => !has.has(k)) ?? thinFirst.find((k) => !has.has(k)) ?? "artwork";
+    routes.push({
+      mode: "cross_domain",
+      unseen: false,
+      weight: 0.7,
+      reason: `"${tag}" ties ${[...has].join(" and ")} together → ${kind}`,
+      evidence: { entityIds: ts.map((t) => t.id), detail: `shared word: ${tag}` },
+      fetch: async () => (await searchWikidata(`${tag} ${kind}`, 6)).filter((c) => !has.has(c.kind)),
+    });
+  }
+
+  // --- the unseen side: start from the thinnest sides and from what was not looked at for a long time ---
+  if (share > 0) {
+    const minShare = Math.min(...[...p.kinds.values()].filter((v) => v > 0), 1);
+    const thin = p.kinds.size > 1 ? things.filter((t) => (p.kinds.get(t.kind) ?? 0) <= Math.max(minShare, 0.12)) : [];
+    const idle = (t: EThing) => now.getTime() - (p.lastSeen.get(t.id) ?? t.createdAt ?? new Date(0)).getTime();
+    const quiet = things.filter((t) => idle(t) > 21 * DAY).sort((a, b) => idle(b) - idle(a) || a.id.localeCompare(b.id)).slice(0, 6);
+    const far = new Map([...thin, ...quiet].map((t) => [t.id, 1]));
+    if (far.size) {
+      const [h] = topHubs(resonate(g, far), 1, used);
+      if (h) routes.push(hubRoute(h, true, 0.1));
+      else {
+        const rare = [...far.keys()]
+          .flatMap((id) => (byId.get(id)!.tags ?? []).map((x) => ({ tag: x.toLowerCase().trim(), t: byId.get(id)! })))
+          .filter((x) => x.tag)
+          .sort((a, b) => (carriers.get(a.tag)?.length ?? 0) - (carriers.get(b.tag)?.length ?? 0) || a.tag.localeCompare(b.tag))[0];
+        if (rare)
+          routes.push({
+            mode: "serendipity",
+            unseen: true,
+            weight: 0.1,
+            reason: `${rare.t.title} → "${rare.tag}"`,
+            evidence: { entityIds: [rare.t.id], detail: `rare word: ${rare.tag}` },
+            fetch: () => searchWikidata(`${rare.tag} ${rare.t.kind}`, 5),
+          });
+      }
+    }
+  }
+  if (!routes.length) return { items: [], note: "thin" };
+
+  // --- ask the providers, then let the mirror arrange what came back ---
+  const answers = await Promise.allSettled(routes.map((r) => r.fetch()));
+  const failed = answers.some((a) => a.status === "rejected");
+  const past = await db.select().from(schema.recommendations).where(eq(schema.recommendations.workspaceId, workspaceId)).orderBy(desc(schema.recommendations.createdAt)).limit(500);
+  const key = (title: string) => title.toLowerCase().trim();
+  const closed = new Set(past.filter((r) => r.status !== "new").map((r) => key(String((r.candidate as { title?: string }).title ?? ""))));
+  const waiting = new Map(past.filter((r) => r.status === "new").map((r) => [key(String((r.candidate as { title?: string }).title ?? "")), r.id]));
+  const have = new Set(world.things.map((t) => key(t.title)));
+  const seen = new Set<string>();
+  const cands: (Thing & { candidate: EntityCandidate; route: Route })[] = [];
+  const rank = new Map<string, number>();
+  answers.forEach((a, ri) => {
+    if (a.status !== "fulfilled") return;
+    let n = 0;
+    for (const c of a.value) {
+      const k = key(c.title);
+      if (!k || /^q\d+$/.test(k) || have.has(k) || closed.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      const id = `c${cands.length}`;
+      cands.push({ id, kind: c.kind, title: c.title, year: c.year, tags: c.tags ?? [], createdAt: now, candidate: c, route: routes[ri] });
+      rank.set(id, routes[ri].weight - n++ * 0.15);
+    }
+  });
+  const shown = mirror(cands, p, { slots: limit, unseenShare: share, now, rank, bridges: new Set(cands.filter((c) => c.route.unseen).map((c) => c.id)) });
   const items: DiscoverItem[] = [];
-  const errors: string[] = [];
-
-  const push = async (cands: EntityCandidate[], reason: string, evidence: DiscoverItem["evidence"], max: number) => {
-    for (const c of cands.filter((c) => !have.has(c.title.toLowerCase())).slice(0, max)) {
-      const id = newId("rec");
-      await db.insert(schema.recommendations).values({ id, workspaceId, mode, candidate: c as unknown as Record<string, unknown>, reason, evidence, provider: c.provider });
-      items.push({ id, mode, candidate: c, reason, evidence, provider: c.provider });
+  for (const s of shown) {
+    const { candidate: c, route } = s.thing;
+    let id = waiting.get(key(c.title));
+    if (!id) {
+      id = newId("rec");
+      await db.insert(schema.recommendations).values({ id, workspaceId, mode: route.mode, candidate: c as unknown as Record<string, unknown>, reason: route.reason, evidence: route.evidence, provider: c.provider });
     }
-  };
-
-  if (mode === "adjacent") {
-    // Follow WORLD facts: pick hub nodes (director, artist, genre, movement…) that several saved items point to,
-    // then ask the provider's graph for other works attached to the same hub (SPARQL / MusicBrainz browse).
-    const SYMMETRIC = new Set(["same_era", "related_to", "placed_near", "grouped_with", "connected"]);
-    const worldRels = relations.filter((r) => r.layer === "world" && r.status !== "rejected" && !SYMMETRIC.has(r.predicate));
-    const hubs = new Map<string, { e: Entity; subjects: Set<string>; predicates: Set<string> }>();
-    for (const r of worldRels) {
-      const t = titles.get(r.toEntityId);
-      const s = titles.get(r.fromEntityId);
-      if (!t || !s || s.privacy === "excluded_from_ai") continue;
-      if (!(t.attributes as { isFactNode?: boolean }).isFactNode) continue; // hubs are provider fact nodes, not saved items
-      const g = hubs.get(t.id) ?? { e: t, subjects: new Set(), predicates: new Set() };
-      g.subjects.add(r.fromEntityId);
-      g.predicates.add(r.predicate);
-      hubs.set(t.id, g);
-    }
-    const ranked = [...hubs.values()]
-      .filter((g) => g.e.externalIds.wikidata || g.e.externalIds.musicbrainz)
-      .sort((a, b) => b.subjects.size - a.subjects.size || (seed % 7) - 3);
-    if (!ranked.length) return { items, note: "No provider-linked world facts yet. Save music, films, people or places from a provider so adjacency has a graph to follow." };
-    const chosen = ranked.slice(0, 3);
-    for (const g of chosen) {
-      const subjectIds = [...g.subjects];
-      const subj = subjectIds.map((s) => titles.get(s)?.title).filter(Boolean).join(", ");
-      try {
-        let cands: EntityCandidate[] = [];
-        if (g.e.externalIds.musicbrainz && g.e.kind === "artist") cands = await releaseGroupsByArtist(g.e.externalIds.musicbrainz, 6);
-        else if (g.e.externalIds.wikidata) {
-          for (const p of g.predicates) {
-            cands.push(...(await relatedByProperty(g.e.externalIds.wikidata, p, 6)));
-            if (cands.length >= 6) break;
-          }
-        }
-        if (!cands.length) cands = (await searchWikidata(g.e.title, 5)).filter((c) => c.title.toLowerCase() !== g.e.title.toLowerCase());
-        // attach the hub's real title to the world fact so saving the suggestion links it back into the graph
-        for (const c of cands) for (const f of c.worldFacts ?? []) if (!f.objectTitle) f.objectTitle = g.e.title;
-        const preds = [...g.predicates].map((p) => p.replace(/_/g, " ")).join("/");
-        await push(
-          cands,
-          `${subj} ${subjectIds.length > 1 ? "all point" : "points"} to ${g.e.title} (${preds}); this is another work attached to the same node.`,
-          { entityIds: [...subjectIds, g.e.id], detail: `${subjectIds.length} saved item(s) → ${g.e.title} via ${preds}` },
-          2,
-        );
-      } catch (e) {
-        errors.push((e as Error).message);
-      }
-    }
+    items.push({ id, mode: route.mode, role: s.role, candidate: c, reason: route.reason, evidence: route.evidence, provider: c.provider });
   }
-
-  if (mode === "cross_domain") {
-    // find an attribute value shared by items of different kinds; search for it in a kind the user lacks
-    const kindsHave = new Set(saved.map((e) => e.kind));
-    const attrIndex = new Map<string, Entity[]>();
-    for (const e of saved) {
-      for (const [k, v] of Object.entries(e.attributes ?? {})) {
-        const vals = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
-        for (const val of vals) if (typeof val === "string" && val.length > 2 && !["url", "text"].includes(k)) attrIndex.set(`${k}:${val}`, [...(attrIndex.get(`${k}:${val}`) ?? []), e]);
-      }
-      for (const t of e.tags ?? []) attrIndex.set(`tag:${t}`, [...(attrIndex.get(`tag:${t}`) ?? []), e]);
-    }
-    const bridges = [...attrIndex.entries()].filter(([, es]) => new Set(es.map((e) => e.kind)).size >= 2);
-    const bridge = pick(bridges, seed) ?? pick([...attrIndex.entries()].filter(([, es]) => es.length >= 1), seed);
-    if (!bridge) return { items, note: "Cross-domain discovery needs items with attributes (genre, movement, material…). Save from a provider." };
-    const [key, es] = bridge;
-    const val = key.split(":").slice(1).join(":");
-    const missingKind = KINDS.find((k) => !kindsHave.has(k)) ?? "artwork";
-    try {
-      const cands = (await searchWikidata(`${val} ${missingKind}`, 6)).filter((c) => c.kind !== es[0].kind && !/^Q\d+$/.test(c.title));
-      await push(
-        cands,
-        `Bridge "${val}" connects your ${[...new Set(es.map((e) => e.kind))].join(" and ")}; here is where it leads in ${missingKind}.`,
-        { entityIds: es.map((e) => e.id), detail: `shared ${key.split(":")[0]} = ${val}` },
-        4,
-      );
-    } catch (e) {
-      errors.push((e as Error).message);
-    }
-  }
-
-  if (mode === "serendipity") {
-    const kindsHave = new Map<string, number>();
-    for (const e of saved) kindsHave.set(e.kind, (kindsHave.get(e.kind) ?? 0) + 1);
-    const under = KINDS.filter((k) => !kindsHave.has(k));
-    const kind = pick(under.length ? under : KINDS, seed)!;
-    const prompts: Record<string, string[]> = {
-      film: ["Iranian cinema", "Japanese new wave film", "Senegalese film", "Czech animated film", "silent comedy film"],
-      music: ["Ethiopian jazz", "Brazilian tropicália", "minimal techno", "Japanese ambient 1980s", "Malian blues"],
-      album: ["dub album 1970s", "bossa nova album", "post-punk album 1979", "free jazz album"],
-      artist: ["kora player", "shoegaze band", "Cuban son group", "experimental electronic musician"],
-      place: ["brutalist library", "onsen town", "modernist garden", "public bathhouse", "night market"],
-      object: ["Bauhaus lamp", "Shaker chair", "rangefinder camera", "Japanese joinery", "Memphis design object"],
-      artwork: ["light and space installation", "Korean dansaekhwa painting", "Bauhaus textile", "Italian arte povera"],
-      person: ["Japanese architect", "Finnish designer", "Nigerian novelist", "Ghanaian photographer"],
-      brand: ["Italian typewriter manufacturer", "Danish furniture maker", "Japanese stationery brand"],
-      food: ["Georgian cuisine dish", "Oaxacan dish", "fermented tea", "Ethiopian bread"],
-    };
-    const q = pick(prompts[kind] ?? ["cultural movement"], seed >> 3)!;
-    try {
-      const cands = await searchWikidata(q, 5);
-      await push(cands, `Serendipity: you have ${kindsHave.get(kind) ?? 0} ${kind} items, so here is something from outside your usual range (“${q}”).`, { entityIds: [], detail: `kind coverage gap: ${kind}` }, 4);
-    } catch (e) {
-      errors.push((e as Error).message);
-    }
-  }
-
-  return { items, note: errors.length ? `Some providers failed: ${errors.join("; ")}` : undefined };
+  return { items, note: failed && !items.length ? "providers" : undefined };
 }
 
 export async function recentRecommendations(workspaceId: string, limit = 24) {
   const db = await getDb();
-  return db.select().from(schema.recommendations).where(and(eq(schema.recommendations.workspaceId, workspaceId), isNull(sql`null`))).orderBy(desc(schema.recommendations.createdAt)).limit(limit);
+  return db.select().from(schema.recommendations).where(and(eq(schema.recommendations.workspaceId, workspaceId), eq(schema.recommendations.status, "new"))).orderBy(desc(schema.recommendations.createdAt)).limit(limit);
 }

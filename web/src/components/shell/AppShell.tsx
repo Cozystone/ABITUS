@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Global app shell (docs/DESIGN-SYSTEM.md §Layout): top bar · left rail · main · contextual right panel.
+ * Global app shell (docs/DESIGN-SYSTEM.md §Layout): top bar · left rail · main with the assistant bar docked at its
+ * bottom · contextual right panel.
  * The rail collapses at < 1024 px and disappears below 768 px, where MobileNav takes over.
  */
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ShellProvider, useShell, useT } from "./ShellContext";
 import { DetailPanel } from "./DetailPanel";
-import { CaptureModal } from "@/components/capture/CaptureModal";
+import { AssistantBar } from "@/components/assistant/AssistantBar";
 import { MobileNav } from "@/components/MobileNav";
 import { Logo } from "@/components/brand/Logo";
 import { LOCALE_COOKIE, type Locale } from "@/lib/i18n";
@@ -19,10 +20,10 @@ function Rail() {
   const { railCollapsed, toggleRail } = useShell();
   const { t } = useT();
   const NAV = [
-    { href: "/w/home", label: t("nav.home"), hint: t("nav.home.hint") },
-    { href: "/w/world", label: t("nav.world"), hint: t("nav.world.hint") },
-    { href: "/w/discover", label: t("nav.discover"), hint: t("nav.discover.hint") },
-    { href: "/w/studio", label: t("nav.studio"), hint: t("nav.studio.hint") },
+    { href: "/w/home", label: t("nav.home") },
+    { href: "/w/world", label: t("nav.world") },
+    { href: "/w/discover", label: t("nav.discover") },
+    { href: "/w/studio", label: t("nav.studio") },
   ];
   const MORE = [
     { href: "/w/import", label: t("nav.import") },
@@ -44,7 +45,6 @@ function Rail() {
               className={`display flex items-center gap-2 rounded-[var(--r-1)] py-1.5 text-[16px] font-semibold leading-6 transition-colors duration-150 ${active ? "text-ink" : "text-ink-3 hover:text-ink"}`}
               aria-current={active ? "page" : undefined}
               aria-label={n.label}
-              title={n.hint}
             >
               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? "bg-accent" : "bg-transparent"} ${narrow ? "hidden lg:block" : ""}`} aria-hidden />
               <span className={`truncate ${wide}`}>{n.label}</span>
@@ -109,7 +109,7 @@ function TopBar({ displayName }: { displayName: string }) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 md:px-5" data-testid="topbar">
       <Link href="/w/home" className="flex items-center pr-2" aria-label="ABITUS home">
-        <Logo size={22} withWord />
+        <Logo size={20} withWord />
       </Link>
       <form
         className="mx-auto hidden w-full max-w-md md:block"
@@ -122,13 +122,7 @@ function TopBar({ displayName }: { displayName: string }) {
         <input className="input h-9 min-h-0 rounded-full border-transparent bg-surface px-4" placeholder={t("search.placeholder")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("search.placeholder")} data-testid="global-search" />
       </form>
       <LanguageToggle />
-      <button className="btn btn-accent ml-auto gap-1.5 pl-3 md:ml-0" onClick={() => openCapture()} data-testid="capture-open" title={t("capture.shortcut")}>
-        <span className="text-[17px] leading-none" aria-hidden>
-          +
-        </span>
-        {t("capture.button")}
-      </button>
-      <Link href="/w/settings" className="hidden h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-[12px] font-semibold md:flex" aria-label={`${displayName} — settings`} title={displayName}>
+      <Link href="/w/settings" className="ml-auto hidden h-9 w-9 md:ml-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-semibold md:flex" aria-label={`${displayName} — settings`} title={displayName}>
         {displayName.slice(0, 1).toUpperCase()}
       </Link>
     </header>
@@ -140,18 +134,15 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1">
       <Rail />
-      <main className="min-w-0 flex-1 overflow-auto pb-20 md:pb-0" id="main">
-        {children}
-      </main>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <main className="min-h-0 min-w-0 flex-1 overflow-auto pb-40 md:pb-28" id="main">
+          {children}
+        </main>
+        <AssistantBar />
+      </div>
       {panelEntityId && <DetailPanel key={panelEntityId} entityId={panelEntityId} />}
     </div>
   );
-}
-
-/** Mounted only while open so the modal's state starts fresh each time (no reset effects). */
-function CaptureMount() {
-  const { captureOpen, capturePreset } = useShell();
-  return captureOpen ? <CaptureModal key={capturePreset} /> : null;
 }
 
 export function AppShell({ displayName, locale, children }: { displayName: string; locale: Locale; children: React.ReactNode }) {
@@ -160,7 +151,6 @@ export function AppShell({ displayName, locale, children }: { displayName: strin
       <div className="flex h-screen flex-col">
         <TopBar displayName={displayName} />
         <Frame>{children}</Frame>
-        <CaptureMount />
         <MobileNav />
       </div>
     </ShellProvider>

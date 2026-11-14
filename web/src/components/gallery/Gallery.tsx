@@ -195,7 +195,7 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
           </button>
         )}
         <span className="label ml-auto" data-testid="gallery-count">
-          {showSamples ? t("gallery.sample") : t("gallery.items", { n: entities.length })}
+          {showSamples ? t("card.sample") : t("gallery.items", { n: entities.length })}
         </span>
       </div>
 
@@ -217,41 +217,25 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
       )}
 
       {showSamples && (
-        <div className="mb-6 flex flex-wrap items-end gap-4 border-b border-line pb-5" data-testid="sample-banner">
-          <div className="min-w-[260px] flex-1">
-            <p className="eyebrow">{t("gallery.sample")}</p>
-            <p className="t-display mt-1">{t("gallery.sample.title")}</p>
-            <p className="t-body mt-2 max-w-xl text-ink-2">{t("gallery.sample.lead")}</p>
-          </div>
-          <div className="flex gap-2">
-            <button className="btn btn-primary" onClick={() => openCapture()} data-testid="sample-capture">
-              {t("gallery.sample.capture")}
-            </button>
-            <button
-              className="btn btn-ghost"
-              onClick={() => {
-                try {
-                  localStorage.setItem(SAMPLE_DISMISS_KEY, "1");
-                } catch {}
-                setSamplesHiddenNow(true);
-              }}
-              data-testid="sample-dismiss"
-            >
-              {t("gallery.sample.dismiss")}
-            </button>
-          </div>
+        <div className="mb-4 flex justify-end" data-testid="sample-banner">
+          <button
+            className="t-small text-ink-3 underline-offset-4 hover:text-ink hover:underline"
+            onClick={() => {
+              try {
+                localStorage.setItem(SAMPLE_DISMISS_KEY, "1");
+              } catch {}
+              setSamplesHiddenNow(true);
+            }}
+            data-testid="sample-dismiss"
+          >
+            {t("gallery.sample.dismiss")}
+          </button>
         </div>
       )}
 
       {list.length === 0 ? (
         <div className="py-20 text-center">
           <p className="t-title">{q || kind ? "—" : t("gallery.empty.title")}</p>
-          <p className="t-small mt-2 text-ink-2">{q || kind ? "" : t("gallery.empty.lead")}</p>
-          {!q && !kind && (
-            <button className="btn btn-primary mt-4" onClick={() => openCapture()}>
-              {t("capture.button")}
-            </button>
-          )}
         </div>
       ) : (
         <Masonry items={items} gap={24} targetColumn={248} />

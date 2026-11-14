@@ -6,7 +6,8 @@ import { getDb, schema } from "@/lib/db/client";
 import { saveCandidate } from "@/lib/capture";
 import type { EntityCandidate } from "@/lib/providers";
 
-const Body = z.object({ mode: z.enum(["adjacent", "cross_domain", "serendipity"]), seed: z.number().optional() });
+// `mode` and `seed` are accepted from older clients and ignored: the engine decides where to look
+const Body = z.object({ unseenShare: z.number().min(0).max(0.4).optional(), mode: z.string().optional(), seed: z.number().optional() });
 const Act = z.object({ id: z.string(), action: z.enum(["save", "dismiss", "tried"]) });
 
 export async function POST(req: Request) {
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
       await db.update(schema.recommendations).set({ status: action === "save" ? "saved" : action === "tried" ? "tried" : "dismissed" }).where(eq(schema.recommendations.id, id));
       return { ok: true, entityId };
     }
-    const { mode, seed } = await parseJson(req, Body);
-    return discover(user.workspaceId, mode, seed);
+    const { unseenShare } = await parseJson(req, Body);
+    return discover(user.workspaceId, { unseenShare });
   });
 }

@@ -15,7 +15,7 @@ export function AuthForm({ mode, action, next, notice, locale = "ko" }: { mode: 
       <Link href="/" className="mb-10 inline-flex">
         <Logo size={26} withWord />
       </Link>
-      <h1 className="t-display">{mode === "login" ? t("auth.welcome") : t("auth.start")}</h1>
+      <h1 className="t-display">{mode === "login" ? t("auth.login") : t("auth.register")}</h1>
       {notice && <p className="mt-3 text-sm text-ink-2">{notice}</p>}
       <form action={formAction} className="mt-8 flex flex-col gap-4" data-testid="auth-form">
         {next && <input type="hidden" name="next" value={next} />}

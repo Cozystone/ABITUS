@@ -54,7 +54,6 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
   const [busy, setBusy] = useState(false);
   const { t, locale } = useT();
   const layerLabel = (l: "world" | "personal" | "interpretation") => t(`graph.${l}` as const);
-  const layerHint = (l: "world" | "personal" | "interpretation") => t(`graph.${l}.hint` as const);
   const [note, setNote] = useState<string | null>(null);
   const [layingOut, setLayingOut] = useState(true);
 
@@ -176,7 +175,7 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
             {busy ? "…" : t("graph.propose")}
           </button>
           {(["world", "personal", "interpretation"] as const).map((l) => (
-            <label key={l} className="flex items-center gap-1.5 rounded bg-bg/90 px-2 py-1" title={layerHint(l)}>
+            <label key={l} className="flex items-center gap-1.5 rounded bg-bg/90 px-2 py-1">
               <input type="checkbox" checked={layers[l]} onChange={(e) => setLayers({ ...layers, [l]: e.target.checked })} />
               <span className="inline-block h-0 w-5 border-t-2" style={{ borderColor: LAYER_META[l].color, borderStyle: l === "world" ? "solid" : l === "personal" ? "dashed" : "dotted" }} aria-hidden />
               {layerLabel(l)}
@@ -222,7 +221,7 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
         <div ref={ref} className="h-full w-full" data-testid="graph-canvas" />
         {data.nodes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <p className="t-title max-w-md text-center text-ink-3">{locale === "ko" ? "아직 별자리가 없어요. 몇 가지를 담고 다시 오면 서로 어떻게 이어지는지 보여요." : "No constellation yet. Capture a few things, then come back to see how they relate."}</p>
+            <p className="t-title max-w-md text-center text-ink-3">{locale === "ko" ? "아직 없어요." : "Nothing yet."}</p>
           </div>
         )}
       </div>
@@ -289,10 +288,9 @@ export function GraphView({ focusId, initial, reduced = false, total }: { focusI
             {(["world", "personal", "interpretation"] as const).map((l) => (
               <p key={l} className="mt-2">
                 <span className="mr-2 inline-block h-0 w-6 border-t-2 align-middle" style={{ borderColor: LAYER_META[l].color, borderStyle: l === "world" ? "solid" : l === "personal" ? "dashed" : "dotted" }} aria-hidden />
-                <b className="text-ink">{layerLabel(l)}</b>: {layerHint(l)}.
+                <b className="text-ink">{layerLabel(l)}</b>
               </p>
             ))}
-            <p className="mt-3">{t("graph.help")}</p>
           </div>
         )}
       </aside>

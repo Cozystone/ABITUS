@@ -125,23 +125,13 @@ export function InsightsView({ stats, ai, titles, locale }: { stats: Stats; ai: 
           <h2 className="t-title">{t(locale, "insights.threads")}</h2>
           <p className="t-body mt-4 text-ink-2">
             {proposed > 0 ? (
-              ko ? (
-                <>
-                  관계 후보 {proposed}개가 <Link href="/w/world?view=constellation" className="text-ink underline underline-offset-4">별자리</Link>에서 판단을 기다려요. 맞다고 느껴지는 것만 받아들이면 돼요.
-                </>
-              ) : (
-                <>
-                  {proposed} connection candidate{proposed === 1 ? "" : "s"} wait for your judgement in the <Link href="/w/world?view=constellation" className="text-ink underline underline-offset-4">Constellation</Link>. Accept what rings true; reject the rest.
-                </>
-              )
+              <Link href="/w/world?view=constellation" className="text-ink underline underline-offset-4">
+                {ko ? `관계 후보 ${proposed}개` : `${proposed} connection candidate${proposed === 1 ? "" : "s"}`}
+              </Link>
             ) : ko ? (
-              <>
-                열린 후보가 없어요. 몇 가지를 더 담고, <Link href="/w/world?view=constellation" className="text-ink underline underline-offset-4">별자리</Link>에서 “관계 후보 찾기”를 눌러보세요.
-              </>
+              "아직 없어요"
             ) : (
-              <>
-                No open candidates. Add a few more things, then press “Find relation candidates” in the <Link href="/w/world?view=constellation" className="text-ink underline underline-offset-4">Constellation</Link>.
-              </>
+              "Nothing yet"
             )}
           </p>
           <p className="t-small mt-4 text-ink-3">

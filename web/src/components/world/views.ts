@@ -7,6 +7,3 @@ export type ViewId = (typeof VIEWS)[number]["id"];
 export function viewLabel(locale: Locale, id: ViewId): string {
   return t(locale, `view.${id}` as const);
 }
-export function viewPurpose(locale: Locale, id: ViewId): string {
-  return t(locale, `view.${id}.purpose` as const);
-}

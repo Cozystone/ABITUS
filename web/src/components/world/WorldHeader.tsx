@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/shell/ShellContext";
-import { VIEWS, viewLabel, viewPurpose, type ViewId } from "./views";
+import { VIEWS, viewLabel, type ViewId } from "./views";
 
 /**
  * One archive, four perspectives — typeset as the page's headline. The view names are the title: the current one in
@@ -35,7 +35,7 @@ export function WorldHeader({ view, count }: { view: ViewId; count: number }) {
           ))}
         </nav>
         <p className="t-small ml-auto hidden whitespace-nowrap text-ink-3 lg:block">
-          {viewPurpose(locale, view)}, {t("world.count", { n: count })}
+          {t("world.count", { n: count })}
         </p>
       </div>
     </div>

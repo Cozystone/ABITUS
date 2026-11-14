@@ -20,7 +20,7 @@ test("every provider card shows a real status; a provider without env vars says 
   await login(page);
   await page.goto(`${BASE}/w/connect`);
   await expect(page.getByTestId("connect-page")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("이미 좋아하던 것들을 가져와 볼까?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connect");
   const list = await page.request.get(`${BASE}/api/connect`).then((r) => r.json());
   expect(list.mock, "server must run with MOTIVE_MOCK_OAUTH=1").toBe(true);
   const ids = (list.providers as { id: string; status: string }[]).map((p) => p.id);

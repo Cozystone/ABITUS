@@ -61,7 +61,7 @@ export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickS
   const pending = (e.attributes as { enrichment?: string }).enrichment === "pending";
   const credit = (e.attributes as { credit?: string }).credit;
   const field = KIND_FIELDS[e.kind] ?? KIND_FIELDS.object;
-  const meta = [kind(e.kind), e.year ? String(e.year) : null, e.sample ? t("card.sample") : null, pending ? t("card.identifying") : null].filter(Boolean).join(", ");
+  const meta = [kind(e.kind), e.year ? String(e.year) : null, pending ? t("card.identifying") : null].filter(Boolean).join(", ");
   const coverType = Math.round(Math.max(17, Math.min(28, width / 9.5)));
   const dateText = new Date(e.createdAt).toLocaleDateString(locale === "ko" ? "ko-KR" : "en-GB", { month: "long", day: "numeric" });
 

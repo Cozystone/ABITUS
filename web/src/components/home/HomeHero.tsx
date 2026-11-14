@@ -1,11 +1,10 @@
 "use client";
 import Link from "next/link";
 
-import { useShell, useT } from "@/components/shell/ShellContext";
+import { useT } from "@/components/shell/ShellContext";
 
 /** The masthead: today's date set large, like the cover line of a daily. The archive count lives in the sentence under it. */
 export function HomeHero({ name, count, empty }: { name: string; count: number; empty: boolean }) {
-  const { openCapture } = useShell();
   const { t, locale } = useT();
   const now = new Date();
   const hour = now.getHours();
@@ -18,14 +17,11 @@ export function HomeHero({ name, count, empty }: { name: string; count: number; 
           {greet}
         </p>
         <h1 className="t-hero mt-2" suppressHydrationWarning>
-          {empty ? t("home.title.empty") : date}
+          {date}
         </h1>
-        <p className="t-body mt-3 text-ink-2">{empty ? t("home.lead.empty") : t("home.title.count", { n: count })}</p>
+        {!empty && <p className="t-body mt-3 text-ink-2">{t("home.title.count", { n: count })}</p>}
       </div>
       <div className="flex flex-wrap gap-2 pb-1">
-        <button className="btn btn-primary" onClick={() => openCapture()} data-testid="home-capture">
-          {t("home.capture")}
-        </button>
         <Link className="btn" href="/w/import" data-testid="home-import">
           {t("home.import")}
         </Link>
