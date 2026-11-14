@@ -18,6 +18,7 @@ interface Detail {
   neighbors: Entity[];
   source: Source | null;
   impressions?: string[];
+  onProfile?: boolean;
 }
 
 export const IMPRESSIONS = ["sound", "mood", "words", "material", "memory", "look", "unknown"] as const;
@@ -31,6 +32,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [impressions, setImpressions] = useState<Set<string>>(new Set());
+  const [onProfile, setOnProfile] = useState(false);
   const ref = useRef<HTMLElement>(null);
 
   // The panel is remounted per entity (key={entityId} in AppShell), so state starts fresh without resets here.
@@ -41,6 +43,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
         if (!alive) return;
         setD(x);
         setImpressions(new Set(x.impressions ?? []));
+        setOnProfile(!!x.onProfile);
       })
       .catch((e) => alive && setErr((e as Error).message));
     return () => {
@@ -170,6 +173,18 @@ export function DetailPanel({ entityId }: { entityId: string }) {
               <Link className="btn btn-ghost" href={`/w/world?view=constellation&focus=${e.id}`}>
                 {t("panel.connections")}
               </Link>
+              <button
+                className="chip h-[38px]"
+                aria-pressed={onProfile}
+                onClick={async () => {
+                  const next = !onProfile;
+                  setOnProfile(next);
+                  await api("/api/profile/items", { method: "POST", json: { entityId, on: next } }).catch(() => setOnProfile(!next));
+                }}
+                data-testid="detail-profile"
+              >
+                {locale === "ko" ? "프로필에" : "On profile"}
+              </button>
             </div>
 
             <section className="mt-6" data-testid="impressions">

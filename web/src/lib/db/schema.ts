@@ -378,6 +378,26 @@ export const aiAccessLogs = pgTable(
   (t) => [index("ai_access_log_ws_idx").on(t.workspaceId, t.createdAt)],
 );
 
+/** ABITUS ID: a public page at /@handle. Private until the person turns it on; shows only items they put on it. */
+export const profiles = pgTable("profile", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  handle: text("handle").notNull().unique(),
+  bio: text("bio"),
+  isPublic: boolean("is_public").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const profileItems = pgTable(
+  "profile_item",
+  {
+    workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    entityId: text("entity_id").notNull().references(() => entities.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.entityId] })],
+);
+
 export type User = typeof users.$inferSelect;
 export type Workspace = typeof workspaces.$inferSelect;
 export type Source = typeof sources.$inferSelect;

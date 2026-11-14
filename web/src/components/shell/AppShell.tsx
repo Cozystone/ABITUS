@@ -116,7 +116,7 @@ function TopBar({ displayName }: { displayName: string }) {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          router.push(`/w/world?view=gallery${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`);
+          router.push(q.trim() ? `/w/search?q=${encodeURIComponent(q.trim())}` : "/w/world?view=gallery");
         }}
       >
         <input className="input h-9 min-h-0 rounded-full border-transparent bg-surface px-4" placeholder={t("search.placeholder")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("search.placeholder")} data-testid="global-search" />

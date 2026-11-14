@@ -4,6 +4,7 @@ import { withUser, parseJson, ApiError } from "@/lib/api";
 import { getDb, schema } from "@/lib/db/client";
 import { getEntity, listRelations } from "@/lib/services/workspace";
 import { listImpressions } from "@/lib/impressions";
+import { getProfile } from "@/lib/profile";
 
 const Patch = z.object({
   title: z.string().min(1).max(300).optional(),
@@ -25,7 +26,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     const ids = [...new Set(relations.flatMap((r) => [r.fromEntityId, r.toEntityId]))];
     const neighbors = ids.length ? await db.select().from(schema.entities).where(and(eq(schema.entities.workspaceId, user.workspaceId))).then((rows) => rows.filter((r) => ids.includes(r.id))) : [];
     const source = entity.primarySourceId ? (await db.select().from(schema.sources).where(eq(schema.sources.id, entity.primarySourceId)).limit(1))[0] ?? null : null;
-    return { entity, relations, neighbors, source, impressions: await listImpressions(user.workspaceId, id) };
+    return { entity, relations, neighbors, source, impressions: await listImpressions(user.workspaceId, id), onProfile: (await getProfile(user.workspaceId)).itemIds.includes(id) };
   });
 }
 

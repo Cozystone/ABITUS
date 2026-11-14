@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-pgvector", "sharp", "pg"],
   images: { unoptimized: true },
+  // ABITUS ID: /@handle is the public address of a profile
+  async rewrites() {
+    return [{ source: "/@:handle", destination: "/u/:handle" }];
+  },
   turbopack: {
     rules: {
       "*.css": {

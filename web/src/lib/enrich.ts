@@ -155,7 +155,13 @@ export async function enrichOne(e: Entity): Promise<EnrichOutcome> {
       provider = "wikidata";
       cands = await searchWikidata(e.title, 6);
     } else return mark("unmatched", {}, "kind not enriched");
-    const best = bestMatch(e, cands, sameKind);
+    let best = bestMatch(e, cands, sameKind);
+    // catalogues rank a combined "title artist" query unevenly; ask again with the title alone before giving up
+    if (!best && provider === "musicbrainz" && e.kind !== "artist") {
+      const again = await searchMusic(e.title, 10);
+      cands = [...cands, ...again];
+      best = bestMatch(e, cands, sameKind);
+    }
     if (!best) return mark("unmatched", {}, `${provider}: no confident match (${cands.length} candidates)`);
     const c = best.c;
     const patch: Partial<Entity> = {

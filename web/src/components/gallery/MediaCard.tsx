@@ -51,7 +51,7 @@ export function captionHeight(e: CardEntity): number {
   return 50;
 }
 
-export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickSave, selectable }: { e: CardEntity; width: number; selected?: boolean; onOpen: () => void; onToggleSelect?: () => void; onQuickSave?: () => void; selectable?: boolean }) {
+export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickSave, selectable, note }: { e: CardEntity; width: number; selected?: boolean; onOpen: () => void; onToggleSelect?: () => void; onQuickSave?: () => void; selectable?: boolean; /** why this item is shown (search, suggestions) */ note?: string }) {
   const { t, kind, locale } = useT();
   const text = cardText(e);
   const ratio = cardRatio(e);
@@ -126,6 +126,7 @@ export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickS
             {e.kind === "experience" ? `${t("card.lived")}, ${dateText}` : meta}
             {!quote && e.coverUrl && author ? ` — ${author}` : ""}
           </div>
+          {note && <div className="truncate text-[12px] leading-[18px] text-accent">{note}</div>}
         </div>
       </button>
       {selectable && (

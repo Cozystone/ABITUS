@@ -150,7 +150,7 @@ test("GATE 5 — end to end: save, arrange, explore relations, discover, respond
   await page.getByTestId("capture-open").click();
   await page.getByTestId("capture-input").fill('"Less, but better." — Dieter Rams');
   await page.getByTestId("capture-submit").click();
-  await expect(page.getByTestId("capture-message")).toContainText("Saved", { timeout: 20_000 });
+  await expect(page.getByTestId("capture-message")).toContainText(/Saved|Already here/, { timeout: 20_000 });
   await page.keyboard.press("Escape");
   // 2. arrange on canvas
   await page.goto("/w/world?view=board");

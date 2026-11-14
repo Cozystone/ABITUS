@@ -3,6 +3,8 @@ import { aiStatus } from "@/lib/ai/providers";
 import { dbDriverName } from "@/lib/db/client";
 import { logoutAction } from "@/app/(auth)/actions";
 import { CoverCacheButton } from "@/components/settings/CoverCacheButton";
+import { ProfileSettings } from "@/components/profile/ProfileSettings";
+import { getProfile } from "@/lib/profile";
 import { setLocaleAction } from "@/app/actions/locale";
 import { getLocale } from "@/lib/i18n-server";
 import { t } from "@/lib/i18n";
@@ -14,6 +16,7 @@ export default async function SettingsPage() {
   const ai = await aiStatus();
   const locale = await getLocale();
   const ko = locale === "ko";
+  const prof = await getProfile(user.workspaceId);
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 md:px-6" data-testid="settings">
       <h1 className="t-display">{t(locale, "settings.title")}</h1>
@@ -35,6 +38,10 @@ export default async function SettingsPage() {
             {ko ? "로그아웃" : "Log out"}
           </button>
         </form>
+      </section>
+      <section className="card mt-4 p-4">
+        <div className="t-h">ABITUS ID</div>
+        <ProfileSettings initial={{ handle: prof.profile?.handle ?? "", bio: prof.profile?.bio ?? "", isPublic: prof.profile?.isPublic ?? false }} />
       </section>
       <section className="card mt-4 p-4">
         <div className="label">{ko ? "내 데이터" : "Your data"}</div>

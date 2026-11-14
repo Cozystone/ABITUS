@@ -10,6 +10,11 @@
 | Korean relation labels + readable evidence | **GREEN** | `predicateLabel(id, locale)`, `humanizeEvidence()` |
 | Local model path | **YELLOW** | port 11435 became a restricted proxy → dev now uses 11434; provider sets reasoning level and context; prompt no longer polluted by storage bookkeeping. gpt-oss:20b / qwen2.5:7b / llama3.1 all produce valid output but the grounding judge still drops every evidence note on the eval archive → interpretation quality remains unsolved |
 | Regression | **GREEN** | unit 66/66; Playwright 32/32 (gates 6, Gate 4 LLM 3, mobile 4, UI 14, import 2, connect 3+1) |
+| Assistant (one field files links, lists, lines, photos; answers questions from the archive; undo) | **GREEN** | `lib/assistant`, `/api/assistant`, sheet replaces the capture modal; `plan.test.ts` 7, GATE L |
+| Engine: resonance (random walk with restart on the person's graph) + mirror (projection, bounded unseen side, no attention signals) | **GREEN (synthetic tests)** · **YELLOW (no real-archive evaluation)** | `docs/ENGINE.md`, `lib/engine/*`, 15 unit tests, GATE M |
+| Associative search (words + meaning + resonance, mixed kinds) | **GREEN** | `lib/search`, `/w/search`, GATE M |
+| ABITUS ID (`/@handle`, private by default, only chosen items) | **GREEN** | migration 0003, `lib/profile`, GATE N |
+| Regression (after these) | **GREEN** | unit 92/92; Playwright 35/35 |
 | Production | __PROD__ | |
 
 ## NOTES

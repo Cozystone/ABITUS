@@ -1,0 +1,44 @@
+import { describe, it, expect } from "vitest";
+import { acceptExtracted, planMessage } from "./plan";
+
+describe("planMessage", () => {
+  it("files links, each as its own item, and keeps the words around them", () => {
+    const p = planMessage("https://example.com/a and https://example.com/b.\n좋았던 것들");
+    expect(p.intent).toBe("save");
+    expect(p.items.filter((i) => i.type === "url").map((i) => (i as { url: string }).url)).toEqual(["https://example.com/a", "https://example.com/b"]);
+    expect(p.items.some((i) => i.type !== "url")).toBe(true);
+  });
+  it("reads short lines as a list of things", () => {
+    const p = planMessage("화양연화\nKind of Blue\n- Barbican Estate");
+    expect(p.items).toHaveLength(3);
+    expect(p.items.every((i) => i.type === "lookup")).toBe(true);
+  });
+  it("keeps a piece of writing as one note", () => {
+    const p = planMessage("Capture gate abc\nA second line makes this a note.");
+    expect(p.items).toHaveLength(1);
+    expect(p.items[0].type).toBe("note");
+    expect((p.items[0] as { text: string }).text).toContain("Capture gate abc");
+  });
+  it("recognises a quote with its author", () => {
+    const p = planMessage('"Less, but better." — Dieter Rams');
+    expect(p.items[0]).toMatchObject({ type: "quote", author: "Dieter Rams" });
+  });
+  it("treats a question as a question about the archive, in Korean and English", () => {
+    expect(planMessage("내가 담은 재즈 뭐 있어?").intent).toBe("ask");
+    expect(planMessage("what did I keep about concrete?").intent).toBe("ask");
+    expect(planMessage("Kind of Blue").intent).toBe("save");
+  });
+  it("respects a kind prefix", () => {
+    const p = planMessage("film: Stalker");
+    expect(p.items[0]).toMatchObject({ type: "lookup", hint: "film", query: "Stalker" });
+  });
+});
+
+describe("acceptExtracted", () => {
+  it("only accepts titles the person actually wrote", () => {
+    const msg = "어제 화양연화 보고 Ryuichi Sakamoto async 들었는데 좋았어";
+    const out = acceptExtracted(msg, [{ kind: "film", title: "화양연화" }, { kind: "album", title: "async" }, { kind: "film", title: "Chungking Express" }, { kind: "weird", title: "Ryuichi Sakamoto" }], ["film", "album", "artist", "object"]);
+    expect(out.map((o) => o.title)).toEqual(["화양연화", "async", "Ryuichi Sakamoto"]);
+    expect(out[2].kind).toBe("object");
+  });
+});

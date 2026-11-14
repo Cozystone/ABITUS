@@ -153,6 +153,8 @@ test("GATE F — capture: modal saves a note, gallery reflects it, data survives
   await page.getByTestId("capture-input").fill(title + "\nA second line makes this a note.");
   await page.getByTestId("capture-submit").click();
   await expect(page.getByTestId("capture-message")).toContainText("Saved", { timeout: 20_000 });
+  // the assistant stays open to show what it filed; Escape closes it
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("capture-modal")).toHaveCount(0, { timeout: 5_000 });
   await expect(page.locator("[data-testid=media-card]", { hasText: title })).toBeVisible({ timeout: 10_000 });
   // failure state is shown, not swallowed
@@ -232,4 +234,82 @@ test("GATE K — one-tap impressions: a chip tap persists as a user statement an
   await expect(page.getByTestId("impression-mood")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("impression-mood").click();
   await expect.poll(async () => (await page.request.get(`${BASE}/api/entities/${saved.entity.id}`).then((r) => r.json())).impressions, { timeout: 10_000 }).toEqual([]);
+});
+
+test("GATE L — assistant: files a list and a link in one message, undo removes them, a question is answered from the archive", async ({ page }) => {
+  await login(page);
+  const tag = Date.now().toString(36);
+  await page.goto(`${BASE}/w/home`);
+  await page.getByTestId("capture-open").click();
+  await page.getByTestId("capture-input").fill(`Assistant thing ${tag}
+Assistant other ${tag}
+https://example.com/assistant-${tag}`);
+  await page.getByTestId("capture-submit").click();
+  await expect(page.getByTestId("capture-message")).toContainText("Saved 3", { timeout: 30_000 });
+  await expect(page.getByTestId("assistant-item").first()).toBeVisible();
+  let found = await page.request.get(`${BASE}/api/entities?q=${encodeURIComponent(tag)}`).then((r) => r.json());
+  expect(found.entities.length).toBe(3);
+  // a question is answered from the person's own archive
+  await page.getByTestId("capture-input").fill(`what did I keep about Assistant thing ${tag}?`);
+  await page.getByTestId("capture-submit").click();
+  await expect(page.getByTestId("capture-message")).toContainText(/Found \d+/, { timeout: 30_000 });
+  // saying the same thing again does not duplicate
+  await page.getByTestId("capture-input").fill(`Assistant thing ${tag}`);
+  await page.getByTestId("capture-submit").click();
+  await expect(page.getByTestId("capture-message")).toContainText("Already here", { timeout: 30_000 });
+  // undo the first message
+  await page.getByTestId("assistant-undo").first().click();
+  await expect.poll(async () => (await page.request.get(`${BASE}/api/entities?q=${encodeURIComponent(tag)}`).then((r) => r.json())).entities.length, { timeout: 15_000 }).toBe(0);
+  found = await page.request.get(`${BASE}/api/entities?q=${encodeURIComponent(tag)}`).then((r) => r.json());
+  expect(found.entities.length).toBe(0);
+});
+
+test("GATE M — search: words, meaning and connections; results mix kinds and never include what the person declined", async ({ page }) => {
+  await login(page);
+  const tag = Date.now().toString(36);
+  const film = await saveManual(page, { kind: "film", title: `Mirror film ${tag}`, tags: [`thread-${tag}`], worldFacts: [{ predicate: "directed_by", objectTitle: `Mirror maker ${tag}`, objectKind: "person" }] });
+  const film2 = await saveManual(page, { kind: "film", title: `Second film ${tag}`, worldFacts: [{ predicate: "directed_by", objectTitle: `Mirror maker ${tag}`, objectKind: "person" }] });
+  const note = await saveManual(page, { kind: "note", title: `A line ${tag}`, tags: [`thread-${tag}`], attributes: { text: `a line about ${tag}` } });
+  const r = await page.request.get(`${BASE}/api/search?q=${encodeURIComponent(`Mirror film ${tag}`)}`).then((x) => x.json());
+  expect(r.direct.map((h: { entity: { id: string } }) => h.entity.id)).toContain(film.entity.id);
+  const assoc = r.associated.map((h: { entity: { id: string } }) => h.entity.id);
+  expect(assoc).toContain(film2.entity.id); // same maker, different words
+  expect(assoc).toContain(note.entity.id); // a shared rare word, a different kind
+  // the page renders both groups
+  await page.goto(`${BASE}/w/search?q=${encodeURIComponent(`Mirror film ${tag}`)}`);
+  await expect(page.getByTestId("search-direct").locator("[data-testid=media-card]").first()).toBeVisible();
+  await expect(page.getByTestId("search-associated").locator("[data-testid=media-card]").first()).toBeVisible();
+});
+
+test("GATE N — ABITUS ID: private by default; a public page shows only chosen items, to anyone", async ({ page, browser }) => {
+  await login(page);
+  const tag = Date.now().toString(36);
+  const handle = `gate.${tag}`.slice(0, 20);
+  const shown = await saveManual(page, { kind: "note", title: `Shown ${tag}`, attributes: { text: `shown ${tag}` } });
+  const hidden = await saveManual(page, { kind: "note", title: `Hidden ${tag}`, attributes: { text: `hidden ${tag}` } });
+  // bad handles are refused
+  expect((await page.request.put(`${BASE}/api/profile`, { data: { handle: "A!", isPublic: true } })).status()).toBe(400);
+  // claim the handle but stay private: nobody can see it
+  expect((await page.request.put(`${BASE}/api/profile`, { data: { handle, bio: "one line", isPublic: false } })).ok()).toBeTruthy();
+  await page.request.post(`${BASE}/api/profile/items`, { data: { entityId: shown.entity.id, on: true } });
+  const anon = await browser.newContext();
+  const visitor = await anon.newPage();
+  expect((await visitor.goto(`${BASE}/@${handle}`))!.status()).toBe(404);
+  // go public
+  expect((await page.request.put(`${BASE}/api/profile`, { data: { handle, bio: "one line", isPublic: true } })).ok()).toBeTruthy();
+  await visitor.goto(`${BASE}/@${handle}`);
+  await expect(visitor.getByTestId("public-profile")).toBeVisible();
+  await expect(visitor.getByTestId("profile-handle")).toHaveText(`@${handle}`);
+  await expect(visitor.locator("[data-testid=media-card]")).toHaveCount(1);
+  const text = await visitor.getByTestId("public-profile").innerText();
+  expect(text).toContain(`shown ${tag}`);
+  expect(text).not.toContain(`hidden ${tag}`);
+  expect(hidden.entity.id).toBeTruthy();
+  // private files stay private for the visitor
+  expect((await visitor.request.get(`${BASE}/api/entities`)).status()).toBe(401);
+  await anon.close();
+  // the panel toggle reflects the state
+  await page.goto(`${BASE}/w/world?view=gallery&q=${encodeURIComponent(`Shown ${tag}`)}`);
+  await page.locator("[data-testid=media-card] button").first().click();
+  await expect(page.getByTestId("detail-profile")).toHaveAttribute("aria-pressed", "true");
 });
