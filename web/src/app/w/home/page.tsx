@@ -4,19 +4,22 @@ import { requireUser } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db/client";
 import { listEntities, listRelations } from "@/lib/services/workspace";
 import { buildDaily } from "@/lib/services/daily";
+import { buildShelves } from "@/lib/services/home";
+import { loadWorld } from "@/lib/engine";
+import { SAMPLE_ENTITIES } from "@/lib/samples";
 import { predicateLabel } from "@/lib/ontology/predicates";
 import { getLocale } from "@/lib/i18n-server";
 import { t, formatDate, type Key } from "@/lib/i18n";
 import { RecentStrip } from "@/components/world/RecentStrip";
+import { ProfileWall } from "@/components/profile/ProfileWall";
 import { HomeHero } from "@/components/home/HomeHero";
 import { DailyMotive } from "@/components/home/DailyMotive";
-import { OpenPanelCard } from "@/components/home/OpenPanelCard";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Home — not a dashboard. Today's ABITUS (finite), what is new in your archive, something worth rediscovering,
- * a new connection, where you left off. No infinite feed: it ends.
+ * Home: today's set, then shelves of the person's own things gathered around what runs through their world, what
+ * they kept last, new connections and where they left off. Everything is theirs, and it ends.
  */
 export default async function HomePage() {
   const user = await requireUser();
@@ -24,7 +27,6 @@ export default async function HomePage() {
   const db = await getDb();
   const recent = await listEntities(user.workspaceId, { limit: 12 });
   const all = await listEntities(user.workspaceId, { limit: 400 });
-  const rediscover = pickRediscover(all);
   const relations = (await listRelations(user.workspaceId)).filter((r) => r.layer !== "world").sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4);
   const relIds = [...new Set(relations.flatMap((r) => [r.fromEntityId, r.toEntityId]))];
   const relEntities = relIds.length ? await db.select().from(schema.entities).where(and(eq(schema.entities.workspaceId, user.workspaceId), inArray(schema.entities.id, relIds))) : [];
@@ -33,7 +35,10 @@ export default async function HomePage() {
   const [reco] = await db.select().from(schema.recommendations).where(and(eq(schema.recommendations.workspaceId, user.workspaceId), eq(schema.recommendations.status, "new"))).orderBy(desc(schema.recommendations.createdAt)).limit(1);
   const [hyp] = await db.select().from(schema.hypotheses).where(and(eq(schema.hypotheses.workspaceId, user.workspaceId), eq(schema.hypotheses.status, "proposed"))).orderBy(desc(schema.hypotheses.createdAt)).limit(1);
   const empty = all.length === 0;
-  const daily = empty ? null : await buildDaily(user.workspaceId);
+  const now = new Date();
+  const world = empty ? null : await loadWorld(user.workspaceId);
+  const daily = world ? await buildDaily(user.workspaceId, now, world) : null;
+  const shelves = world ? buildShelves(world, locale, now, { exclude: new Set(daily?.items.map((i) => i.entity.id)) }) : [];
   const tt = (k: Key, vars?: Record<string, string | number>) => t(locale, k, vars);
 
   return (
@@ -41,6 +46,20 @@ export default async function HomePage() {
       <HomeHero name={user.displayName} count={all.length} empty={empty} />
 
       {daily && <DailyMotive date={daily.date} items={daily.items} />}
+
+      {shelves.map((shelf) => (
+        <section key={shelf.key} className="mt-12 border-t border-line pt-4" data-testid="home-shelf">
+          <h2 className="t-title mb-4">{shelf.title}</h2>
+          <RecentStrip entities={shelf.items} testid="shelf-strip" />
+        </section>
+      ))}
+
+      {empty && (
+        <section className="mt-10 border-t border-ink pt-4" data-testid="home-samples">
+          <p className="t-small mb-4 text-ink-3">{tt("card.sample")}</p>
+          <ProfileWall items={SAMPLE_ENTITIES} />
+        </section>
+      )}
 
       {recent.length > 0 && (
         <section className="mt-12 border-t border-line pt-4">
@@ -55,17 +74,7 @@ export default async function HomePage() {
       )}
 
       {!empty && (
-        <section className="mt-12 grid gap-x-10 gap-y-8 border-t border-line pt-4 md:grid-cols-3">
-          <div>
-            <h2 className="t-h">{tt("home.rediscover")}</h2>
-            {rediscover ? (
-              <div className="mt-3">
-                <OpenPanelCard e={rediscover} />
-              </div>
-            ) : (
-              <p className="t-small mt-2 text-ink-2">{tt("home.rediscover.empty")}</p>
-            )}
-          </div>
+        <section className="mt-12 grid gap-x-10 gap-y-8 border-t border-line pt-4 md:grid-cols-2">
           <div>
             <h2 className="t-h">{tt("home.connections")}</h2>
             {relations.length === 0 ? (
@@ -121,11 +130,4 @@ export default async function HomePage() {
 
     </div>
   );
-}
-
-/** One older item per day, deterministic for the day so Home does not shuffle on every visit. */
-function pickRediscover<T extends { createdAt: Date }>(all: T[]): T | null {
-  const seed = new Date().getDate();
-  const older = all.filter((e) => Date.now() - +new Date(e.createdAt) > 3 * 864e5);
-  return older.length ? older[seed % older.length] : all.length > 3 ? all[seed % all.length] : null;
 }

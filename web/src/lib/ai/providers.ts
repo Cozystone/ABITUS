@@ -22,6 +22,41 @@ class AnthropicProvider implements AiProvider {
   }
 }
 
+/* ---------- OpenAI-compatible (OpenAI, or any server that speaks /chat/completions) ---------- */
+/** No SDK: one HTTPS call. The model id is never guessed — it must be set in OPENAI_MODEL (or passed in). */
+export class OpenAICompatibleProvider implements AiProvider {
+  id = "openai";
+  model: string;
+  constructor(model?: string) {
+    this.model = model ?? process.env.OPENAI_MODEL ?? "";
+  }
+  private base() {
+    return (process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
+  }
+  async available() {
+    return !!process.env.OPENAI_API_KEY && !!this.model;
+  }
+  async complete(req: AiTextRequest): Promise<AiTextResponse> {
+    const r = await fetch(`${this.base()}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+      body: JSON.stringify({
+        model: this.model,
+        max_completion_tokens: req.maxTokens ?? 1500,
+        response_format: req.json ? { type: "json_object" } : undefined,
+        messages: [
+          { role: "system", content: req.system },
+          { role: "user", content: req.user },
+        ],
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!r.ok) throw new Error(`OpenAI-compatible error ${r.status}`);
+    const j = (await r.json()) as { model?: string; choices: { message: { content: string | null } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+    return { text: j.choices[0]?.message.content ?? "", provider: this.id, model: j.model ?? this.model, inputTokens: j.usage?.prompt_tokens, outputTokens: j.usage?.completion_tokens };
+  }
+}
+
 /* ---------- Ollama (local) ---------- */
 const OLLAMA = () => process.env.OLLAMA_URL ?? "http://127.0.0.1:11434";
 
@@ -117,17 +152,50 @@ class NoneEmbeddings implements EmbeddingProvider {
   }
 }
 
-let cachedText: { at: number; p: AiProvider } | null = null;
+/**
+ * Every text provider the product knows, by id. Adding a model vendor is one class above and one line here;
+ * nothing else in the product names a vendor.
+ */
+const TEXT_PROVIDERS: Record<string, (model?: string) => AiProvider> = {
+  anthropic: (m) => Object.assign(new AnthropicProvider(), m ? { model: m } : {}),
+  openai: (m) => new OpenAICompatibleProvider(m),
+  ollama: (m) => new OllamaProvider(m),
+};
+
+/**
+ * What the model is used for. Each role can run on its own provider and model:
+ *   interpret — reading patterns in the archive (MOTIVE_AI_PROVIDER, the provider's own *_MODEL)
+ *   assistant — the assistant bar (MOTIVE_ASSISTANT_PROVIDER, MOTIVE_ASSISTANT_MODEL); falls back to interpret
+ */
+export type AiRole = "interpret" | "assistant";
+
+const cachedText = new Map<AiRole, { at: number; p: AiProvider }>();
 let cachedEmbed: { at: number; p: EmbeddingProvider } | null = null;
 const TTL = 30_000;
 
-/** Resolve the first available text provider: explicit MOTIVE_AI_PROVIDER, else anthropic → ollama → none. */
-export async function getAiProvider(): Promise<AiProvider> {
-  if (cachedText && Date.now() - cachedText.at < TTL) return cachedText.p;
-  const forced = process.env.MOTIVE_AI_PROVIDER;
-  const order: AiProvider[] = forced === "ollama" ? [new OllamaProvider()] : forced === "anthropic" ? [new AnthropicProvider()] : forced === "none" ? [] : [new AnthropicProvider(), new OllamaProvider()];
-  for (const p of order) if (await p.available()) return (cachedText = { at: Date.now(), p }).p;
-  return (cachedText = { at: Date.now() - TTL + 3000, p: new NoneProvider() }).p; // negative result expires in 3 s
+/** Whether the assistant was given a model of its own (only then does it write answers in prose). */
+export function assistantConfigured(): boolean {
+  const id = process.env.MOTIVE_ASSISTANT_PROVIDER;
+  return !!id && id !== "none" && id in TEXT_PROVIDERS;
+}
+
+/** Resolve the text provider for a role: the explicit setting, else anthropic → openai → ollama → none. */
+export async function getAiProvider(role: AiRole = "interpret"): Promise<AiProvider> {
+  const hit = cachedText.get(role);
+  if (hit && Date.now() - hit.at < TTL) return hit.p;
+  const own = role === "assistant" ? process.env.MOTIVE_ASSISTANT_PROVIDER : undefined;
+  const forced = own ?? process.env.MOTIVE_AI_PROVIDER;
+  const model = own ? process.env.MOTIVE_ASSISTANT_MODEL || undefined : undefined;
+  const order: AiProvider[] = forced === "none" ? [] : forced && forced in TEXT_PROVIDERS ? [TEXT_PROVIDERS[forced](model)] : [TEXT_PROVIDERS.anthropic(), TEXT_PROVIDERS.openai(), TEXT_PROVIDERS.ollama()];
+  for (const p of order) {
+    if (await p.available()) {
+      cachedText.set(role, { at: Date.now(), p });
+      return p;
+    }
+  }
+  const none = new NoneProvider();
+  cachedText.set(role, { at: Date.now() - TTL + 3000, p: none }); // negative result expires in 3 s
+  return none;
 }
 
 export async function getEmbeddingProvider(): Promise<EmbeddingProvider> {
@@ -145,7 +213,7 @@ export async function getOllamaProviderFor(model: string): Promise<AiProvider | 
   return (await p.available()) ? p : null;
 }
 
-export async function aiStatus(): Promise<{ text: { provider: string; model: string }; embeddings: { provider: string; model: string } }> {
-  const [t, e] = await Promise.all([getAiProvider(), getEmbeddingProvider()]);
-  return { text: { provider: t.id, model: t.model }, embeddings: { provider: e.id, model: e.model } };
+export async function aiStatus(): Promise<{ text: { provider: string; model: string }; assistant: { provider: string; model: string; prose: boolean }; embeddings: { provider: string; model: string } }> {
+  const [t, a, e] = await Promise.all([getAiProvider(), getAiProvider("assistant"), getEmbeddingProvider()]);
+  return { text: { provider: t.id, model: t.model }, assistant: { provider: a.id, model: a.model, prose: assistantConfigured() && a.id !== "none" }, embeddings: { provider: e.id, model: e.model } };
 }

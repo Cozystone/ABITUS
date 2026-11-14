@@ -22,6 +22,8 @@ interface Turn {
   related: Entity[];
   answer: Entity[];
   intent: "save" | "ask";
+  text?: string;
+  model?: string;
   error?: string;
   undone?: boolean;
 }
@@ -52,6 +54,8 @@ export function AssistantBar() {
   const [value, setValue] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [ideas, setIdeas] = useState<string[] | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -105,7 +109,7 @@ export function AssistantBar() {
         const r = await api<{ entity: Entity }>("/api/capture/upload", { method: "POST", body: fd });
         saved.push(r.entity);
       }
-      let reply: Pick<Turn, "saved" | "already" | "related" | "answer" | "intent"> = { saved: [], already: [], related: [], answer: [], intent: "save" };
+      let reply: Pick<Turn, "saved" | "already" | "related" | "answer" | "intent" | "text" | "model"> = { saved: [], already: [], related: [], answer: [], intent: "save" };
       if (said) reply = await api<typeof reply>("/api/assistant", { method: "POST", json: { message: said } });
       patch(id, { ...reply, saved: [...saved, ...reply.saved], state: "done" });
       if (saved.length || reply.saved.length) {
@@ -142,7 +146,17 @@ export function AssistantBar() {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-[calc(52px+env(safe-area-inset-bottom))] z-30 flex justify-center bg-gradient-to-t from-bg via-bg/85 to-transparent px-3 pb-3 pt-8 md:bottom-0 md:px-6 md:pb-5">
+    <div className="pointer-events-none absolute inset-x-0 bottom-[calc(52px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center bg-gradient-to-t from-bg via-bg/85 to-transparent px-3 pb-3 pt-8 md:bottom-0 md:px-6 md:pb-5">
+      {focused && !expanded && !value && !!ideas?.length && (
+        <div className="pointer-events-auto mb-2 flex w-full max-w-[680px] flex-wrap gap-1.5" data-testid="assistant-ideas">
+          {ideas.map((q) => (
+            // mousedown, so the tap lands before the field loses focus
+            <button key={q} className="chip bg-sheet shadow-[var(--shadow-1)]" onMouseDown={(e) => e.preventDefault()} onClick={() => void send(q)} data-testid="assistant-idea">
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       <div
         ref={rootRef}
         className={`pointer-events-auto flex max-h-[min(70vh,640px)] w-full max-w-[680px] flex-col overflow-hidden bg-sheet shadow-[var(--shadow-2)] ring-1 transition-[border-radius] duration-150 ${expanded ? "rounded-[22px]" : "rounded-[26px]"} ${dragging ? "ring-accent" : "ring-black/[0.07]"}`}
@@ -182,6 +196,11 @@ export function AssistantBar() {
                       </Link>
                     )}
                   </p>
+                  {x.text && (
+                    <p className="mt-1.5 max-w-[56ch] text-[14.5px] leading-[1.55] text-ink-2" data-testid="assistant-text" title={x.model}>
+                      {x.text}
+                    </p>
+                  )}
                   {!x.undone && [...x.saved, ...x.already, ...x.answer].length > 0 && (
                     <div className="mt-2.5 flex gap-2.5 overflow-x-auto pb-1 scrollbar-thin">
                       {[...x.saved, ...x.already, ...x.answer].map((e) => (
@@ -216,9 +235,20 @@ export function AssistantBar() {
             ref={inputRef}
             rows={1}
             className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-[16px] leading-6 outline-none placeholder:text-ink-3"
-            placeholder={t("capture.placeholder")}
+            placeholder={ko ? "무엇이든 묻거나 건네세요" : "Ask, or hand me anything"}
             value={value}
-            onFocus={() => turns.length > 0 && openCapture()}
+            onFocus={() => {
+              setFocused(true);
+              if (turns.length > 0) openCapture();
+              // things the person could ask, made from their own archive; fetched once, on first use
+              if (ideas === null) {
+                setIdeas([]);
+                api<{ suggestions: string[] }>("/api/assistant")
+                  .then((r) => setIdeas(r.suggestions))
+                  .catch(() => {});
+              }
+            }}
+            onBlur={() => setFocused(false)}
             onChange={(e) => {
               setValue(e.target.value);
               e.target.style.height = "auto";
@@ -238,7 +268,7 @@ export function AssistantBar() {
               }
             }}
             data-testid="capture-input"
-            aria-label={ko ? "어시스턴트에게 건네기" : "Hand to the assistant"}
+            aria-label={ko ? "어시스턴트" : "Assistant"}
           />
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && void send(value, Array.from(e.target.files))} data-testid="capture-file" />
           <button

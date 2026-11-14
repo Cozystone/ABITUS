@@ -28,6 +28,14 @@ describe("planMessage", () => {
     expect(planMessage("what did I keep about concrete?").intent).toBe("ask");
     expect(planMessage("Kind of Blue").intent).toBe("save");
   });
+  it("routes a question by what it is about, without a model", () => {
+    expect(planMessage("요즘 내가 끌리는 건?")).toMatchObject({ intent: "ask", topic: "lately" });
+    expect(planMessage("What am I drawn to lately?")).toMatchObject({ intent: "ask", topic: "lately" });
+    expect(planMessage("한동안 안 본 것 보여줘")).toMatchObject({ intent: "ask", topic: "quiet" });
+    expect(planMessage("Paris, Texas와 닿는 것")).toMatchObject({ intent: "ask", topic: "near", subject: "Paris, Texas" });
+    expect(planMessage("What goes with Kind of Blue?")).toMatchObject({ intent: "ask", topic: "near", subject: "Kind of Blue" });
+    expect(planMessage("내가 담은 재즈 뭐 있어?")).toMatchObject({ intent: "ask", topic: "find" });
+  });
   it("respects a kind prefix", () => {
     const p = planMessage("film: Stalker");
     expect(p.items[0]).toMatchObject({ type: "lookup", hint: "film", query: "Stalker" });

@@ -1,18 +1,22 @@
 /**
- * The assistant: one place to hand things over. It files what it is given (links, lines, names, lists), answers
- * questions from the person's own archive, and brings up what the new things touch. Identification and covers happen
- * in the background (lib/enrich). A language model, when one is configured, only helps to pick named things out of a
- * sentence; it never adds anything the person did not write.
+ * The assistant: the person's own secretary for their world. It answers questions from their archive (what am I
+ * drawn to lately, what touches this, what have I not looked at), files what it is handed (links, lines, names,
+ * lists) and brings up what the new things touch. Routing and retrieval are deterministic; the language model
+ * (lib/assistant/model.ts) is optional and replaceable.
  */
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
-import { ENTITY_KINDS, type Entity } from "@/lib/db/schema";
+import type { Entity } from "@/lib/db/schema";
+import { KIND_WORDS } from "@/lib/services/home";
 import type { EntityCandidate } from "@/lib/providers/types";
 import { saveCandidate } from "@/lib/capture";
-import { getAiProvider } from "@/lib/ai/providers";
 import { search } from "@/lib/search";
-import { acceptExtracted, planMessage, type PlannedItem } from "./plan";
+import { loadWorld, type World } from "@/lib/engine";
+import { recall } from "@/lib/engine/resonance";
+import { stateSeeds } from "@/lib/engine/today";
+import { answer as speak, extractNamed } from "./model";
+import { planMessage, type AskTopic, type PlannedItem } from "./plan";
 
 export interface AssistantReply {
   intent: "save" | "ask";
@@ -21,6 +25,10 @@ export interface AssistantReply {
   related: Entity[];
   answer: Entity[];
   question?: string;
+  topic?: AskTopic;
+  /** a spoken answer, only when the assistant has a model of its own; says which model wrote it */
+  text?: string;
+  model?: string;
 }
 
 function toCandidate(item: PlannedItem): EntityCandidate {
@@ -45,49 +53,79 @@ async function existing(workspaceId: string, c: EntityCandidate): Promise<Entity
   return rows[0] ?? null;
 }
 
-/** Ask the model (if any) which named things a sentence mentions; accepted only when written verbatim by the person. */
-async function extractNamed(message: string): Promise<{ kind: Entity["kind"]; title: string }[]> {
-  try {
-    const ai = await getAiProvider();
-    if (ai.id === "none") return [];
-    const res = await Promise.race([
-      ai.complete({
-        system: `You pick out named cultural things from a person's note: films, albums, songs, artists, people, places, objects, brands, artworks, food. Return ONLY JSON {"items":[{"kind":"film|music|album|artist|person|place|object|brand|artwork|food","title":"exact words from the note"}]}. Titles must be copied exactly from the note. If none, return {"items":[]}.`,
-        user: message,
-        json: true,
-        maxTokens: 400,
-      }),
-      new Promise<null>((r) => setTimeout(() => r(null), 8000)),
-    ]);
-    if (!res) return [];
-    const m = /\{[\s\S]*\}/.exec(res.text);
-    if (!m) return [];
-    const parsed = JSON.parse(m[0]) as { items?: { kind?: string; title?: string }[] };
-    return acceptExtracted(message, parsed.items ?? [], ENTITY_KINDS);
-  } catch {
-    return [];
+const DAY = 864e5;
+
+/** What the person kept and said lately, then what that brings to mind in their own graph. */
+function lately(world: World, now: Date): Entity[] {
+  const seeds = stateSeeds(world.things, world.signals, world.portrait, now);
+  const byId = new Map(world.things.map((t) => [t.id, t.entity]));
+  const recent = [...seeds.entries()].sort((a, b) => b[1] - a[1] || +new Date(byId.get(b[0])!.createdAt) - +new Date(byId.get(a[0])!.createdAt)).map(([id]) => byId.get(id)!);
+  const near = seeds.size ? recall(world.graph(), seeds, 12).map((r) => byId.get(r.id)).filter((e): e is Entity => !!e && !world.portrait.declined.has(e.id)) : [];
+  const fallback = recent.length ? [] : [...world.things].sort((a, b) => +b.createdAt! - +a.createdAt!).map((t) => t.entity);
+  return [...recent.slice(0, 6), ...near.slice(0, 6), ...fallback.slice(0, 8)];
+}
+
+/** What the person has not looked at for the longest time. */
+function quiet(world: World, now: Date): Entity[] {
+  const p = world.portrait;
+  const idle = (id: string, created?: Date) => now.getTime() - (p.lastSeen.get(id) ?? created ?? new Date(0)).getTime();
+  return world.things
+    .filter((t) => !p.declined.has(t.id) && idle(t.id, t.createdAt) > 21 * DAY)
+    .sort((a, b) => idle(b.id, b.createdAt) - idle(a.id, a.createdAt) || a.id.localeCompare(b.id))
+    .slice(0, 12)
+    .map((t) => t.entity);
+}
+
+/** Find in the archive; a question rarely matches as a phrase, so fall back to its longest words. */
+async function find(workspaceId: string, words: string, locale: "ko" | "en"): Promise<Entity[]> {
+  const r = await search(workspaceId, words, { locale, limit: 12 });
+  let hits = [...r.direct, ...r.associated];
+  if (!hits.length) {
+    const parts = words.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2).sort((a, b) => b.length - a.length).slice(0, 4);
+    for (const w of parts) {
+      const rr = await search(workspaceId, w, { locale, limit: 8 });
+      hits.push(...rr.direct, ...rr.associated);
+      if (hits.length >= 8) break;
+    }
   }
+  const seen = new Set<string>();
+  hits = hits.filter((h) => !seen.has(h.entity.id) && seen.add(h.entity.id));
+  return hits.slice(0, 12).map((h) => h.entity);
+}
+
+/**
+ * A few things the person could ask, made from their own archive: their present state, the thing they kept last,
+ * a word that runs through what they keep, and what has gone quiet. Nothing when the archive is too small to answer.
+ */
+export async function suggestions(workspaceId: string, locale: "ko" | "en" = "ko"): Promise<string[]> {
+  const world = await loadWorld(workspaceId);
+  if (world.things.length < 3) return [];
+  const ko = locale === "ko";
+  const out = [ko ? "요즘 내가 끌리는 건?" : "What am I drawn to lately?"];
+  const last = [...world.things].sort((a, b) => +b.createdAt! - +a.createdAt!).find((t) => t.kind !== "url" && t.kind !== "note" && t.kind !== "text" && t.title.length <= 40);
+  if (last) out.push(ko ? `${last.title}와 닿는 것` : `What goes with ${last.title}?`);
+  const word = [...world.portrait.facets.entries()].filter(([w, n]) => n >= 3 && w.length >= 2 && w.length <= 24 && !KIND_WORDS.has(w)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  if (word) out.push(ko ? `${word[0]} 보여줘` : `Show me ${word[0]}`);
+  if (quiet(world, new Date()).length >= 3) out.push(ko ? "한동안 안 본 것" : "What haven't I looked at in a while?");
+  return out;
 }
 
 export async function handleMessage(workspaceId: string, message: string, locale: "ko" | "en" = "ko"): Promise<AssistantReply> {
   const plan = planMessage(message);
   const reply: AssistantReply = { intent: plan.intent, saved: [], already: [], related: [], answer: [] };
   if (plan.intent === "ask") {
-    const r = await search(workspaceId, plan.question ?? "", { locale, limit: 12 });
-    // a question rarely matches as a phrase: fall back to its longest words
-    let hits = [...r.direct, ...r.associated];
-    if (!hits.length) {
-      const words = (plan.question ?? "").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2).sort((a, b) => b.length - a.length).slice(0, 4);
-      for (const w of words) {
-        const rr = await search(workspaceId, w, { locale, limit: 8 });
-        hits.push(...rr.direct, ...rr.associated);
-        if (hits.length >= 8) break;
-      }
-    }
-    const seen = new Set<string>();
-    hits = hits.filter((h) => !seen.has(h.entity.id) && seen.add(h.entity.id));
-    reply.answer = hits.slice(0, 12).map((h) => h.entity);
+    const topic = plan.topic ?? "find";
+    const now = new Date();
+    if (topic === "lately") reply.answer = lately(await loadWorld(workspaceId), now);
+    else if (topic === "quiet") reply.answer = quiet(await loadWorld(workspaceId), now);
+    else reply.answer = await find(workspaceId, plan.subject ?? plan.question ?? "", locale);
     reply.question = plan.question;
+    reply.topic = topic;
+    const spoken = await speak(plan.question ?? "", reply.answer, locale);
+    if (spoken) {
+      reply.text = spoken.text;
+      reply.model = `${spoken.provider}/${spoken.model}`;
+    }
     return reply;
   }
 

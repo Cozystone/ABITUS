@@ -345,3 +345,30 @@ test("GATE O — Discover: one action and one ceiling; what comes back is from p
     idByTitle.set(k, it.id);
   }
 });
+
+test("GATE P — assistant as a secretary: it offers questions made from the archive and answers them from it; Home has shelves", async ({ page }) => {
+  await login(page);
+  await page.goto(`${BASE}/w/home`);
+  // things to ask appear when the bar is focused, and they come from this person's own archive
+  await page.getByTestId("capture-input").click();
+  await expect(page.getByTestId("assistant-idea").first()).toBeVisible({ timeout: 15_000 });
+  const ideas = await page.request.get(`${BASE}/api/assistant`).then((r) => r.json());
+  expect(ideas.suggestions.length).toBeGreaterThanOrEqual(2);
+  expect(ideas.suggestions[0]).toMatch(/lately/i);
+  // asking one of them answers with the person's own things, saves nothing
+  const before = (await page.request.get(`${BASE}/api/entities`).then((r) => r.json())).entities.length;
+  await page.getByTestId("assistant-idea").first().click();
+  await expect(page.getByTestId("capture-message")).toContainText(/Found \d+/, { timeout: 30_000 });
+  await expect(page.getByTestId("assistant-item").first()).toBeVisible();
+  expect((await page.request.get(`${BASE}/api/entities`).then((r) => r.json())).entities.length).toBe(before);
+  const quiet = await page.request.post(`${BASE}/api/assistant`, { data: { message: "What haven't I looked at in a while?" } }).then((r) => r.json());
+  expect(quiet).toMatchObject({ intent: "ask", topic: "quiet" });
+  const near = await page.request.post(`${BASE}/api/assistant`, { data: { message: "What goes with Paris, Texas?" } }).then((r) => r.json());
+  expect(near).toMatchObject({ intent: "ask", topic: "near" });
+  // no model of its own is configured in tests: the assistant must not pretend to speak
+  expect(quiet.text).toBeUndefined();
+  const status = await page.request.get(`${BASE}/api/status`).then((r) => r.json());
+  expect(status.ai.assistant.prose).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("home-shelf").first()).toBeVisible();
+});

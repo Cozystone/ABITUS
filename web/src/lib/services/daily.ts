@@ -7,7 +7,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
-import { loadWorld } from "@/lib/engine";
+import { loadWorld, type World } from "@/lib/engine";
 import { composeToday, dayKey } from "@/lib/engine/today";
 import type { Entity } from "@/lib/db/schema";
 
@@ -28,8 +28,8 @@ export interface DailyItem {
   href: string;
 }
 
-export async function buildDaily(workspaceId: string, now = new Date()): Promise<{ date: string; items: DailyItem[] }> {
-  const world = await loadWorld(workspaceId);
+export async function buildDaily(workspaceId: string, now = new Date(), loaded?: World): Promise<{ date: string; items: DailyItem[] }> {
+  const world = loaded ?? (await loadWorld(workspaceId));
   const picks = composeToday({ things: world.things, graph: world.graph(), portrait: world.portrait, signals: world.signals, now, salt: workspaceId });
   const lived = new Set(world.signals.filter((s) => s.kind === "experienced").map((s) => s.entityId));
   const byId = new Map(world.things.map((t) => [t.id, t.entity]));

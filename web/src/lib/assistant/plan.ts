@@ -12,14 +12,41 @@ export type PlannedItem =
   | { type: "note"; text: string }
   | { type: "lookup"; query: string; hint: EntityKind | "any" };
 
+/**
+ * What a question is about:
+ *   lately — the person's present state ("what am I drawn to lately?")
+ *   quiet  — what they have not looked at for a long time
+ *   near   — what touches one named thing ("what goes with Paris, Texas?")
+ *   find   — anything else: look it up in the archive
+ */
+export type AskTopic = "lately" | "quiet" | "near" | "find";
+
 export interface Plan {
   intent: "save" | "ask";
   items: PlannedItem[];
   question?: string;
+  topic?: AskTopic;
+  /** for "near" and "find": the words to look for, without the question around them */
+  subject?: string;
 }
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
 const ASK_RE = /[?？]\s*$|^(what|which|who|where|when|why|how|show|find|do i|did i|have i)\b|(뭐|무엇|어떤|어디|언제|누구|왜|어떻게|있어|있나|있었|찾아|보여줘|알려줘|뭐였)/i;
+const LATELY_RE = /(요즘|요새|최근|lately|recently|these days|right now)/i;
+const QUIET_RE = /(한동안|오랫동안|오래|잊고|안 본|못 본|a while|long time|forgot|haven't (looked|seen))/i;
+const NEAR_KO = /^(.+?)(?:와|과|랑|이랑|하고)\s*(?:닿는|이어지는|비슷한|어울리는|같은 결의?)\s*(?:것|거)?[은는이가]?[?？]?\s*$/;
+const NEAR_EN = /^what (?:touches|goes with|is (?:near|like|close to)|connects to) (.+?)[?？]?\s*$/i;
+
+/** Decide what a question is about. Pure pattern matching; a model is never needed to route a question. */
+export function askTopic(question: string): { topic: AskTopic; subject?: string } {
+  const q = question.trim();
+  const near = NEAR_KO.exec(q) ?? NEAR_EN.exec(q);
+  if (near) return { topic: "near", subject: near[1].trim().replace(/^["“'‘]|["”'’]$/g, "") };
+  if (QUIET_RE.test(q)) return { topic: "quiet" };
+  if (LATELY_RE.test(q)) return { topic: "lately" };
+  return { topic: "find", subject: q.replace(/[?？]\s*$/, "") };
+}
+
 
 const isSentence = (l: string) => /[.!?。…]$/.test(l) || l.length > 60;
 
@@ -29,7 +56,8 @@ export function planMessage(raw: string): Plan {
   const urls = text.match(URL_RE) ?? [];
   const withoutUrls = text.replace(URL_RE, " ").trim();
   // a question about the archive: no links, and it reads like one
-  if (!urls.length && ASK_RE.test(text) && text.length <= 200 && !text.includes("\n")) return { intent: "ask", items: [], question: text };
+  const single = !urls.length && text.length <= 200 && !text.includes("\n");
+  if (single && (ASK_RE.test(text) || NEAR_KO.test(text) || NEAR_EN.test(text))) return { intent: "ask", items: [], question: text, ...askTopic(text) };
 
   const items: PlannedItem[] = urls.map((url) => ({ type: "url" as const, url: url.replace(/[),.;]+$/, "") }));
   const lines = withoutUrls.split("\n").map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);

@@ -40,10 +40,11 @@ A random walk with restart over the person's own graph: the things they kept, th
   - The unseen side starts the same walk from their thinnest sides and from what they have not looked at for a long time. There is no editorial list of prompts and no random pick.
   - What the providers return is arranged by the mirror. A kind the person never kept can only appear on the unseen side. Titles they turned away from never return; asking again reuses what is already waiting.
   - The unseen ceiling has a control on the Discover page (0 to 40%, kept on the device).
+- Home shelves (`lib/services/home.ts`): rows of the person's own things around a fact or a word several of them share, ranked by resonance with their present state; a word that only repeats the kind is skipped; one row for what has gone quiet.
+- The assistant's questions (`lib/assistant`): "lately" is the state seeds and what they recall, "quiet" is the longest-idle things, "near" and "find" go through search. Routing needs no model.
 - Bridges (`bridges()` in `resonance.ts`): things that are the only connection between two parts of the archive (articulation points with at least two things on each side; unreviewed guesses do not count as a path). They come first on the unseen side.
 - The interface shows results without explanations; reasons stay inside the engine.
 
 ## Not done yet
 - The unseen ceiling is a device setting on Discover only; Search and Today use fixed ceilings (20% and one slot of four).
-- Home's "rediscover" card still uses a date rule, not the engine.
 - No evaluation with real archives yet; the tests are synthetic.
