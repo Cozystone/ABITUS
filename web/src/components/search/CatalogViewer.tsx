@@ -14,6 +14,14 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
     ? "https://widget.deezer.com/widget/dark/track/"+ids.deezer_track
     : ids.youtube && /^[\w-]{11}$/.test(ids.youtube) ? "https://www.youtube-nocookie.com/embed/"+ids.youtube
     : c.kind==="video" && ids.archive ? "https://archive.org/embed/"+encodeURIComponent(ids.archive) : null;
+  const [clip,setClip]=useState<{id:string;url:string|null}|null>(null);
+  useEffect(()=>{
+    if(!ids.deezer_track)return;
+    const controller=new AbortController();
+    api<{url:string|null}>("/api/catalog/preview?track="+encodeURIComponent(ids.deezer_track),{signal:controller.signal})
+      .then(r=>{if(!controller.signal.aborted)setClip({id:item.id,url:r.url});}).catch(()=>{});
+    return ()=>controller.abort();
+  },[item.id,ids.deezer_track]);
   const topics=[...new Set([c.attributes.artist,c.attributes.author,...(c.tags??[])].filter((v):v is string=>typeof v==="string" && !!v.trim()))].slice(0,4);
   const [more,setMore]=useState<Tile[]>([]);
   const artist=typeof c.attributes.artist==="string"?c.attributes.artist:c.kind==="artist"?c.title:undefined;
@@ -32,7 +40,8 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
     className="fixed inset-0 m-auto max-h-[88vh] w-[min(960px,94vw)] overflow-y-auto rounded-3xl bg-bg text-ink shadow-2xl backdrop:bg-black/60">
     <div className="p-5 md:p-8"><div className="mb-4 flex justify-end"><button autoFocus className="chip" onClick={onClose}>닫기 ×</button></div>
       <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
-        <div>{embed ? <iframe key={embed} title={c.title+" 플레이어"} src={embed} allow="encrypted-media; fullscreen; autoplay" allowFullScreen className={c.kind==="music"?"h-52 w-full rounded-xl":"aspect-video w-full rounded-xl"}/>
+        <div>{ids.deezer_track && c.coverUrl && <img className="mx-auto mb-3 aspect-square max-h-[38vh] rounded-xl object-contain" src={c.coverUrl} alt={c.title}/>}
+          {clip?.id===item.id && clip.url ? <audio key={item.id} controls preload="none" className="w-full" aria-label={c.title+" 미리 듣기"} src={clip.url} onError={()=>setClip({id:item.id,url:null})}/> : embed ? <iframe key={embed} title={c.title+" 플레이어"} src={embed} allow="encrypted-media; fullscreen; autoplay" allowFullScreen className={c.kind==="music"?"h-52 w-full rounded-xl":"aspect-video w-full rounded-xl"}/>
           :c.coverUrl && <img src={c.coverUrl} alt={c.title} className="mx-auto max-h-[55vh] rounded-xl object-contain"/>}</div>
         <div><small>{c.provider}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{c.subtitle}</p>
         {c.description && <p className="my-3 text-sm">{c.description}</p>}
