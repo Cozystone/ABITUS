@@ -1,3 +1,4 @@
+import { fetchJson, type EntityCandidate } from "@/lib/providers/types";
 import {openversePhotos} from "@/lib/providers/openverse";
 import { withUser, ApiError } from "@/lib/api";
 import { searchCommons, searchArtic, searchOpenLibrary, searchWikipedia } from "@/lib/providers/open";
@@ -9,6 +10,18 @@ import { getDb,schema } from "@/lib/db/client";
 import { eq,and,ne } from "drizzle-orm";
 import { loadWorld } from "@/lib/engine";
 import { KIND_WORDS } from "@/lib/services/home";
+
+async function poetryExcerpt(): Promise<EntityCandidate[]> {
+  const poems=await fetchJson<{title:string;author:string;lines:string[]}[]>("https://poetrydb.org/random/1/title,author,lines",{},1200,0);
+  if(!Array.isArray(poems))return [];
+  return poems.flatMap(p=>{
+    const title=p.lines?.slice(0,2).join(" ").trim();
+    if(!title || title.length>160 || !p.title || !p.author)return [];
+    const url="https://poetrydb.org/title/"+encodeURIComponent(p.title)+"/lines";
+    return [{kind:"text" as const,title,subtitle:p.author+" · "+p.title,provider:"poetrydb",providerUrl:url,
+      attributes:{author:p.author,work:p.title,isQuote:true},externalIds:{poetrydb:p.author+"/"+p.title},tags:["poetry"],confidence:1}];
+  });
+}
 
 export async function GET(req:Request) {
   return withUser(async user => {
@@ -33,6 +46,7 @@ export async function GET(req:Request) {
     const requests=[];
     if(group!=="culture")requests.push(searchCommons(q,8,offset),openversePhotos(sceneQuery,8,1+offset/8),searchArtic(q,8,offset));
     if(group!=="pictures")requests.push(searchOpenLibrary(q,4,offset/2),searchCommons(q+" film poster",4,offset/2),...(offset===0?[searchWikipedia(q,4),searchMusic(q,4),searchFilms(q,3),searchYouTube(user.workspaceId,{q},3)]:[]));
+    if(group!=="pictures" && page%3===0)requests.push(poetryExcerpt());
     const results=await Promise.allSettled(requests);
     if (results.every(r=>r.status==="rejected")) throw new ApiError(503,"자료를 불러오지 못했어요.");
     const lists = results.map(r=>r.status==="fulfilled"?r.value:[]);

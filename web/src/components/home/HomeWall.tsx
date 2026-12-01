@@ -12,11 +12,12 @@ import { balanceTiles, paletteCategory, type Tile } from "@/lib/palette";
 
 function TypeCover({item}:{item:Tile}) {
   const c=item.candidate;
-  return <div className="relative isolate flex min-h-40 bg-stone-700 flex-col justify-end overflow-hidden p-5 text-white">
-
-    <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10"/>
-    <strong className="line-clamp-2 text-sm font-medium leading-snug">{c.title}</strong>
-    {c.subtitle && <small className="mt-2 truncate">{c.subtitle}</small>}
+  const quote=Boolean(c.attributes.isQuote);
+  const palettes=[["#ede4cd","#463b26"],["#dbe3db","#263d34"],["#e5dce6","#49394b"],["#dce3e9","#283a4a"]];
+  const [background,color]=palettes[Array.from(c.title).reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%palettes.length];
+  return <div style={{background,color}} className="flex min-h-32 flex-col justify-center border-l-4 border-current px-5 py-6">
+    <strong translate="no" className={quote?"text-lg font-semibold leading-relaxed":"text-base font-semibold"}>{c.title}</strong>
+    {c.subtitle && <small className="mt-3 line-clamp-2">{c.subtitle}</small>}
   </div>;
 }
 
@@ -69,11 +70,11 @@ export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(
         <button type="button" onClick={()=>setActive(src?{...item,candidate:{...c,coverUrl:src}}:item)} title={c.title} className="block w-full text-left [&>div:first-child]:w-full">
         {image ? <div className="w-full"><img src={src.startsWith("/samples/")?src.replace(/\.webp$/, ".thumb.webp"):src} alt={c.title} loading={index<2?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           style={{aspectRatio:"auto "+(Number(c.attributes.width)||1)+" / "+(Number(c.attributes.height)||1)}} width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
-          ref={node=>{if(node?.complete && node.naturalWidth)measured.current.set(item.id,node.naturalHeight/node.naturalWidth);}} onLoad={e=>{const im=e.currentTarget;measured.current.set(item.id,im.naturalHeight/im.naturalWidth);}} onError={()=>setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src))} className="block h-auto w-full" /></div> :
+          ref={node=>{if(node?.complete && node.naturalWidth)measured.current.set(item.id,node.naturalHeight/node.naturalWidth);}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth<8 || im.naturalHeight<8){setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src));return;}measured.current.set(item.id,im.naturalHeight/im.naturalWidth);}} onError={()=>setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src))} className="block h-auto w-full" /></div> :
           <TypeCover item={item}/>}
         </button>
         {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}
-        {image && <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
+        {image && <p className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white ${c.kind==="video"?"opacity-100":"opacity-0"} group-focus-within:opacity-100 group-hover:opacity-100`}><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
         {onDismiss && <button title="관심 없음" aria-label={"관심 없음 · "+c.title} className="absolute right-12 top-2 rounded-full bg-bg/95 px-2 py-2 text-xs md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" onClick={()=>void onDismiss(item).catch(()=>setError("비추천을 저장하지 못했어요."))}>관심 없음</button>}
         <button title="좋아요 · 나의 세계에 픽" className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-lg shadow-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 disabled:opacity-100" disabled={saved.has(item.id)||pending.has(item.id)} aria-label={(locale==="ko"?"픽하기 · ":"Pick · ")+c.title} onClick={()=>pick(item)}>{saved.has(item.id)?"✓":pending.has(item.id)?"…":"+"}</button>
       </article>;

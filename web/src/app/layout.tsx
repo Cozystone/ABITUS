@@ -1,3 +1,4 @@
+import { getLocale } from "@/lib/i18n-server";
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
@@ -24,9 +25,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${interTight.variable} ${geistMono.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang={await getLocale()} className={`${inter.variable} ${interTight.variable} ${geistMono.variable} ${serif.variable}`} suppressHydrationWarning>
       <body className="min-h-screen font-sans">{children}</body>
     </html>
   );
