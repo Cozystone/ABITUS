@@ -25,8 +25,13 @@ export async function GET(req:Request) {
     const day = Math.floor(Date.now()/86400000);
     const q=terms[(day+seed+page)%terms.length], offset=Math.floor(page/terms.length)*8;
     const scene=["coastal landscape","mountain landscape","street photography","city at dusk","river landscape"][(day+seed+page)%5];
+    // Regional context affects one photo source on alternate pages.
+    const country = req.headers.get("x-vercel-ip-country")?.toUpperCase();
+    const region = country && /^[A-Z]{2}$/.test(country)
+      ? new Intl.DisplayNames(["en"], { type:"region", fallback:"none" }).of(country) : undefined;
+    const sceneQuery = region && (page+seed)%2===0 ? region+" "+scene : scene;
     const requests=[];
-    if(group!=="culture")requests.push(searchCommons(q,8,offset),openversePhotos(scene,8,1+offset/8),searchArtic(q,8,offset));
+    if(group!=="culture")requests.push(searchCommons(q,8,offset),openversePhotos(sceneQuery,8,1+offset/8),searchArtic(q,8,offset));
     if(group!=="pictures")requests.push(searchOpenLibrary(q,4,offset/2),searchCommons(q+" film poster",4,offset/2),...(offset===0?[searchWikipedia(q,4),searchMusic(q,4),searchFilms(q,3),searchYouTube(user.workspaceId,{q},3)]:[]));
     const results=await Promise.allSettled(requests);
     if (results.every(r=>r.status==="rejected")) throw new ApiError(503,"자료를 불러오지 못했어요.");
