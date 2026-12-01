@@ -6,7 +6,6 @@ import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import { medium } from "@/lib/engine/medium-affinity";
 import { editorialCover } from "@/components/gallery/VisualPanel";
-import { metadataText } from "@/lib/display-metadata";
 import { CatalogViewer } from "@/components/search/CatalogViewer";
 import { balanceTiles, type Tile } from "@/lib/palette";
 
@@ -15,12 +14,12 @@ function TypeCover({item}:{item:Tile}) {
   return <div className="relative isolate flex h-full flex-col justify-end overflow-hidden p-5 text-white">
     <img src={editorialCover(c.kind+c.title)} alt="" aria-hidden className="absolute inset-0 -z-20 size-full object-cover"/>
     <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10"/>
-    <strong className="serif line-clamp-3 text-xl leading-tight">{c.title}</strong>
+    <strong className="line-clamp-2 text-sm font-medium leading-snug">{c.title}</strong>
     {c.subtitle && <small className="mt-2 truncate">{c.subtitle}</small>}
   </div>;
 }
 
-export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?:boolean; items:Tile[]; onPick:(item:Tile)=>Promise<void>; onDismiss?:(item:Tile)=>Promise<void> }) {
+export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(item:Tile)=>Promise<void>; onDismiss?:(item:Tile)=>Promise<void> }) {
   const {locale,kind}=useT();
   const [active,setActive]=useState<Tile|null>(null);
   const [pending,setPending]=useState<Set<string>>(new Set());
@@ -39,18 +38,16 @@ export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?
 
       const ratio=Number(c.attributes.height)/Number(c.attributes.width);
       const height=Number.isFinite(ratio) && ratio>0 ? ratio : c.kind==="video"?0.65:1;
-      const span=Math.round(Math.max(0.6,Math.min(1.8,height))*16)+(catalog?3:0);
+      const span=Math.round(Math.max(0.6,Math.min(1.8,height))*16);
       return <article style={{gridRow:"span "+span}} key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
         <button type="button" onClick={()=>setActive(item)} title={c.title} className="flex size-full flex-col text-left [&>div:first-child]:w-full">
         {image ? <div className="relative min-h-0 w-full flex-1"><img src={c.coverUrl?.startsWith("/samples/")?c.coverUrl.replace(/\.webp$/, ".thumb.webp"):c.coverUrl} alt={c.title} loading={index<5?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
           ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className="absolute inset-0 block size-full object-contain" /></div> :
           <TypeCover item={item}/>}
-        {image && (catalog || ["person","artist"].includes(c.kind)) && <div className="px-3 py-2"><strong className="block truncate">{c.title}</strong><small className="block truncate text-ink-2">{metadataText(c.subtitle,locale,c.attributes.descriptionKo)}</small></div>}
-        {c.attributes.isBook===true && typeof c.attributes.firstSentence==="string" && <blockquote className="serif px-4 py-3">“{c.attributes.firstSentence}”</blockquote>}
         </button>
-        {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}
-        {image && !catalog && <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
+        {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}
+        {image && <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
         {onDismiss && <button title="관심 없음" aria-label={"관심 없음 · "+c.title} className="absolute right-12 top-2 rounded-full bg-bg/95 px-2 py-2 text-xs md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" onClick={()=>void onDismiss(item).catch(()=>setError("비추천을 저장하지 못했어요."))}>관심 없음</button>}
         <button title="좋아요 · 나의 세계에 픽" className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-lg shadow-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 disabled:opacity-100" disabled={saved.has(item.id)||pending.has(item.id)} aria-label={(locale==="ko"?"픽하기 · ":"Pick · ")+c.title} onClick={()=>pick(item)}>{saved.has(item.id)?"✓":pending.has(item.id)?"…":"+"}</button>
       </article>;

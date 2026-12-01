@@ -52,6 +52,7 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
           :c.coverUrl ? <img src={c.coverUrl} alt={c.title} className="mx-auto max-h-[77vh] w-full rounded-xl object-contain"/>:<VisualPanel seed={c.title}/>}</div>
         <div><small>{c.provider}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{metadataText(c.subtitle,locale,c.attributes.descriptionKo)}</p><ItemExplanation key={item.id+locale} locale={locale} candidate={c}/>
         {c.description && c.description!==c.subtitle && <p className="my-3 text-sm">{metadataText(c.description,locale)}</p>}
+        {typeof c.attributes.firstSentence==="string" && <blockquote className="my-4 border-l-2 border-line pl-3 text-sm">{c.attributes.firstSentence}</blockquote>}
         <div className="my-4 flex flex-wrap gap-2">{topics.map(t=><Link key={t} className="chip" href={"/w/search?q="+encodeURIComponent(t)} onClick={onClose}>{t}</Link>)}</div>
         <button className="btn btn-primary" onClick={()=>void onPick(item).then(()=>setMessage("픽했어요.")).catch(()=>setMessage("다시 시도하세요."))}>픽하기</button>
         {c.providerUrl && <a className="chip ml-2" href={c.providerUrl} target="_blank" rel="noreferrer">{c.attributes.isBook?"책 보기":"원본 열기"} ↗</a>}<span role="status">{message}</span></div>
