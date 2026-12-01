@@ -6,7 +6,8 @@
 | Synthetic-user simulator | **GREEN** | `lib/sim/`, `pnpm simulate:users`; 5,000 people in under a minute, no cost |
 | New ranker on home and palette | **GREEN (synthetic)** · **YELLOW (no real-person evaluation, owner's archive not tried)** | full home wall, top 12, held-out world: nDCG 54.5 → 66.3, interests covered 84.7 → 92.7%, works outside every interest 41.1 → 23.7%. Harsher world: 46.0 → 60.8, 82.2 → 91.2%, 49.6 → 28.7%. Without the unseen side: 71.5 / 64.4. |
 | Regression | **YELLOW** | unit 151/151; e2e ui + gates 23 of 24. GATE M fails: it expects the old search results, which `/w/search` no longer renders (`CatalogResults`). One pre-existing lint error in `app/w/home/page.tsx` (`Date.now()` in render). |
-| Not done | — | which words are asked of providers is unchanged (top 8 by weight, one per page); the home wall's unseen share is fixed at 15% and ignores the Discover slider; not pushed, not deployed |
+| Not done | — | which words are asked of providers is unchanged (top 8 by weight, one per page); the home wall's unseen share is fixed at 15% and ignores the Discover slider; — |
+| Production | **GREEN (anonymous read-only checks)** | commit `632fb2e` pushed to GitHub and deployed to https://motive-blue.vercel.app; landing and login 200, `/w/home` redirects to login, `/api/palette` and `/api/daily` 401, unknown `/@handle` 404, status ok. The signed-in home was not looked at. |
 
 ---
 
