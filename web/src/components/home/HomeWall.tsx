@@ -5,21 +5,17 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import { medium } from "@/lib/engine/medium-affinity";
+import { editorialCover } from "@/components/gallery/VisualPanel";
 import { CatalogViewer } from "@/components/search/CatalogViewer";
 import { balanceTiles, type Tile } from "@/lib/palette";
 
-const coverThemes = [
-  {background:"radial-gradient(ellipse at 105% 0%, #ffb17c 0 28%, transparent 29%),linear-gradient(130deg,#772d37,#b74f49)",color:"#fff5df"},
-  {background:"repeating-radial-gradient(ellipse at 100% 110%,transparent 0 14px,#c1f1c524 15px 16px),#244744",color:"#eeffe1"},
-  {background:"linear-gradient(151deg,transparent 0 67%,#c1adcc 67% 78%,#998ba5 78%),#e6dded",color:"#352a44"},
-  {background:"radial-gradient(circle at 83% 120%,#fbb848 0 36%,transparent 36.5%),#23395c",color:"#faf1d3"},
-];
 function TypeCover({item}:{item:Tile}) {
   const c=item.candidate;
-  const hash=Array.from(c.title).reduce((n,v)=>(n*31+v.charCodeAt(0))>>>0,0);
-  return <div style={coverThemes[hash%coverThemes.length]} className="flex min-h-44 flex-col justify-end gap-3 px-5 pb-6 pt-14">
-    <strong className="serif line-clamp-4 text-2xl font-medium leading-tight">{c.title}</strong>
-    {c.subtitle && <small className="line-clamp-1 opacity-80">{c.subtitle}</small>}
+  return <div className="relative isolate flex h-full flex-col justify-end overflow-hidden p-5 text-white">
+    <img src={editorialCover(c.kind+c.title)} alt="" aria-hidden className="absolute inset-0 -z-20 size-full scale-150 object-cover blur-md"/>
+    <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10"/>
+    <strong className="serif line-clamp-3 text-xl leading-tight">{c.title}</strong>
+    {c.subtitle && <small className="mt-2 truncate">{c.subtitle}</small>}
   </div>;
 }
 
@@ -36,15 +32,18 @@ export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?
     catch { setError(locale==="ko"?"담지 못했어요.":"Could not save."); }
     finally { setPending(prev=>{const next=new Set(prev);next.delete(item.id);return next;}); }
   }
-  return <><div className="columns-2 gap-3 md:columns-3 xl:columns-4 2xl:columns-5">
+  return <><div className="stable-wall">
     {items.map((item,index)=>{
       const c=item.candidate, type=medium(c.kind), image=!!c.coverUrl && !broken.has(item.id);
 
-      return <article key={item.id} className="group relative mb-3 inline-block w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
-        <button type="button" onClick={()=>setActive(item)} title={c.title} className="block w-full text-left">
+      const ratio=Number(c.attributes.height)/Number(c.attributes.width);
+      const height=Number.isFinite(ratio) && ratio>0 ? ratio : c.kind==="video"?0.65:1;
+      const span=Math.round(Math.max(0.6,Math.min(1.8,height))*16)+(catalog?3:0);
+      return <article style={{gridRow:"span "+span}} key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
+        <button type="button" onClick={()=>setActive(item)} title={c.title} className="flex size-full flex-col text-left [&>div:first-child]:w-full">
         {image ? <img src={c.coverUrl?.startsWith("/samples/")?c.coverUrl.replace(/\.webp$/, ".thumb.webp"):c.coverUrl} alt={c.title} loading={index<5?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
-          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className={["person","artist"].includes(c.kind)?"mx-auto my-5 aspect-square w-3/5 rounded-full object-cover":"block h-auto w-full"} /> :
+          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className={["person","artist"].includes(c.kind)?"mx-auto my-auto aspect-square max-h-[65%] w-3/5 rounded-full object-cover":"block min-h-0 w-full flex-1 object-contain"} /> :
           <TypeCover item={item}/>}
         {image && (catalog || ["person","artist"].includes(c.kind)) && <div className="px-3 py-2"><strong className="block truncate">{c.title}</strong><small className="block truncate text-ink-2">{c.subtitle}</small></div>}
         {c.attributes.isBook===true && typeof c.attributes.firstSentence==="string" && <blockquote className="serif px-4 py-3">“{c.attributes.firstSentence}”</blockquote>}
@@ -60,7 +59,7 @@ export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?
 
 export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hiddenTitles:string[];initial:Tile[];version:string;workspace:string;personal:boolean}) {
   const [hidden,setHidden]=useState(()=>new Set(hiddenTitles));
-  const [first,setFirst]=useState(initial);
+  const [first]=useState(initial);
   const [batches,setBatches]=useState<Tile[][]>([]);
   const [more,setMore]=useState(true);
   const [error,setError]=useState("");
@@ -94,7 +93,7 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
       if(saved?.version===version && saved.share===share && Array.isArray(saved.ids)){
         const index=new Map(initial.map(it=>[it.id,it]));
         const matches=saved.ids.map((id:string)=>index.get(id)).filter(Boolean);
-        if(matches.length && matches.length===saved.ids.length){setFirst(matches);return;}
+        if(matches.length && matches.length===saved.ids.length && matches.every((m:Tile)=>first.some(it=>it.id===m.id))){return;}
       }
     }catch{}
     ranked.current??=api("/api/discover",{method:"POST",json:{surface:"home",unseenShare:share}});
@@ -102,7 +101,12 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
       if(!live || !r.items.length || touched.current)return;
       const combined=balanceTiles(r.items);
       if(!combined.length)return;
-      setFirst(combined);
+      const fresh=combined.filter(it=>{
+        const key=it.candidate.title.trim().toLowerCase();
+        if(seen.current.has(key) || first.some(t=>t.candidate.title.trim().toLowerCase()===key))return false;
+        seen.current.add(key);return true;
+      });
+      if(fresh.length)setBatches(prev=>[...prev,fresh]);
       try{localStorage.setItem(cacheKey,JSON.stringify({version,share,ids:combined.map(it=>it.id)}));}catch{}
     }).catch(()=>{});
     return ()=>{live=false;};

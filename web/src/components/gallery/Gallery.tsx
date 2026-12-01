@@ -5,6 +5,7 @@
  * popover; multi-select; quick save to board; click opens the contextual panel. Shows a curated, dismissible sample
  * world when the archive is empty.
  */
+import { VisualPanel } from "./VisualPanel";
 import { useEffect, useMemo, useState } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
@@ -207,9 +208,9 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
       )}
 
       {list.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="t-title">{q || kind ? "—" : t("gallery.empty.title")}</p>
-        </div>
+        <VisualPanel seed="gallery">
+          <p className="t-title">{q || kind ? "다른 조건으로 찾아보세요" : t("gallery.empty.title")}</p>
+        </VisualPanel>
       ) : (
         <Masonry items={items} gap={24} targetColumn={248} />
       )}

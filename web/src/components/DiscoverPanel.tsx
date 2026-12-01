@@ -1,4 +1,5 @@
 "use client";
+import { VisualPanel } from "@/components/gallery/VisualPanel";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
@@ -40,9 +41,10 @@ export function DiscoverPanel({initialItems,personal=false}:{initialItems:Tile[]
   }
   function move(step:number){interacted.current=true;setAt(i=>Math.max(0,Math.min(items.length-1,i+step)));}
   return <section data-testid="discover-panel" onKeyDown={e=>{if(e.target instanceof HTMLInputElement)return;if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1);}}>
+    {!c && <VisualPanel seed="discover"/>}
     {c && <article className="grid overflow-hidden rounded-xl bg-surface-2 md:grid-cols-[1.5fr_1fr]" data-testid="discover-item">
       <div className="grid h-[46vh] min-h-64 place-items-center bg-surface md:h-[58vh]">
-        {c.coverUrl?<img src={c.coverUrl} alt={c.title} className="h-full max-h-[58vh] w-full object-contain" referrerPolicy="no-referrer"/>:<p className="serif line-clamp-6 max-w-md p-7 text-3xl">{c.description||c.title}</p>}
+        {c.coverUrl?<img src={c.coverUrl} alt={c.title} onError={e=>{e.currentTarget.onerror=null;if(!e.currentTarget.src.endsWith("/samples/wave.thumb.webp")){e.currentTarget.src="/samples/wave.thumb.webp";e.currentTarget.alt="";e.currentTarget.style.filter="blur(10px)";}}} className="h-full max-h-[58vh] w-full object-contain" referrerPolicy="no-referrer"/>:<VisualPanel seed={c.title}><p className="serif line-clamp-6 max-w-md p-7 text-3xl">{c.description||c.title}</p></VisualPanel>}
       </div><div className="flex flex-col justify-between gap-8 p-6 lg:p-10">
         <div className="flex justify-between text-sm text-ink-3"><span>{kind(c.kind)}</span><span>{at+1} / {items.length}</span></div>
         <div><h2 className="display text-3xl font-semibold">{c.title}</h2><p className="mt-2 text-ink-2">{c.subtitle}</p>
