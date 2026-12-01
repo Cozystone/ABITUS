@@ -62,12 +62,18 @@ export function DiscoverPanel({ initialItems = [] }: { initialItems?: Item[] }) 
   }
 
   async function respond(id: string, action: "save" | "dismiss" | "tried") {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+    setBusy(true);
     try {
       const r = await api<{ ok: true; entityId: string | null }>("/api/discover?action=respond", { method: "POST", json: { id, action } });
-      if (action === "save" && r.entityId) router.refresh();
+      setItems((prev) => prev.filter((i) => i.id !== id));
+      if (action === "save" && r.entityId) {
+        setNote(ko ? "담았어요." : "Saved.");
+        router.refresh();
+      }
     } catch {
       setNote(t("common.error"));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -87,29 +93,31 @@ export function DiscoverPanel({ initialItems = [] }: { initialItems?: Item[] }) 
           {note}
         </p>
       )}
-      <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-9 md:grid-cols-3 lg:grid-cols-4">
+      <ul className="mt-8 columns-2 gap-4 md:columns-3 lg:columns-4">
         {items.map((it) => {
           const c = it.candidate;
           const field = KIND_FIELDS[c.kind] ?? KIND_FIELDS.object;
           return (
-            <li key={it.id} data-testid="discover-item" data-role={it.role}>
+            <li className="mb-7 inline-block w-full break-inside-avoid align-top" key={it.id} data-testid="discover-item" data-role={it.role}>
               {c.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.coverUrl} alt="" className="aspect-square w-full rounded-[var(--r-2)] object-cover" loading="lazy" referrerPolicy="no-referrer" />
-              ) : (
+                <img src={c.coverUrl} alt="" className={`w-full rounded-[var(--r-2)] object-cover ${c.kind === "video" ? "aspect-video" : c.kind === "music" || c.kind === "album" ? "aspect-square" : "h-auto"}`} loading="lazy" referrerPolicy="no-referrer" />
+              ) : c.kind === "text" ? null : (
                 <div className="flex aspect-square w-full items-start overflow-hidden rounded-[var(--r-2)] p-4" style={{ background: field.bg, color: field.fg }}>
                   <span className="display font-bold" style={{ fontSize: 22, lineHeight: 1.08, display: "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                     {c.title}
                   </span>
                 </div>
               )}
-              <div className="mt-2.5 truncate text-[15px] font-semibold leading-5 tracking-[-0.01em]">{c.title}</div>
+              {(c.coverUrl || c.kind === "text") && <div className={c.kind === "text" ? "serif mt-3 text-lg leading-snug" : "mt-2 line-clamp-2 text-sm font-semibold"}>{c.title}</div>}
+              {c.kind === "text" && c.description && <p className="serif mt-2 line-clamp-5 text-sm leading-relaxed">{c.description}</p>}
+              {c.providerUrl && /^https?:\/\//.test(c.providerUrl) && <a className="t-small text-ink-3 hover:underline" href={c.providerUrl} target="_blank" rel="noreferrer">{String(c.attributes.credit || c.provider)}</a>}
               {(c.subtitle || c.year) && <div className="t-small truncate text-ink-2">{[c.subtitle, c.year].filter(Boolean).join(", ")}</div>}
               <div className="mt-2.5 flex flex-wrap gap-1.5">
-                <button className="chip" onClick={() => respond(it.id, "save")} data-testid="discover-save">
+                <button className="chip" disabled={busy} onClick={() => respond(it.id, "save")} data-testid="discover-save">
                   {ko ? "담기" : "Keep"}
                 </button>
-                <button className="chip" onClick={() => respond(it.id, "dismiss")} data-testid="discover-dismiss">
+                <button className="chip" disabled={busy} onClick={() => respond(it.id, "dismiss")} data-testid="discover-dismiss">
                   {t("daily.skip")}
                 </button>
               </div>

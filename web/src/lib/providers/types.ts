@@ -60,7 +60,9 @@ const lastCall = new Map<string, number>();
 export async function rateLimit(host: string, minIntervalMs: number): Promise<void> {
   const now = Date.now();
   const prev = lastCall.get(host) ?? 0;
-  const wait = prev + minIntervalMs - now;
+  const next = Math.max(now, prev + minIntervalMs);
+  lastCall.set(host, next);
+  const wait = next - now;
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastCall.set(host, Date.now());
+
 }

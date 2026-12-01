@@ -160,11 +160,27 @@ export async function searchWikipedia(q: string, limit = 5): Promise<EntityCandi
     });
 }
 
+/** Open Access images with an explicit public-domain flag on the object record. */
+export async function searchMet(q: string, limit: number): Promise<EntityCandidate[]> {
+  const base = "https://collectionapi.metmuseum.org/public/collection";
+  const result = await fetchJson<{ objectIDs?: number[] }>(`${base}/v1.1/search?hasImages=true&isPublicDomain=true&q=${encodeURIComponent(q)}&limit=${limit}`, {}, 4500, 0);
+  const records = await Promise.allSettled((result.objectIDs ?? []).slice(0, limit).map(id =>
+    fetchJson<{ objectID: number; title: string; primaryImageSmall: string; isPublicDomain: boolean; artistDisplayName: string; objectURL: string }>(`${base}/v1/objects/${id}`, {}, 4500, 0)));
+  return records.flatMap(record => {
+    if (record.status !== "fulfilled") return [];
+    const a = record.value;
+    if (!a.isPublicDomain || !a.primaryImageSmall || !a.title) return [];
+    return [{ kind: "artwork", title: a.title, subtitle: a.artistDisplayName || undefined, externalIds: { met: String(a.objectID) },
+      attributes: { credit: "The Metropolitan Museum of Art, CC0", source: a.objectURL }, coverUrl: a.primaryImageSmall,
+      provider: "met", providerUrl: a.objectURL, confidence: 0.6 }];
+  });
+}
+
 /** Pictures for a word from every open source at once; each source gives a few so no one of them fills the answer. */
 export async function openPictures(q: string, each = 3): Promise<EntityCandidate[]> {
-  const [art, commons, cma] = await Promise.all([quiet(searchArtic(q, each + 1)), quiet(searchCommons(q, each + 2)), quiet(searchCleveland(q, each + 1))]);
+  const [art, commons, cma, met] = await Promise.all([quiet(searchArtic(q, each + 1)), quiet(searchCommons(q, each + 2)), quiet(searchCleveland(q, each + 1)), quiet(searchMet(q, each))]);
   const out: EntityCandidate[] = [];
-  for (let i = 0; i < each; i++) for (const list of [commons, art, cma]) if (list[i]) out.push(list[i]);
+  for (let i = 0; i < each; i++) for (const list of [commons, met, art, cma]) if (list[i]) out.push(list[i]);
   return out;
 }
 

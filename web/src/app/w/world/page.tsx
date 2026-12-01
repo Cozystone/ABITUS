@@ -5,6 +5,9 @@ import { aiStatus } from "@/lib/ai/providers";
 import { predicateLabel } from "@/lib/ontology/predicates";
 import { WorldHeader } from "@/components/world/WorldHeader";
 import { VIEWS, type ViewId } from "@/components/world/views";
+import { recentRecommendations } from "@/lib/services/discover";
+import type { EntityCandidate } from "@/lib/providers/types";
+import { GalleryPicks } from "@/components/gallery/GalleryPicks";
 import { Gallery } from "@/components/gallery/Gallery";
 import { CanvasEditor } from "@/components/canvas/CanvasEditor";
 import { GraphView, type GraphData } from "@/components/graph/GraphView";
@@ -27,8 +30,11 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
   let body: React.ReactNode = null;
   if (view === "gallery") {
     const entities = sp.q || sp.kind ? await listEntities(user.workspaceId, { q: sp.q, kind: sp.kind, limit: 400 }) : all;
+    const showPicks = !sp.q && !sp.kind && all.length > 0;
+    const picks = showPicks ? await recentRecommendations(user.workspaceId, 48) : [];
     body = (
       <div className="px-4 py-4 md:px-6">
+        {showPicks && <GalleryPicks kept={all.map(item => item.title)} initial={picks.map(p => ({ id: p.id, candidate: p.candidate as unknown as EntityCandidate }))} />}
         <Suspense>
           <Gallery key={`${sp.q ?? ""}|${sp.kind ?? ""}`} initial={entities} q={sp.q} kind={sp.kind} />
         </Suspense>

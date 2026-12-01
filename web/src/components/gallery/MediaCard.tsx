@@ -8,6 +8,7 @@
  *  - anything without an image: a typographic cover — a flat colour field per kind with the title set large
  * Hover reveals the two actions (select, to board). Images blur up only while they are actually loading.
  */
+import { useState } from "react";
 import { KIND_FIELDS } from "@/lib/client";
 import { useT } from "@/components/shell/ShellContext";
 import type { Entity } from "@/lib/db/schema";
@@ -23,6 +24,8 @@ export function isTextKind(e: Pick<CardEntity, "kind">): boolean {
 /** Media aspect (height / width) known before paint: real dimensions, else a per-kind default (also for typographic covers). */
 export function cardRatio(e: CardEntity): number | null {
   if (isTextKind(e)) return null;
+  if (e.coverUrl && e.kind === "video") return 9 / 16;
+  if (e.coverUrl && (e.kind === "music" || e.kind === "album")) return 1;
   const a = e.attributes as { width?: number; height?: number };
   if (e.coverUrl && a.width && a.height) return Math.min(1.9, Math.max(0.45, a.height / a.width));
   if (e.coverUrl) return e.kind === "film" ? 1.5 : e.kind === "music" || e.kind === "album" || e.kind === "artist" ? 1 : e.kind === "video" ? 0.5625 : 1.25;
@@ -53,6 +56,8 @@ export function captionHeight(e: CardEntity): number {
 
 export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickSave, selectable, note }: { e: CardEntity; width: number; selected?: boolean; onOpen: () => void; onToggleSelect?: () => void; onQuickSave?: () => void; selectable?: boolean; /** why this item is shown (search, suggestions) */ note?: string }) {
   const { t, kind, locale } = useT();
+  const [failedCover, setFailedCover] = useState<string | null>(null);
+  const showCover = !!e.coverUrl && failedCover !== e.coverUrl;
   const text = cardText(e);
   const ratio = cardRatio(e);
   const mediaHeight = ratio != null ? Math.round(width * ratio) : undefined;
@@ -68,11 +73,11 @@ export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickS
   return (
     <article className="group relative flex h-full flex-col" data-testid="media-card" data-kind={e.kind} data-sample={e.sample ? "true" : undefined}>
       <button className="flex min-h-0 flex-1 flex-col text-left outline-none" onClick={onOpen} aria-label={`${kind(e.kind)}: ${e.title}`}>
-        {e.coverUrl ? (
+        {showCover ? (
           <div className={`relative w-full overflow-hidden rounded-[var(--r-2)] bg-surface-2 ${selected ? "outline outline-2 outline-offset-2 outline-accent" : ""}`} style={{ height: mediaHeight }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={e.coverUrl}
+              src={e.coverUrl ?? undefined}
               alt=""
               width={width}
               height={mediaHeight}
@@ -85,9 +90,7 @@ export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickS
               onLoad={(ev) => {
                 ev.currentTarget.dataset.loaded = "true";
               }}
-              onError={(ev) => {
-                ev.currentTarget.dataset.loaded = "true";
-              }}
+              onError={() => setFailedCover(e.coverUrl)}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -121,7 +124,7 @@ export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickS
           </div>
         )}
         <div className="flex-none px-0.5 pt-2">
-          {(e.coverUrl || quote) && <div className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]">{quote ? author || t("card.quote") : e.title}</div>}
+          {(showCover || quote) && <div className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]">{quote ? author || t("card.quote") : e.title}</div>}
           <div className="truncate text-[12px] leading-4 text-ink-3">
             {e.kind === "experience" ? `${t("card.lived")}, ${dateText}` : meta}
             {!quote && e.coverUrl && author ? ` — ${author}` : ""}

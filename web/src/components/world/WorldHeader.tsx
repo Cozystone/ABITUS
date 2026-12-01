@@ -34,9 +34,9 @@ export function WorldHeader({ view, count }: { view: ViewId; count: number }) {
             </Link>
           ))}
         </nav>
-        <p className="t-small ml-auto hidden whitespace-nowrap text-ink-3 lg:block">
+        {view !== "gallery" && <p className="t-small ml-auto hidden whitespace-nowrap text-ink-3 lg:block">
           {t("world.count", { n: count })}
-        </p>
+        </p>}
       </div>
     </div>
   );

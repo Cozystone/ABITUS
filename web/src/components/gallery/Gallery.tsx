@@ -97,10 +97,8 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
     () =>
       list.map((e, i) => {
         const text = cardText(e);
-        // rhythm: landscape images always feature; every seventh image features too when it is large enough to hold
-        // two columns without going soft (a 250 px sleeve thumbnail stays small)
         const natural = (e.attributes as { width?: number }).width ?? 0;
-        const feature = cardFeature(e) || (!!e.coverUrl && natural >= 560 && i % 7 === 3);
+        const feature = (e.kind === "image" || e.kind === "artwork") && (cardFeature(e) || natural >= 560) && i % 4 === 0;
         const quote = e.kind === "text" && !!(e.attributes as { isQuote?: boolean }).isQuote;
         return {
           id: e.id,

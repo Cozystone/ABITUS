@@ -14,7 +14,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import { newId } from "@/lib/ids";
-import { searchWikidata, relatedByProperty, releaseGroupsByArtist } from "@/lib/providers";
+import { searchMusic, searchWikidata, relatedByProperty, releaseGroupsByArtist } from "@/lib/providers";
 import type { EntityCandidate } from "@/lib/providers";
 import type { DiscoverMode, Entity } from "@/lib/db/schema";
 import { loadWorld, type EThing } from "@/lib/engine";
@@ -201,6 +201,10 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
   threads.forEach(([tag, ts], i) => {
     const evidence = { entityIds: ts.slice(0, 12).map((t) => t.id), detail: `word: ${tag}` };
     routes.push({ mode: "cross_domain", unseen: false, weight: 0.85 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → pictures`, evidence, fetch: () => openPictures(inContext(tag, ts), 3) });
+    if (i === 0 && ts.some((thing) => thing.kind === "music" || thing.kind === "album")) {
+      routes.push({ mode: "cross_domain", unseen: false, weight: 0.85, reason: `Music linked to ${tag}`, evidence,
+        fetch: async () => (await searchMusic(tag, 3)).filter((candidate) => candidate.kind === "album" || candidate.kind === "music") });
+    }
     routes.push({ mode: "cross_domain", unseen: false, weight: 0.8 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → writing`, evidence, fetch: () => openWriting(tag, 2) });
   });
 
