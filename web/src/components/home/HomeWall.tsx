@@ -1,6 +1,6 @@
 "use client";
 
-import {preferences,readLight,lightDistance,tasteScore} from "@/lib/taste-lens";
+import {preferences,remember,sceneWords,tasteScore} from "@/lib/taste-lens";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
@@ -66,7 +66,7 @@ export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(
       const verified=covers[c.externalIds.wikidata];
       const src=(!broken.has(item.id) && c.coverUrl) || verified;
       const image=src && !broken.has(item.id+"|"+src);
-      return <article key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
+      return <article key={item.id} className="group relative w-full break-inside-avoid [content-visibility:auto] [contain-intrinsic-block-size:auto_250px] overflow-hidden rounded-xl bg-surface-2 align-top">
         <button type="button" onClick={()=>setActive(src?{...item,candidate:{...c,coverUrl:src}}:item)} title={c.title} className="block w-full text-left [&>div:first-child]:w-full">
         {image ? <div className="w-full"><img src={src.startsWith("/samples/")?src.replace(/\.webp$/, ".thumb.webp"):src} aria-label={c.title} alt="" loading={index<2?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           style={{aspectRatio:"auto "+(Number(c.attributes.width)||1)+" / "+(Number(c.attributes.height)||1)}} width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
@@ -155,17 +155,11 @@ export function HomeWall({seed,initial,version,workspace,personal,hiddenTitles}:
         if(seen.current.has(title) || first.some(x=>x.candidate.title.toLowerCase().trim()===title))return false;
         seen.current.add(title);return true;
       });
-      const prefs=preferences(workspace);
-      if(prefs.length && fresh.length){
-        const tones=prefs.filter(p=>p.light).slice(0,4);
-        const scored=await Promise.all(fresh.slice(0,20).map(async t=>{
-          const v=tones.length?await Promise.race([readLight(t.candidate.coverUrl),new Promise<null>(resolve=>setTimeout(()=>resolve(null),200))]):null;
-          const color=v?Math.max(0,...tones.map((p,i)=>(1-lightDistance(v,p.light!))/(1+i*0.2))):0;
-          return {t,score:tasteScore(t,prefs)+color};
-        }));
-        const ordered=balanceTiles([...scored.sort((a,b)=>b.score-a.score).map(r=>r.t),...fresh.slice(20)]);
-        setBatches(prev=>[...prev,ordered]);
-      }else if(fresh.length)setBatches(prev=>[...prev,fresh]);
+      if(fresh.length){
+        const prefs=preferences(workspace);
+        fresh.sort((a,b)=>tasteScore(b,prefs)-tasteScore(a,prefs));
+        setBatches(prev=>[...prev,balanceTiles(fresh)]);
+      }
       return r.hasMore;
       }));
       if(results.every(r=>r.status==="rejected"))throw new Error();
@@ -185,6 +179,9 @@ export function HomeWall({seed,initial,version,workspace,personal,hiddenTitles}:
     touched.current=true;
     if(item.id.startsWith("rec_"))await api("/api/discover?action=respond",{method:"POST",json:{id:item.id,action:"save"}});
     else await api("/api/pick",{method:"POST",json:{candidate:item.candidate}});
+    remember(workspace,{terms:[...sceneWords(item)].slice(0,12),light:null});
+    const prefs=preferences(workspace);
+    reserve.current.sort((a,b)=>tasteScore(b,prefs)-tasteScore(a,prefs));
   }
   async function dismiss(item:Tile) {
     const key=item.candidate.title.trim().toLowerCase();
@@ -197,7 +194,7 @@ export function HomeWall({seed,initial,version,workspace,personal,hiddenTitles}:
       setHidden(prev=>{const next=new Set(prev);next.delete(key);return next;});throw e;
     }
   }
-  const visible=(items:Tile[])=>items.filter(it=>!hidden.has(it.candidate.title.toLowerCase().trim()));
+  const visible=(items:Tile[])=>items.filter(it=>!it.candidate.attributes.isQuote && !hidden.has(it.candidate.title.toLowerCase().trim()));
   return <section aria-label="취향 팔레트"><PaletteTiles items={visible([...first,...batches.flat()])} onDismiss={dismiss} onPick={pick}/>
     <div ref={sentinel} className="py-3 text-center text-sm text-ink-3">{loading?"불러오는 중…":error?<button onClick={next}>다시 불러오기</button>:null}</div>
   </section>;
