@@ -47,13 +47,13 @@ export function balanceTiles(items: Tile[], hidden: Set<string> = new Set()) {
   }
   return out;
 }
-export function freshOpening(items:Tile[],hidden:Set<string>,seed:number){
+export function freshOpening(items:Tile[],hidden:Set<string>,seed:number,affinity:(work:EntityCandidate)=>number=()=>0){
   let state=seed>>>0;
   const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
-  const pool=items.map((tile,i)=>({tile,rank:i/Math.max(1,items.length)*0.4+random()-(tile.candidate.coverUrl?0.8:0)})).sort((a,b)=>a.rank-b.rank).map(r=>r.tile);
+  const pool=items.map((tile,i)=>({tile,rank:i/Math.max(1,items.length)*0.4+random()-affinity(tile.candidate)-(tile.candidate.coverUrl?0.8:0)})).sort((a,b)=>a.rank-b.rank).map(r=>r.tile);
   const mixed=balanceTiles(pool,hidden);
   let people=0;
-  return mixed.filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2).slice(0,48);
+  return mixed.filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2).slice(0,72);
 }
 export const openingBooks:Tile[]=[
   ["9780141439518","Pride and Prejudice","Jane Austen"],
