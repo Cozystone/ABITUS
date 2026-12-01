@@ -40,6 +40,12 @@ export async function GET(req:Request) {
       const c=list[i], key=c?.title.toLowerCase().trim();
       if (!c || !key || hidden.has(key)) continue;
       hidden.add(key); items.push(catalogTile(c));
+      const sentence=c.attributes.firstSentence;
+      if(c.attributes.isBook && typeof sentence==="string" && sentence.length>=12 && sentence.length<=150 && !hidden.has(sentence.trim().toLowerCase())){
+        hidden.add(sentence.trim().toLowerCase());
+        items.push(catalogTile({...c,title:sentence,subtitle:[c.subtitle,c.title].filter(Boolean).join(" · "),coverUrl:undefined,
+          provider:"openlibrary-excerpt",externalIds:{excerpt:String(c.externalIds.openlibrary)},attributes:{isQuote:true,author:c.subtitle,book:c.title}}));
+      }
     }
     let people=0;
     return {items:balanceTiles(items).filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2),hasMore:lists.some(list=>list.length>0) || page < terms.length-1};
