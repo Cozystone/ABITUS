@@ -158,7 +158,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
             <h2 className="t-title mt-1" data-testid="detail-title">
               {e.title}
             </h2>
-            {e.subtitle && <p className="t-small mt-0.5 text-ink-2">{metadataText(e.subtitle,locale)}</p>}
+            {e.subtitle && <p className="t-small mt-0.5 text-ink-2">{metadataText(e.subtitle,locale,e.attributes.descriptionKo)}</p>}
             {e.description && e.description.trim()!==e.subtitle?.trim() && !text && <p className="t-body mt-3 text-ink-2">{metadataText(e.description,locale)}</p>}
             {e.privacy!=="excluded_from_ai" && <ItemExplanation key={e.id+locale} locale={locale} entityId={e.id}/>}
             {e.tags.length > 0 && (

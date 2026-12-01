@@ -53,7 +53,7 @@ export function DiscoverPanel({initialItems,personal=false}:{initialItems:Tile[]
           <div className="grid size-full place-items-center bg-[repeating-linear-gradient(135deg,transparent,transparent_15px,#8881_16px)] p-10"><span className="max-w-md text-center text-3xl font-medium">{c.title}</span></div>}
       </div><div className="flex flex-col justify-between gap-8 p-6 lg:p-10">
         <div className="flex justify-between text-sm text-ink-3"><span>{kind(c.kind)}</span><span>{at+1} / {items.length}</span></div>
-        <div><h2 className="display text-3xl font-semibold">{c.title}</h2><p className="mt-2 text-ink-2">{metadataText(c.subtitle,locale)}</p><ItemExplanation key={tile.id+locale} locale={locale} candidate={c}/>
+        <div><h2 className="display text-3xl font-semibold">{c.title}</h2><p className="mt-2 text-ink-2">{metadataText(c.subtitle,locale,c.attributes.descriptionKo)}</p><ItemExplanation key={tile.id+locale} locale={locale} candidate={c}/>
         {c.providerUrl && /^https?:\/\//.test(c.providerUrl) && <a className="t-small mt-3 block text-ink-3" href={c.providerUrl} target="_blank" rel="noreferrer">{String(c.attributes.credit||c.provider)} ↗</a>}</div>
         <div className="flex flex-wrap items-center gap-2"><button disabled={busy} className="btn btn-primary" data-testid="discover-save" onClick={()=>respond("save")}>＋ {ko?"픽하기":"Pick"}</button><button disabled={busy} data-testid="discover-dismiss" className="chip" onClick={()=>respond("dismiss")}>{ko?"관심 없음":"Not for me"}</button>
         <button className="chip ml-auto" aria-label="이전" disabled={at===0||busy} onClick={()=>move(-1)}>←</button><button className="chip" aria-label="다음" disabled={at===items.length-1||busy} onClick={()=>move(1)}>→</button></div>

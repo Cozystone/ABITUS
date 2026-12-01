@@ -167,7 +167,7 @@ export async function searchWikidata(query: string, limit = 6): Promise<EntityCa
       }
     }
     const facts: WorldFact[] = [];
-    const attributes: Record<string, unknown> = { instanceOf: instanceLabels };
+    const attributes: Record<string, unknown> = { instanceOf: instanceLabels, descriptionKo:e.descriptions?.ko?.value };
     for (const [p, def] of Object.entries(PROPS)) {
       if (p === "P31" || p === "P279") continue;
       const vals = (claims[p] ?? [])

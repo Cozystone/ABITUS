@@ -50,7 +50,7 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
         <div>{ids.deezer_track && c.coverUrl && <img className="mx-auto mb-3 aspect-square max-h-[38vh] rounded-xl object-contain" src={c.coverUrl} alt={c.title}/>}
           {clip?.id===item.id && clip.url ? <audio key={item.id} controls preload="none" className="w-full" aria-label={c.title+" 미리 듣기"} src={clip.url} onError={()=>setClip({id:item.id,url:null})}/> : embed ? <iframe key={embed} title={c.title+" 플레이어"} src={embed} allow="encrypted-media; fullscreen; autoplay" allowFullScreen className={social?"h-[65vh] w-full rounded-xl":c.kind==="music"?"h-52 w-full rounded-xl":"aspect-video w-full rounded-xl"}/>
           :c.coverUrl ? <img src={c.coverUrl} alt={c.title} className="mx-auto max-h-[77vh] w-full rounded-xl object-contain"/>:<VisualPanel seed={c.title}/>}</div>
-        <div><small>{c.provider}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{metadataText(c.subtitle,locale)}</p><ItemExplanation key={item.id+locale} locale={locale} candidate={c}/>
+        <div><small>{c.provider}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{metadataText(c.subtitle,locale,c.attributes.descriptionKo)}</p><ItemExplanation key={item.id+locale} locale={locale} candidate={c}/>
         {c.description && c.description!==c.subtitle && <p className="my-3 text-sm">{metadataText(c.description,locale)}</p>}
         <div className="my-4 flex flex-wrap gap-2">{topics.map(t=><Link key={t} className="chip" href={"/w/search?q="+encodeURIComponent(t)} onClick={onClose}>{t}</Link>)}</div>
         <button className="btn btn-primary" onClick={()=>void onPick(item).then(()=>setMessage("픽했어요.")).catch(()=>setMessage("다시 시도하세요."))}>픽하기</button>

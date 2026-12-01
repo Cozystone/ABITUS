@@ -10,6 +10,7 @@
  */
 import { useState } from "react";
 import { KIND_FIELDS } from "@/lib/client";
+import { metadataText } from "@/lib/display-metadata";
 import { useT } from "@/components/shell/ShellContext";
 import type { Entity } from "@/lib/db/schema";
 
@@ -120,7 +121,7 @@ export function MediaCard({ e, width, selected, onOpen, onToggleSelect, onQuickS
             <span className="display font-bold" style={{ fontSize: coverType, lineHeight: 1.04, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
               {e.title}
             </span>
-            {(e.subtitle || e.tags.length > 0) && <span className="truncate text-[12px] leading-4 opacity-75">{e.subtitle || e.tags.slice(0, 3).join(", ")}</span>}
+            {(e.subtitle || e.tags.length > 0) && <span className="truncate text-[12px] leading-4 opacity-75">{metadataText(e.subtitle,locale,e.attributes.descriptionKo) || e.tags.slice(0,3).map(t=>metadataText(t,locale)).join(", ")}</span>}
           </div>
         )}
         <div className="flex-none px-0.5 pt-2">
