@@ -8,3 +8,13 @@ test("a saved subject favors related works across media and discounts universal 
   expect(score(pool[1])).toBe(0);
   expect(savedAffinity([],pool)(pool[0])).toBe(0);
 });
+
+test("board neighbors bridge disjoint subjects without promoting disconnected candidates",()=>{
+  const start={id:"a",title:"portrait",tags:[],attributes:{}};
+  const neighbor={id:"b",title:"album",tags:["ambient"],attributes:{}};
+  const pool=[{...neighbor,title:"film score"},{...neighbor,title:"poster",tags:["graphics"]}];
+  const edges=[{...start,board:"evening"},{...neighbor,board:"evening"}];
+  const score=savedAffinity([start],pool,edges,3);
+  expect(score(pool[0])).toBeGreaterThan(score(pool[1]));
+  expect(savedAffinity([start],pool,[],3)(pool[0])).toBe(0);
+});

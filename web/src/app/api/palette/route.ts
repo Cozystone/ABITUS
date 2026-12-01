@@ -1,3 +1,5 @@
+import { recommendationContext } from "@/lib/services/recommendation-context";
+import { savedAffinity } from "@/lib/saved-affinity";
 import {openversePhotos} from "@/lib/providers/openverse";
 import { withUser, ApiError } from "@/lib/api";
 import { searchCommons, searchArtic, searchOpenLibrary, searchWikipedia } from "@/lib/providers/open";
@@ -15,7 +17,7 @@ export async function GET(req:Request) {
     const params=new URL(req.url).searchParams;
     const page=Number(params.get("page")),seed=Number(params.get("seed"))>>>0,group=params.get("group");
     if (!Number.isSafeInteger(page) || page < 0 || page > 10000) throw new ApiError(400,"Invalid page");
-    const world = await loadWorld(user.workspaceId);
+    const [world,context]=await Promise.all([loadWorld(user.workspaceId),recommendationContext(user.workspaceId)]);
     const allowed = world.things.filter(t => !world.portrait.declined.has(t.id) && t.entity.privacy !== "excluded_from_ai");
     const tags = new Set(allowed.flatMap(t => [...(t.tags ?? []), ...(t.facets ?? [])].map(v=>v.toLowerCase().trim())));
     const terms = [...world.portrait.facets].filter(([s,w])=>tags.has(s) && w>0 && s.length>1 && !KIND_WORDS.has(s) && !s.startsWith("#"))
@@ -47,6 +49,8 @@ export async function GET(req:Request) {
       hidden.add(key); items.push(catalogTile(c));
 
     }
+    const affinity=savedAffinity(context.picks,items.map(t=>t.candidate),context.members,seed+page);
+    items.sort((a,b)=>affinity(b.candidate)-affinity(a.candidate));
     let people=0;
     return {items:balanceTiles(items).filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2),hasMore:lists.some(list=>list.length>0) || page < terms.length-1};
   });
