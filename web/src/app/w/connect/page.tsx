@@ -1,3 +1,5 @@
+import { ShareTaste } from "@/components/connect/ShareTaste";
+import { listEntities } from "@/lib/services/workspace";
 import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n-server";
@@ -30,12 +32,14 @@ async function connectorUrl(): Promise<string> {
 /** Connected accounts (Track B): official API imports with their real state, plus the AI context gateway. */
 export default async function ConnectPage({ searchParams }: { searchParams: Promise<{ connected?: string; error?: string }> }) {
   const user = await requireUser();
-  const [cards, tokens, params, mcpUrl] = await Promise.all([providerCards(user.workspaceId), listAiTokens(user.workspaceId), searchParams, connectorUrl()]);
+  const [cards, tokens, params, mcpUrl,picks] = await Promise.all([providerCards(user.workspaceId), listAiTokens(user.workspaceId), searchParams, connectorUrl(),listEntities(user.workspaceId,{limit:8,picksOnly:true})]);
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-6" data-testid="connect-page">
       <h1 className="t-display">{t(await getLocale(), "connect.title")}</h1>
+      <ShareTaste titles={picks.filter(p=>p.privacy!=="excluded_from_ai").map(p=>p.title)}/>
+      <a className="chip" href="/w/import">링크 · 파일로 가져오기 ↗</a>
       <ConnectPanel initialCards={cards} initialNotice={noticeFromParams(params)} />
-      <AiTokens initialTokens={tokens} connectorUrl={mcpUrl} />
+      <details className="mt-6"><summary>고급 연결 설정</summary><AiTokens initialTokens={tokens} connectorUrl={mcpUrl} /></details>
     </div>
   );
 }

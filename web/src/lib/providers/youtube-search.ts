@@ -69,7 +69,7 @@ export async function searchYouTube(workspaceId: string, ask: { q?: string; chan
   }
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!token && !apiKey) return [];
-  const params = new URLSearchParams({ part: "snippet", type: "video", maxResults: String(Math.min(25, limit)), safeSearch: "moderate" });
+  const params = new URLSearchParams({ part: "snippet", type: "video", maxResults: String(Math.min(25, limit)), safeSearch: "strict" });
   if (ask.channelId) {
     params.set("channelId", ask.channelId);
     params.set("order", "date");

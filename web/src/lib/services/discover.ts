@@ -249,6 +249,12 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
   const key = (title: string) => title.toLowerCase().trim();
   const closed = new Set(past.filter((r) => r.status !== "new").map((r) => key(String((r.candidate as { title?: string }).title ?? ""))));
   const identity = (candidate: EntityCandidate) => JSON.stringify([candidate.provider, candidate.kind, candidate.providerUrl || Object.entries(candidate.externalIds || {}).sort(), key(candidate.title)]);
+  const dismissedChannels=new Map<string,number>();
+  for(const row of past) {
+    const c=row.candidate as unknown as EntityCandidate;
+    const channel=c.attributes?.channelId;
+    if(row.status==="dismissed" && typeof channel==="string") dismissedChannels.set(channel,1+(dismissedChannels.get(channel)??0));
+  }
   const waiting = new Map(past.filter((r) => r.status === "new").map((r) => [identity(r.candidate as unknown as EntityCandidate), r.id]));
   const have = new Set(world.things.map((t) => key(t.title)));
   const haveVideo = new Set(world.things.map((t) => t.entity.externalIds.youtube).filter(Boolean));
@@ -268,7 +274,7 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
       const facts = [...(c.tags ?? []), c.attributes.artist, c.attributes.author, c.attributes.channel, c.subtitle]
         .filter((v): v is string => typeof v === "string" && !!v.trim());
       const affinity = mediumAffinity(c.kind, facts, things);
-      rank.set(id, routes[ri].weight + 0.35 * affinity - n++ * 0.15);
+      rank.set(id, routes[ri].weight + 0.35 * affinity - Math.min(2,dismissedChannels.get(String(c.attributes.channelId))??0)*0.5 - n++ * 0.15);
     }
   });
   // Outside the archive, a kind the person has not kept yet is not shut out: when it was reached along one of their
