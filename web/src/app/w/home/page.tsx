@@ -9,7 +9,7 @@ import { loadWorld } from "@/lib/engine";
 import { SAMPLE_ENTITIES } from "@/lib/samples";
 import { predicateLabel } from "@/lib/ontology/predicates";
 import { getLocale } from "@/lib/i18n-server";
-import { t, formatDate, type Key } from "@/lib/i18n";
+import { t, formatDate, kindLabel, type Key } from "@/lib/i18n";
 import { RecentStrip } from "@/components/world/RecentStrip";
 import { ProfileWall } from "@/components/profile/ProfileWall";
 import { HomeHero } from "@/components/home/HomeHero";
@@ -43,14 +43,14 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 md:px-8" data-testid="home">
-      <HomeHero name={user.displayName} count={all.length} empty={empty} />
+      <HomeHero name={user.displayName} count={all.length} />
 
       {daily && <DailyMotive date={daily.date} items={daily.items} />}
 
       {shelves.map((shelf) => (
         <section key={shelf.key} className="mt-12 border-t border-line pt-4" data-testid="home-shelf">
           <h2 className="t-title mb-4">{shelf.title}</h2>
-          <RecentStrip entities={shelf.items} testid="shelf-strip" />
+          <RecentStrip entities={shelf.items} testid="shelf-strip" level />
         </section>
       ))}
 
@@ -69,7 +69,20 @@ export default async function HomePage() {
               {tt("nav.world")}
             </Link>
           </div>
-          <RecentStrip entities={recent} />
+          <ul className="grid gap-x-8 sm:grid-cols-2">
+            {recent.map((item) => (
+              <li key={item.id} className="min-w-0 border-b border-line">
+                <Link href={`/w/entity/${item.id}`} className="flex min-h-14 items-center gap-3 py-2 hover:underline">
+                  {item.coverUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-10 w-12 shrink-0 rounded object-cover" />
+                  )}
+                  <span className="line-clamp-2 flex-1 text-sm font-medium">{item.title}</span>
+                  <span className="t-small shrink-0 text-ink-3">{kindLabel(locale, item.kind)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

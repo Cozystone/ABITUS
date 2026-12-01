@@ -67,21 +67,21 @@ export function DailyMotive({ date, items }: { date: string; items: DailyItem[] 
   const rest = items.filter((i) => i !== lead);
 
   return (
-    <section className="mt-10 border-t border-ink pt-4" data-testid="daily">
+    <section className="mt-6 border-t border-ink pt-4" data-testid="daily">
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <h2 className="t-title">{t("daily.title")}</h2>
       </div>
-      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <article className="grid gap-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" data-testid="daily-item" data-role={lead.role} data-state={done[lead.slot]}>
-          <button className="relative block overflow-hidden rounded-[var(--r-2)] text-left" onClick={() => openPanel(lead.entity.id)} aria-label={lead.title}>
-            <Cover it={lead} className="aspect-square w-full sm:aspect-auto sm:h-full sm:max-h-[420px] sm:min-h-[300px]" type={26} />
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <article className="flex min-w-0 flex-col items-start gap-3" data-testid="daily-item" data-role={lead.role} data-state={done[lead.slot]}>
+          <button className="relative block w-full overflow-hidden rounded-[var(--r-2)] text-left" onClick={() => openPanel(lead.entity.id)} aria-label={lead.title}>
+            <Cover it={lead} className="mx-auto h-[clamp(180px,28vh,280px)] w-full !object-contain bg-surface-2" type={26} />
             {lead.other?.coverUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={lead.other.coverUrl} alt="" className="absolute bottom-3 right-3 h-24 w-24 rounded-[var(--r-1)] border-2 border-white object-cover shadow-[var(--shadow-2)]" loading="lazy" referrerPolicy="no-referrer" />
             )}
           </button>
           <div className="flex flex-col justify-end">
-            <h3 className="t-title !text-[26px] !leading-8">{lead.title}</h3>
+            <h3 className="t-title !text-[21px] !leading-7">{lead.title}</h3>
             {lead.entity.subtitle && <p className="t-body mt-1 text-ink-2">{lead.entity.subtitle}</p>}
             {actions(lead)}
           </div>

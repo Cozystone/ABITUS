@@ -121,3 +121,8 @@ Made with the frontend-design skill and a reference pass (public pages of Cosmos
 - The assistant is a bar docked at the bottom of every workspace page (`components/assistant/AssistantBar.tsx`): a white pill, 680 px at most, over a fade of the page colour. Its conversation opens upward from the bar and stays across pages; Escape or a click outside folds it. There is no capture button in the top bar and no "+" tab on phones (the bar sits above the tab bar).
 - Wordmark: 0.72 of the mark's size, semibold, tracking 0.14em, gap 0.42 of the mark. `public/brand/abitus-wordmark.svg` follows the same proportions.
 - Copy: labels only. Removed slogans, sample-world sentences, view purposes, nav and legend hints, empty-state instructions and the onboarding steps. An empty state says "아직 없어요." or nothing.
+
+## v5 — 홈 (2026-12-01)
+- 날짜는 모바일 27px, 데스크톱 36px. 이름과 항목 수를 한 줄에 두어 첫 작품이 일찍 보이게 했다.
+- 오늘의 대표 이미지는 원본 전체를 보여주고 바로 아래에 제목을 둔다. 선반의 이미지 높이는 156px로 맞추고 폭으로 비율을 살린다.
+- 최근 항목은 작은 썸네일, 제목, 종류를 가진 목록으로 둔다. 커버가 없는 작품도 제목만으로 읽힌다.
