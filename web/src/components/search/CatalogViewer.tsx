@@ -1,5 +1,6 @@
 "use client";
-import { useT } from "@/components/shell/ShellContext";
+import {readLight,lightDistance,remember,sceneMatch,sceneWords,type Lens} from "@/lib/taste-lens";
+import { useShell,useT } from "@/components/shell/ShellContext";
 import { ItemExplanation } from "@/components/ItemExplanation";
 import { metadataText,youtubeVideo } from "@/lib/display-metadata";
 import { api } from "@/lib/client";
@@ -10,6 +11,10 @@ import type { Tile } from "@/lib/palette";
 
 export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;related:Tile[];onSelect:(t:Tile)=>void;onClose:()=>void;onPick:(t:Tile)=>Promise<void>}) {
   const {locale}=useT();
+  const {workspaceId}=useShell();
+  const [choice,setChoice]=useState<{id:string;lens:Lens}|null>(null);
+  const [lights,setLights]=useState<{id:string;tiles:Tile[]}|null>(null);
+  const lens=choice?.id===item.id?choice.lens:null;
   const dialog=useRef<HTMLDialogElement>(null);
   const [message,setMessage]=useState("");
   useEffect(()=>{dialog.current?.showModal();},[]);
@@ -41,8 +46,27 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
       .then(r=>{if(!controller.signal.aborted)setMore(r.items);}).catch(()=>{});
     return ()=>controller.abort();
   },[topic,source]);
-  const nearby=related.filter(t=>t.id!==item.id).sort((a,b)=>Number(b.candidate.kind===c.kind)-Number(a.candidate.kind===c.kind)).slice(0,6);
-  const next=[...nearby,...more.filter(t=>t.id!==item.id && !nearby.some(n=>n.id===t.id))].slice(0,8);
+  const pool=Array.from(new Map([...related,...more].filter(t=>t.id!==item.id && (!c.coverUrl || t.candidate.coverUrl!==c.coverUrl)).map(t=>[t.id,t])).values());
+  function choose(value:Lens){
+    setChoice({id:item.id,lens:value});
+    if(value==="scene")remember(workspaceId,{terms:[...sceneWords(item)].slice(0,12),light:null});
+    else void readLight(c.coverUrl).then(light=>{if(light)remember(workspaceId,{terms:[],light});});
+  }
+  useEffect(()=>{
+    if(lens!=="light")return;
+    let live=true;
+    const candidates=Array.from(new Map([...related,...more].filter(t=>t.candidate.coverUrl && t.candidate.coverUrl!==c.coverUrl).map(t=>[t.candidate.coverUrl,t])).values()).slice(0,20);
+    void (async()=>{
+      const reference=await readLight(c.coverUrl);
+      const scored=reference?await Promise.all(candidates.map(async t=>{
+        const v=await readLight(t.candidate.coverUrl);return {t,distance:v?lightDistance(reference,v):Infinity};
+      })):[];
+      if(live)setLights({id:item.id,tiles:scored.filter(r=>Number.isFinite(r.distance)).sort((a,b)=>a.distance-b.distance).map(r=>r.t)});
+    })();
+    return ()=>{live=false;};
+  },[lens,item.id,c.coverUrl,related,more]);
+  const next=lens==="light"?(lights?.id===item.id?lights.tiles:[]):pool.map(t=>({t,score:sceneMatch(item,t)}))
+    .filter(r=>lens!=="scene" || r.score>0).sort((a,b)=>b.score-a.score).map(r=>r.t);
   return <dialog ref={dialog} onCancel={onClose} onClick={e=>{if(e.target===dialog.current)onClose();}} aria-label={c.title}
     className="fixed inset-0 m-0 h-dvh max-h-none max-w-none w-screen overflow-y-auto bg-bg text-ink shadow-2xl backdrop:bg-black/60">
     <div className="p-5 md:p-8"><div className="mb-5 flex justify-start"><button autoFocus className="chip" onClick={onClose}>← 돌아가기</button></div>
@@ -57,7 +81,11 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
         <button className="btn btn-primary" onClick={()=>void onPick(item).then(()=>setMessage("픽했어요.")).catch(()=>setMessage("다시 시도하세요."))}>픽하기</button>
         {c.providerUrl && <a className="chip ml-2" href={c.providerUrl} target="_blank" rel="noreferrer">{c.attributes.isBook?"책 보기":"원본 열기"} ↗</a>}<span role="status">{message}</span></div>
       </div>
-      {!!next.length && <aside><h3 className="mb-3 font-semibold">이어서 보기</h3><div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">{next.map(t=><button key={t.id} className="overflow-hidden rounded-xl bg-surface-2 text-left" onClick={()=>onSelect(t)}>
+      {<aside><h3 className="mb-3 font-semibold">{locale==="ko"?"이어서 보기":"Explore more"}</h3>
+        <div className="mb-3 flex gap-2"><button className="chip" aria-pressed={!lens} onClick={()=>setChoice(null)}>{locale==="ko"?"전체":"All"}</button><button className="chip" aria-pressed={lens==="scene"} onClick={()=>choose("scene")}>{locale==="ko"?"이 장면·주제":"Subject"}</button>
+        {c.coverUrl && <button className="chip" aria-pressed={lens==="light"} onClick={()=>choose("light")}>{locale==="ko"?"이 빛·색감":"Light & color"}</button>}</div>
+        {!next.length && <p className="t-small" role="status">{lens==="light" && lights?.id!==item.id?"이미지 비교 중…":"현재 후보에서 가까운 결과를 찾지 못했어요."}</p>}
+        <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">{next.slice(0,8).map(t=><button key={t.id} className="overflow-hidden rounded-xl bg-surface-2 text-left" onClick={()=>onSelect(t)}>
         {<img loading="lazy" className="aspect-[4/5] w-full object-contain" src={t.candidate.coverUrl||editorialCover(t.candidate.title)} alt=""/>}<span className="block truncate p-2 text-sm">{t.candidate.title}</span></button>)}</div></aside>}
       </div>
     </div></dialog>;

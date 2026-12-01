@@ -2,7 +2,7 @@ import type { Tile } from "./palette";
 
 const norm=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 type Group={source:string;tile:Tile};
-export function rankCatalog(results:Record<string,Tile[]>,query:string,canonical:string,visual:boolean,previous:Tile[]=[], diversifyArtwork=true){
+export function rankCatalog(results:Record<string,Tile[]>,query:string,canonical:string,visual:boolean,previous:Tile[]=[], diversifyArtwork=true,affinity:(tile:Tile)=>number=()=>0){
   const names=new Set([norm(query),norm(canonical)]);
   const identity=(t:Tile)=>{
     const c=t.candidate,title=norm(c.title);
@@ -30,7 +30,7 @@ export function rankCatalog(results:Record<string,Tile[]>,query:string,canonical
   while(unique.size){
     let best:Group|undefined,id="",high=-Infinity;
     for(const [key,g] of unique){
-      const value=score(g)-(counts.get(g.source)??0)*0.85;
+      const value=score(g)+affinity(g.tile)-(counts.get(g.source)??0)*0.85;
       if(value>high){high=value;best=g;id=key;}
     }
     if(best)add(id,best);

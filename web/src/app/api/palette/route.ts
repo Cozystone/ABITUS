@@ -1,3 +1,4 @@
+import {openversePhotos} from "@/lib/providers/openverse";
 import { withUser, ApiError } from "@/lib/api";
 import { searchCommons, searchArtic, searchOpenLibrary, searchWikipedia } from "@/lib/providers/open";
 import { searchMusic } from "@/lib/providers/musicbrainz";
@@ -22,7 +23,7 @@ export async function GET(req:Request) {
     if (!terms.length) terms.push("photography","painting","architecture","design");
     const day = Math.floor(Date.now()/86400000);
     const q = terms[(day + page) % terms.length], offset = Math.floor(page/terms.length)*8;
-    const results = await Promise.allSettled([searchCommons(q,8,offset),searchArtic(q,8,offset),searchOpenLibrary(q,4,offset/2), ...(offset === 0 ? [searchWikipedia(q,4), searchMusic(q,4), searchFilms(q,3), searchYouTube(user.workspaceId,{q},3)] : [])]);
+    const results = await Promise.allSettled([searchCommons(q,8,offset),openversePhotos(q,8,1+offset/8),searchArtic(q,8,offset),searchOpenLibrary(q,4,offset/2), ...(offset === 0 ? [searchWikipedia(q,4), searchMusic(q,4), searchFilms(q,3), searchYouTube(user.workspaceId,{q},3)] : [])]);
     if (results.every(r=>r.status==="rejected")) throw new ApiError(503,"자료를 불러오지 못했어요.");
     const lists = results.map(r=>r.status==="fulfilled"?r.value:[]);
     const hidden = new Set(world.things.map(t=>t.title.toLowerCase().trim()));

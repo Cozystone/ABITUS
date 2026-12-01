@@ -160,7 +160,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ displayName,workspaceId, locale, children }: { workspaceId:string;displayName: string; locale: Locale; children: React.ReactNode }) {
   return (
-    <ShellProvider locale={locale}>
+    <ShellProvider workspaceId={workspaceId} locale={locale}>
       <div className="flex h-screen flex-col">
         <TopBar workspaceId={workspaceId} displayName={displayName} />
         <Frame>{children}</Frame>

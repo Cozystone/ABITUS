@@ -4,6 +4,7 @@ import { useShell } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import type { Tile } from "@/lib/palette";
 import Link from "next/link";
+import {preferences,tasteScore} from "@/lib/taste-lens";
 import { rankCatalog } from "@/lib/catalog-rank";
 import { visualIntent } from "@/lib/visual-intent";
 import { VisualPanel } from "@/components/gallery/VisualPanel";
@@ -13,14 +14,14 @@ const sources=[["works","작품·사람·장소"],["images","이미지"],["music
 export function CatalogResults({query}:{query:string}) {
   const preset=visualIntent(query);
   const [facets,setFacets]=useState(preset);
-  const {openCapture}=useShell();
+  const {openCapture,workspaceId}=useShell();
   const [canonical,setCanonical]=useState(query);
   const [results,setResults]=useState<Record<string,Tile[]>>({});
   const [failures,setFailures]=useState<string[]>([]);
   const [filter,setFilter]=useState("all");
   useEffect(()=>{
     const controller=new AbortController();
-    for(const [source] of [["context"],...sources]){
+    for(const [source] of [["context"],["photos"],...sources]){
       api<{items:Tile[];canonical?:string;facets?:[string,string][]}>("/api/catalog?"+new URLSearchParams({q:query,source}),{signal:controller.signal})
         .then(r=>{if(!controller.signal.aborted){if(r.facets?.length)setFacets(r.facets);if(r.canonical)setCanonical(r.canonical);setResults(prev=>({...prev,[source]:r.items}));}})
         .catch(()=>{if(!controller.signal.aborted)setFailures(prev=>[...prev,source]);});
@@ -37,11 +38,12 @@ export function CatalogResults({query}:{query:string}) {
   },[Boolean(Object.keys(results).length),windowOpen]);
   useEffect(()=>{
     if(!windowOpen || (preset.length && !results.context && !failures.includes("context")))return;
-    const outstanding=sources.some(([s])=>!(s in results) && !failures.includes(s)) || !("context" in results) && !failures.includes("context");
+    const outstanding=!("photos" in results) && !failures.includes("photos") || sources.some(([s])=>!(s in results) && !failures.includes(s)) || !("context" in results) && !failures.includes("context");
+    const pref=preferences(workspaceId);
     const batch=outstanding?Object.fromEntries(Object.entries(results).map(([key,tiles])=>[key,key==="context"?tiles:tiles.slice(0,3)])):results;
-    setWall(previous=>rankCatalog(batch,query,canonical,Boolean(results.context?.length),previous));
-  },[results,query,canonical,windowOpen,failures,preset.length]);
-  const items=filter==="all"?wall:rankCatalog(filter==="images"?{images:results.images??[],context:results.context??[]}:{[filter]:results[filter]??[]},query,canonical,false,[],false);
+    setWall(previous=>rankCatalog(batch,query,canonical,Boolean(results.context?.length),previous,true,t=>tasteScore(t,pref)));
+  },[results,query,canonical,windowOpen,failures,preset.length,workspaceId]);
+  const items=filter==="all"?wall:rankCatalog(filter==="images"?{images:results.images??[],photos:results.photos??[],context:results.context??[]}:{[filter]:results[filter]??[]},query,canonical,false,[],false);
   const waiting=groups.some(([s])=>!results[s]&&!failures.includes(s)) || (filter==="all" && (!windowOpen && Object.keys(results).length>0 || !results.context && !failures.includes("context")));
   return <section className="mt-7"><div className="mb-4 flex flex-wrap gap-2">
     {([["all","전체"],...sources] as const).map(([id,label])=><button key={id} aria-pressed={id===filter} className="chip" onClick={()=>setFilter(id)}>{label}</button>)}</div>

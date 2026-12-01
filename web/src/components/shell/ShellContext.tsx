@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { DEFAULT_LOCALE, t as translate, kindLabel, type Key, type Locale } from "@/lib/i18n";
 
 interface ShellState {
+  workspaceId:string;
   locale: Locale;
   panelEntityId: string | null;
   openPanel: (entityId: string) => void;
@@ -24,7 +25,7 @@ interface ShellState {
 
 const Ctx = createContext<ShellState | null>(null);
 
-export function ShellProvider({ children, locale = DEFAULT_LOCALE }: { children: React.ReactNode; locale?: Locale }) {
+export function ShellProvider({ children, workspaceId, locale = DEFAULT_LOCALE }: { children: React.ReactNode; workspaceId:string; locale?: Locale }) {
   const [panelEntityId, setPanelEntityId] = useState<string | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [capturePreset, setCapturePreset] = useState("");
@@ -42,8 +43,8 @@ export function ShellProvider({ children, locale = DEFAULT_LOCALE }: { children:
   const toggleRail = useCallback(() => setRailCollapsed((v) => !v), []);
   const bump = useCallback(() => setRevision((r) => r + 1), []);
   const value = useMemo(
-    () => ({ locale, panelEntityId, openPanel, closePanel, captureOpen, captureTick, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump }),
-    [locale, panelEntityId, openPanel, closePanel, captureOpen, captureTick, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump],
+    () => ({ workspaceId,locale, panelEntityId, openPanel, closePanel, captureOpen, captureTick, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump }),
+    [workspaceId,locale, panelEntityId, openPanel, closePanel, captureOpen, captureTick, openCapture, closeCapture, capturePreset, railCollapsed, toggleRail, revision, bump],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

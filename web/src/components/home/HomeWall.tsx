@@ -1,5 +1,6 @@
 "use client";
 
+import {preferences,readLight,lightDistance,tasteScore} from "@/lib/taste-lens";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
@@ -120,7 +121,17 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
         if(seen.current.has(title) || first.some(x=>x.candidate.title.toLowerCase().trim()===title))return false;
         seen.current.add(title);return true;
       });
-      if(fresh.length)setBatches(prev=>[...prev,fresh]);
+      const prefs=preferences(workspace);
+      if(prefs.length && fresh.length){
+        const tones=prefs.filter(p=>p.light).slice(0,4);
+        const scored=await Promise.all(fresh.slice(0,20).map(async t=>{
+          const v=tones.length?await readLight(t.candidate.coverUrl):null;
+          const color=v?Math.max(0,...tones.map((p,i)=>(1-lightDistance(v,p.light!))/(1+i*0.2))):0;
+          return {t,score:tasteScore(t,prefs)+color};
+        }));
+        const ordered=balanceTiles([...scored.sort((a,b)=>b.score-a.score).map(r=>r.t),...fresh.slice(20)]);
+        setBatches(prev=>[...prev,ordered]);
+      }else if(fresh.length)setBatches(prev=>[...prev,fresh]);
       setMore(r.hasMore);
     } catch {setError("불러오지 못했어요.");} finally {lock.current=false;setLoading(false);}
   }

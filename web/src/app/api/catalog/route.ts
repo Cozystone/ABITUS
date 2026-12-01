@@ -1,3 +1,4 @@
+import {openversePhotos} from "@/lib/providers/openverse";
 import { withUser, ApiError } from "@/lib/api";
 import {getLocale} from "@/lib/i18n-server";
 import {searchScreen} from "@/lib/providers/tmdb";
@@ -57,6 +58,7 @@ export async function GET(req:Request) {
       case "albums":rows=await artistAlbums(term);break;
       case "music": rows=await catalogMusic(term);break;
       case "video": rows=await collect([archiveVideos(term),searchYouTube(user.workspaceId,{q:term},4)]);break;
+      case "photos":rows=await openversePhotos(term);break;
       case "images": rows=await collect([articlePhotos(q),...(q!==term?[articlePhotos(term)]:[]),openPictures(term,5)]);break;
       case "reading": rows=await collect([searchOpenLibrary(term,6),searchWikipedia(q,6)]);break;
       case "works": rows=await collect([searchWikidata(q,6),searchScreen(q,await getLocale())]);break;
