@@ -12,7 +12,9 @@ import { getLocale } from "@/lib/i18n-server";
 import { t, formatDate, kindLabel, type Key } from "@/lib/i18n";
 import { RecentStrip } from "@/components/world/RecentStrip";
 import { ProfileWall } from "@/components/profile/ProfileWall";
-import { HomeHero } from "@/components/home/HomeHero";
+import { HomeWall } from "@/components/home/HomeWall";
+import type { EntityCandidate } from "@/lib/providers/types";
+import { recentRecommendations } from "@/lib/services/discover";
 import { DailyMotive } from "@/components/home/DailyMotive";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,7 @@ export default async function HomePage() {
   const [reco] = await db.select().from(schema.recommendations).where(and(eq(schema.recommendations.workspaceId, user.workspaceId), eq(schema.recommendations.status, "new"))).orderBy(desc(schema.recommendations.createdAt)).limit(1);
   const [hyp] = await db.select().from(schema.hypotheses).where(and(eq(schema.hypotheses.workspaceId, user.workspaceId), eq(schema.hypotheses.status, "proposed"))).orderBy(desc(schema.hypotheses.createdAt)).limit(1);
   const empty = all.length === 0;
+  const picks = empty ? [] : await recentRecommendations(user.workspaceId, 48);
   const now = new Date();
   const world = empty ? null : await loadWorld(user.workspaceId);
   const daily = world ? await buildDaily(user.workspaceId, now, world) : null;
@@ -42,8 +45,12 @@ export default async function HomePage() {
   const tt = (k: Key, vars?: Record<string, string | number>) => t(locale, k, vars);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-8 md:px-8" data-testid="home">
-      <HomeHero name={user.displayName} count={all.length} />
+    <div className="mx-auto max-w-[1240px] px-4 py-5 md:px-7" data-testid="home">
+      <header className="mb-4 flex items-baseline justify-between">
+        <h1 className="display text-2xl font-semibold tracking-tight">{locale === "ko" ? "홈" : "Home"}</h1>
+        <Link className="t-small text-ink-2 hover:underline" href="/w/discover">{tt("nav.discover")} ↗</Link>
+      </header>
+      {!empty && <HomeWall kept={all.map(e => e.title)} initial={picks.map(p => ({ id: p.id, candidate: p.candidate as unknown as EntityCandidate }))} />}
 
       {daily && <DailyMotive date={daily.date} items={daily.items} />}
 

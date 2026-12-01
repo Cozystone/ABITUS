@@ -10,7 +10,7 @@ export function Logo({ size = 32, withWord = false, className }: LogoProps) {
       className={className}
       role="img"
       aria-label="ABITUS"
-      style={{ display: "inline-flex", alignItems: "center", gap: size * 0.42, verticalAlign: "middle" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: size * 0.24, verticalAlign: "middle" }}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -21,14 +21,14 @@ export function Logo({ size = 32, withWord = false, className }: LogoProps) {
         focusable="false"
         style={{ display: "block", flexShrink: 0 }}
       >
-        <path fill="currentColor" d="M8 54 27 10H37L56 54H45L32 23 19 54Z" />
-        <path fill="var(--accent, #E54835)" d="M27 38H37V46H27Z" />
+        <path fill="currentColor" d="M5 47C14 42 17 15 31 10C37 8 42 11 44 17L54 48L43 53L33 22C25 27 26 49 12 55Z" />
+        <path fill="var(--accent, #E54835)" d="M28 42L49 32L52 40L26 52Z" />
       </svg>
       {withWord && (
         <span
           className="display font-semibold"
           aria-hidden="true"
-          style={{ fontSize: size * 0.72, letterSpacing: "0.14em", lineHeight: 1 }}
+          style={{ fontSize: size * 0.72, letterSpacing: "0.07em", lineHeight: 1 }}
         >
           ABITUS
         </span>

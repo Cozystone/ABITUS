@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { useShell, useT } from "@/components/shell/ShellContext";
@@ -20,11 +19,11 @@ function selection(items: Suggestion[], kept: string[]) {
     titles.add(key);
     group.push(item);
   }
-  return [groups.picture.shift(), groups.music.shift(), groups.picture.shift(), groups.writing.shift(), ...groups.picture, ...groups.writing, ...groups.music].filter((item): item is Suggestion => !!item).slice(0, 5);
+  return [groups.picture.shift(), groups.music.shift(), groups.picture.shift(), groups.writing.shift(), ...groups.picture, ...groups.writing, ...groups.music].filter((item): item is Suggestion => !!item).slice(0, 16);
 }
 
-export function GalleryPicks({ initial, kept }: { initial: Suggestion[]; kept: string[] }) {
-  const { locale, kind } = useT();
+export function HomeWall({ initial, kept }: { initial: Suggestion[]; kept: string[] }) {
+  const { locale } = useT();
   const { bump } = useShell();
   const ko = locale === "ko";
   const [items, setItems] = useState(initial);
@@ -59,22 +58,29 @@ export function GalleryPicks({ initial, kept }: { initial: Suggestion[]; kept: s
   }
 
   const shown = selection(items.filter(item => !failed.has(item.id)), kept);
-  return <section className="mb-6 border-b border-line pb-5" aria-label={ko ? "발견" : "Discover"}>
-    <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="t-h">{ko ? "내 취향에서 발견" : "From your collection"}</h2>
-      <Link className="t-small text-ink-2 hover:underline" href="/w/discover">{ko ? "발견하기" : "Discover"} ↗</Link>
+  return <section aria-label={ko ? "취향 추천" : "For you"}>
+    <div className="columns-2 gap-3 md:columns-3 xl:columns-4">
+      {shown.map(({ id, candidate: c }) => {
+        const text = c.description || c.title;
+        const credit = String(c.attributes.credit || c.subtitle || c.provider);
+        const source = c.providerUrl && /^https?:\/\//.test(c.providerUrl) ? c.providerUrl : undefined;
+        return <figure key={id} className="group relative mb-3 inline-block w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
+          <a href={source} target="_blank" rel="noreferrer" aria-label={c.title} title={c.title}>
+            {c.coverUrl ? <img src={c.coverUrl} alt={c.title} referrerPolicy="no-referrer"
+              ref={node => { if (node?.complete && !node.naturalWidth) setFailed(prev => prev.has(id) ? prev : new Set(prev).add(id)); }}
+              onError={() => setFailed(prev => new Set(prev).add(id))}
+              className="block max-h-[440px] min-h-24 w-full object-cover" /> :
+              <blockquote className="serif px-5 py-9 text-xl leading-snug"><span className="line-clamp-6">{text}</span></blockquote>}
+          </a>
+          <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+            <span className="block truncate text-sm font-medium">{c.title}</span>
+            <span className="block truncate text-xs">{credit}</span>
+          </figcaption>
+          <button disabled={saving} onClick={() => save(id)} aria-label={(ko ? "담기 · " : "Save · ") + c.title}
+            className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-xl shadow-sm md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">+</button>
+        </figure>;
+      })}
     </div>
-    <div className="flex gap-4 overflow-x-auto pb-1">
-      {shown.map(({id, candidate: c}) => <article key={id} className="w-40 min-w-0 shrink-0 md:w-[calc((100%-4rem)/5)]">
-        <div className="relative">
-          {c.coverUrl ? <img onError={() => setFailed(prev => new Set(prev).add(id))} src={c.coverUrl} alt="" referrerPolicy="no-referrer" className="h-32 w-full rounded-lg object-cover md:h-36" /> :
-            <p className="serif line-clamp-4 h-32 rounded-lg bg-surface-2 p-3 md:h-36">{c.description || c.title}</p>}
-          <button disabled={saving} onClick={() => save(id)} aria-label={(ko ? "담기 · " : "Save · ") + c.title} className="absolute bottom-1 right-1 grid size-9 place-items-center rounded-full bg-bg text-xl shadow-sm">+</button>
-        </div>
-        <p className="mt-2 line-clamp-2 text-sm font-semibold">{c.title}</p>
-        <p className="t-small truncate text-ink-3">{c.attributes.isBook ? (ko ? "책" : "Book") : kind(c.kind)} · {String(c.attributes.credit || c.subtitle || c.provider)}</p>
-      </article>)}
-    </div>
-    <p role="status" className="t-small text-ink-3">{message || (!shown.length ? (!loaded && needsPicks ? (ko ? "찾는 중…" : "Looking…") : (ko ? "아직 없어요." : "Nothing yet.")) : "")}</p>
+    <p role="status" className="t-small text-ink-3">{message || (!shown.length && !loaded && needsPicks ? (ko ? "찾는 중…" : "Looking…") : "")}</p>
   </section>;
 }

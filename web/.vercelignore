@@ -1,0 +1,6 @@
+.env*
+data/
+data-connect/
+playwright-report/
+test-results/
+*.tsbuildinfo
