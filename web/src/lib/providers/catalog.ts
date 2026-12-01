@@ -36,3 +36,11 @@ export async function archiveVideos(term:string):Promise<EntityCandidate[]> {
   return (data.response?.docs??[]).map(v=>({kind:"video",title:v.title,provider:"internet-archive",externalIds:{archive:v.identifier},attributes:{},
     providerUrl:"https://archive.org/details/"+encodeURIComponent(v.identifier),coverUrl:"https://archive.org/services/img/"+encodeURIComponent(v.identifier),confidence:0.65}));
 }
+export async function artistAlbums(query:string):Promise<EntityCandidate[]> {
+  const data=await fetchJson<{data?:{id:number;title:string;cover_big?:string;link:string;artist:{name:string}}[]}>(
+    "https://api.deezer.com/search/album?limit=8&q="+encodeURIComponent(query),{},4000,0);
+  return (data.data??[]).filter(a=>a.artist.name.toLowerCase()===query.toLowerCase()).slice(0,4).map(a=>({
+    kind:"album",title:a.title,subtitle:a.artist.name,provider:"deezer",providerUrl:a.link,coverUrl:a.cover_big,
+    attributes:{artist:a.artist.name},externalIds:{deezer_album:String(a.id)},confidence:0.95
+  }));
+}

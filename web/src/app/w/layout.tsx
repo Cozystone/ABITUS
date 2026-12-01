@@ -8,7 +8,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   if (!user) redirect("/login");
   const locale = await getLocale();
   return (
-    <AppShell displayName={user.displayName} locale={locale}>
+    <AppShell workspaceId={user.workspaceId} displayName={user.displayName} locale={locale}>
       {children}
     </AppShell>
   );

@@ -41,9 +41,9 @@ export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?
       const span=Math.round(Math.max(0.6,Math.min(1.8,height))*16)+(catalog?3:0);
       return <article style={{gridRow:"span "+span}} key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
         <button type="button" onClick={()=>setActive(item)} title={c.title} className="flex size-full flex-col text-left [&>div:first-child]:w-full">
-        {image ? <img src={c.coverUrl?.startsWith("/samples/")?c.coverUrl.replace(/\.webp$/, ".thumb.webp"):c.coverUrl} alt={c.title} loading={index<5?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
+        {image ? <div className="relative min-h-0 w-full flex-1"><img src={c.coverUrl?.startsWith("/samples/")?c.coverUrl.replace(/\.webp$/, ".thumb.webp"):c.coverUrl} alt={c.title} loading={index<5?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
-          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className={["person","artist"].includes(c.kind)?"mx-auto my-auto aspect-square max-h-[65%] w-3/5 rounded-full object-cover":"block min-h-0 w-full flex-1 object-contain"} /> :
+          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className="absolute inset-0 block size-full object-contain" /></div> :
           <TypeCover item={item}/>}
         {image && (catalog || ["person","artist"].includes(c.kind)) && <div className="px-3 py-2"><strong className="block truncate">{c.title}</strong><small className="block truncate text-ink-2">{c.subtitle}</small></div>}
         {c.attributes.isBook===true && typeof c.attributes.firstSentence==="string" && <blockquote className="serif px-4 py-3">“{c.attributes.firstSentence}”</blockquote>}

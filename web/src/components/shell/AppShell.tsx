@@ -5,6 +5,7 @@
  * bottom · contextual right panel.
  * The rail collapses at < 1024 px and disappears below 768 px, where MobileNav takes over.
  */
+import { visualIntent } from "@/lib/visual-intent";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -91,10 +92,19 @@ function LanguageToggle() {
   );
 }
 
-function TopBar({ displayName }: { displayName: string }) {
+function TopBar({ displayName,workspaceId }: { displayName: string;workspaceId:string }) {
   const { openCapture } = useShell();
   const { t } = useT();
   const router = useRouter();
+  const [focused,setFocused]=useState(false);
+  const [recent,setRecent]=useState<string[]>([]);
+  const storageKey="abitus.search."+workspaceId;
+  useEffect(()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(value))setRecent(value.filter(t=>typeof t==="string").slice(0,6));}catch{}},[storageKey]);
+  function search(term:string){
+    const clean=term.trim();setFocused(false);setQ(clean);
+    if(clean){const next=[clean,...recent.filter(t=>t!==clean)].slice(0,6);setRecent(next);try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{}}
+    router.push(clean?"/w/search?q="+encodeURIComponent(clean):"/w/search");
+  }
   const [q, setQ] = useState("");
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -112,14 +122,17 @@ function TopBar({ displayName }: { displayName: string }) {
         <Logo size={20} withWord />
       </Link>
       <form
-        className="mx-auto hidden w-full max-w-md md:block"
+        className="relative z-50 mx-auto hidden w-full max-w-2xl md:block" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}} onKeyDown={e=>{if(e.key==="Escape")setFocused(false);}}
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          router.push(q.trim() ? `/w/search?q=${encodeURIComponent(q.trim())}` : "/w/world?view=gallery");
+          search(q);
         }}
       >
-        <input className="input h-9 min-h-0 rounded-full border-transparent bg-surface px-4" placeholder={t("search.placeholder")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("search.placeholder")} data-testid="global-search" />
+        <input className="input h-9 min-h-0 rounded-full border-transparent bg-surface px-4" placeholder={t("search.placeholder")} value={q} onFocus={()=>setFocused(true)} onChange={(e) => {setQ(e.target.value);setFocused(true);}} aria-label={t("search.placeholder")} data-testid="global-search" />
+        {focused && <div className="absolute inset-x-0 top-full mt-2 rounded-xl border border-line bg-bg p-4 shadow-xl">
+          {recent.length>0 && <><h2 className="mb-2 text-sm">최근 검색</h2><div className="mb-4 flex flex-wrap gap-2">{recent.map(t=><button className="chip" type="button" key={t} onClick={()=>search(t)}>{t}</button>)}</div></>}
+          <h2 className="mb-2 text-sm">탐색 아이디어</h2><div className="grid grid-cols-2 gap-2">{(visualIntent(q).length?visualIntent(q):[["클래식 남성복","gentleman"],["콘크리트 건축","brutalism"],["재즈 클럽","jazz"],["일본 정원","zen garden"]]).map(([label,term])=><button type="button" key={term} className="chip text-left" onClick={()=>search(term)}>{label} ↗</button>)}</div></div>}
       </form>
       <LanguageToggle />
       <Link href="/w/settings" className="ml-auto hidden h-9 w-9 md:ml-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-semibold md:flex" aria-label={`${displayName} — settings`} title={displayName}>
@@ -145,11 +158,11 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AppShell({ displayName, locale, children }: { displayName: string; locale: Locale; children: React.ReactNode }) {
+export function AppShell({ displayName,workspaceId, locale, children }: { workspaceId:string;displayName: string; locale: Locale; children: React.ReactNode }) {
   return (
     <ShellProvider locale={locale}>
       <div className="flex h-screen flex-col">
-        <TopBar displayName={displayName} />
+        <TopBar workspaceId={workspaceId} displayName={displayName} />
         <Frame>{children}</Frame>
         <MobileNav />
       </div>
