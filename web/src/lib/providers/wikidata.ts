@@ -116,14 +116,15 @@ export async function relatedByProperty(qid: string, predicate: string, limit = 
 
 export async function searchWikidata(query: string, limit = 6): Promise<EntityCandidate[]> {
   await rateLimit("wikidata.org", 250);
+  const lang = /[가-힣]/.test(query) ? "ko" : "en";
   const s = await fetchJson<WbSearch>(
-    `${API}?action=wbsearchentities&search=${encodeURIComponent(query)}&language=en&uselang=en&type=item&limit=${limit}&format=json&origin=*`,
+    `${API}?action=wbsearchentities&search=${encodeURIComponent(query)}&language=${lang}&uselang=${lang}&type=item&limit=${limit}&format=json&origin=*`,
   );
   const ids = (s.search ?? []).map((r) => r.id);
   if (!ids.length) return [];
   await rateLimit("wikidata.org", 250);
   const ents = await fetchJson<{ entities: Record<string, WbEntity> }>(
-    `${API}?action=wbgetentities&ids=${ids.join("|")}&props=labels|descriptions|claims&languages=en&format=json&origin=*`,
+    `${API}?action=wbgetentities&ids=${ids.join("|")}&props=labels|descriptions|claims&languages=ko|en&format=json&origin=*`,
   );
   // Resolve labels for linked items in one call
   const linked = new Set<string>();
@@ -150,9 +151,9 @@ export async function searchWikidata(query: string, limit = 6): Promise<EntityCa
   for (const id of ids) {
     const e = ents.entities[id];
     if (!e) continue;
-    const title = e.labels?.en?.value;
+    const title = e.labels?.[lang]?.value ?? e.labels?.en?.value;
     if (!title) continue; // unlabeled items are not useful to a person
-    const description = e.descriptions?.en?.value;
+    const description = e.descriptions?.[lang]?.value ?? e.descriptions?.en?.value;
     const claims = e.claims ?? {};
     const instanceLabels = (claims.P31 ?? []).map((c) => labelMap.get((c.mainsnak.datavalue?.value as { id?: string })?.id ?? "") ?? "").filter(Boolean);
     const kind = kindFromInstanceOf(instanceLabels, description);

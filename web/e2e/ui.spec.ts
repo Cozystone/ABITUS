@@ -208,7 +208,7 @@ test("GATE I — Korean first: default UI is Korean, English stays one toggle aw
 test("GATE J — Today: a finite set from the archive composed by the engine, no reasons, stable through the day", async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/w/home`);
-  await expect(page.getByTestId("daily")).toBeVisible();
+  await expect(page.getByRole("region", { name: "취향 팔레트" })).toBeVisible();
   const daily = await page.request.get(`${BASE}/api/daily`).then((r) => r.json());
   expect(Array.isArray(daily.items)).toBe(true);
   expect(daily.items.length).toBeLessThanOrEqual(4);
@@ -221,7 +221,7 @@ test("GATE J — Today: a finite set from the archive composed by the engine, no
     if (mine.size < 300) expect(mine.has(it.entity.id)).toBe(true); // only the person's own things
   }
   expect(daily.items.filter((i: { role: string }) => i.role === "unseen").length).toBeLessThanOrEqual(1); // the unseen side is a ceiling
-  await expect(page.getByTestId("daily-item")).toHaveCount(daily.items.length);
+
   const first = daily.items[0];
   const res = await page.request.post(`${BASE}/api/daily`, { data: { date: daily.date, slot: first.slot, entityId: first.entity.id, action: "like" } });
   expect(res.ok()).toBeTruthy();
@@ -373,5 +373,5 @@ test("GATE P — assistant as a secretary: it offers questions made from the arc
     expect(quiet.model).toContain(status.ai.assistant.provider);
   }
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("home-shelf").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "취향 팔레트" })).toBeVisible();
 });

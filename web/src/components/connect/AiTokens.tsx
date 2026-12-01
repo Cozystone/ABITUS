@@ -48,7 +48,7 @@ export function AiTokens({ initialTokens, connectorUrl }: { initialTokens: Token
 
   const active = tokens.filter((t) => !t.revokedAt);
   return (
-    <section className="card mt-8 p-4" data-testid="ai-tokens">
+    <section id="ai-tokens" className="card mt-8 p-4" data-testid="ai-tokens">
       <div className="label">AI 연결 (Claude · ChatGPT)</div>
       <h2 className="t-title mt-1">내 취향을 아는 AI</h2>
       <p className="t-small mt-1 text-ink-2">
@@ -72,7 +72,7 @@ export function AiTokens({ initialTokens, connectorUrl }: { initialTokens: Token
         </li>
       </ol>
       <p className="t-micro mt-2 text-ink-3" data-testid="chatgpt-status">
-        ChatGPT: 준비 중 (OAuth 필요) — ChatGPT 앱은 OAuth 2.1 서버와 조직 인증이 있어야 등록할 수 있습니다.
+        ChatGPT에서는 위 URL을 OAuth 커넥터로 등록하세요. 클라이언트 ID는 abitus-chatgpt, 권한은 읽기 전용입니다.
       </p>
       <div className="mt-4 flex flex-wrap items-end gap-2">
         <label className="t-small">

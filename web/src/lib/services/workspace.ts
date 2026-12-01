@@ -23,9 +23,13 @@ function rawRows<T>(res: unknown): T[] {
  */
 const KEPT_AT = sql`(CASE WHEN attributes->>'addedAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN (attributes->>'addedAt')::timestamptz ELSE created_at END)`;
 
-export async function listEntities(workspaceId: string, opts: { q?: string; kind?: string; limit?: number; includeFactNodes?: boolean } = {}): Promise<Entity[]> {
+export async function listEntities(workspaceId: string, opts: { q?: string; kind?: string; limit?: number; includeFactNodes?: boolean; picksOnly?: boolean } = {}): Promise<Entity[]> {
   const db = await getDb();
   const conds = [eq(schema.entities.workspaceId, workspaceId), isNull(schema.entities.deletedAt)];
+  if (opts.picksOnly) conds.push(sql`(coalesce(${schema.entities.attributes}->>'picked', '') = 'true' or (
+    not jsonb_exists(${schema.entities.attributes}, 'importJobId') and
+    not exists (select 1 from ${schema.sources} where ${schema.sources.id} = ${schema.entities.primarySourceId} and ${schema.sources.provider} like 'import:%')
+  ))`);
   if (opts.kind) conds.push(eq(schema.entities.kind, opts.kind as Entity["kind"]));
   if (opts.q) {
     const like = `%${opts.q.replace(/[%_]/g, "")}%`;

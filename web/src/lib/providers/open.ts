@@ -14,9 +14,9 @@ const year = (s: string | undefined | null) => (/(1[0-9]{3}|20[0-9]{2})/.exec(s 
 const quiet = async <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => []);
 
 /** Art Institute of Chicago: public-domain and other artworks with IIIF images. One request. */
-export async function searchArtic(q: string, limit = 6): Promise<EntityCandidate[]> {
-  const r = await fetchJson<{ data?: { id: number; title?: string; artist_display?: string; date_display?: string; image_id?: string | null }[] }>(
-    `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(q)}&limit=${limit}&fields=id,title,artist_display,date_display,image_id`,
+export async function searchArtic(q: string, limit = 6, offset = 0): Promise<EntityCandidate[]> {
+  const r = await fetchJson<{ data?: { id: number; title?: string; artist_display?: string; style_titles?: string[]; subject_titles?: string[]; date_display?: string; image_id?: string | null }[] }>(
+    `https://api.artic.edu/api/v1/artworks/search?page=${1 + Math.floor(offset / limit)}&q=${encodeURIComponent(q)}&limit=${limit}&fields=id,title,artist_display,date_display,image_id,style_titles,subject_titles`,
     { headers: { "AIC-User-Agent": "ABITUS (personal archive)" } }, // the museum asks API clients to name themselves here
     8000,
     0,
@@ -30,7 +30,7 @@ export async function searchArtic(q: string, limit = 6): Promise<EntityCandidate
       year: year(a.date_display),
       externalIds: { artic: String(a.id) },
       attributes: { artist: a.artist_display?.split("\n")[0] ?? null, date: a.date_display ?? null, credit: "Art Institute of Chicago", source: `https://www.artic.edu/artworks/${a.id}` },
-      tags: [],
+      tags: [...(a.style_titles ?? []), ...(a.subject_titles ?? [])].slice(0, 12),
       coverUrl: `https://www.artic.edu/iiif/2/${a.image_id}/full/600,/0/default.jpg`,
       provider: "artic",
       providerUrl: `https://www.artic.edu/artworks/${a.id}`,
@@ -44,9 +44,9 @@ interface CommonsPage {
 }
 
 /** Wikimedia Commons: photographs and scans, each with its author and licence. One request. */
-export async function searchCommons(q: string, limit = 6): Promise<EntityCandidate[]> {
+export async function searchCommons(q: string, limit = 6, offset = 0): Promise<EntityCandidate[]> {
   const r = await fetchJson<{ query?: { pages?: Record<string, CommonsPage> } }>(
-    `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=${limit}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=640&format=json&origin=*`,
+    `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}&gsroffset=${offset}&gsrnamespace=6&gsrlimit=${limit}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=640&format=json&origin=*`,
     {},
     8000,
     0,
@@ -105,10 +105,10 @@ export async function searchCleveland(q: string, limit = 6): Promise<EntityCandi
 }
 
 /** Open Library: books by title, author or subject. One request. */
-export async function searchOpenLibrary(q: string, limit = 6): Promise<EntityCandidate[]> {
+export async function searchOpenLibrary(q: string, limit = 6, offset = 0): Promise<EntityCandidate[]> {
   if (q.trim().length < 3) return []; // the search refuses shorter queries
   const r = await fetchJson<{ docs?: { key: string; title?: string; author_name?: string[]; first_publish_year?: number; cover_i?: number; subject?: string[] }[] }>(
-    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=key,title,author_name,first_publish_year,cover_i,subject`,
+    `https://openlibrary.org/search.json?offset=${offset}&q=${encodeURIComponent(q)}&limit=${limit}&fields=key,title,author_name,first_publish_year,cover_i,subject`,
     {},
     8000,
     0,

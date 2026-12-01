@@ -13,7 +13,8 @@ const Login = z.object({ email: z.string().email(), password: z.string().min(1),
 
 /** Only same-origin app paths may be used as post-login destinations. */
 function safeNext(next: string | undefined): string {
-  return next && /^\/(w|m)\//.test(next) && !next.startsWith("//") ? next : "/w/archive";
+  if (next?.startsWith("/oauth/authorize?")) return next;
+  return next && /^\/(w|m)\//.test(next) && !next.startsWith("//") ? next : "/w/home";
 }
 
 export type AuthState = { error?: string } | undefined;
@@ -26,7 +27,7 @@ export async function registerAction(_prev: AuthState, form: FormData): Promise<
   } catch (e) {
     return { error: (e as Error).message };
   }
-  redirect("/w/archive");
+  redirect("/w/home");
 }
 
 export async function loginAction(_prev: AuthState, form: FormData): Promise<AuthState> {

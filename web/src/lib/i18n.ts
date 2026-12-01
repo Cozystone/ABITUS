@@ -24,7 +24,7 @@ const ko = {
   "nav.connect": "연결",
   "nav.collapse": "접기",
   "nav.mobile.world": "세계",
-  "search.placeholder": "내 세계에서 찾기",
+  "search.placeholder": "작품, 사람, 장소 검색",
   "lang.switch": "English",
   // views
   "view.gallery": "갤러리",

@@ -39,7 +39,7 @@ test("every provider card shows a real status; a provider without env vars says 
   await expect(page.getByTestId("connect-card-instagram")).toContainText("공식 API가 없음");
   await expect(page.getByTestId("connect-status-mock")).toHaveAttribute("data-status", /ready|revoked|connected/);
   await expect(page.getByTestId("ai-tokens")).toBeVisible();
-  await expect(page.getByTestId("chatgpt-status")).toContainText("준비 중 (OAuth 필요)");
+  await expect(page.getByTestId("chatgpt-status")).toContainText("abitus-chatgpt");
 });
 
 test("mock OAuth loop: connect → Allow → connected → Sync creates entities with provider import:mock → second Sync adds 0 → Disconnect → revoked", async ({ page }) => {

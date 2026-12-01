@@ -2,8 +2,7 @@
 
 /** Search results: the thing itself, what it brings to mind (mixed kinds, each with its reason), and the context around it. */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useShell, useT } from "@/components/shell/ShellContext";
+import { useShell } from "@/components/shell/ShellContext";
 import { Masonry, estimateTextHeight, type MasonryItem } from "@/components/gallery/Masonry";
 import { MediaCard, cardRatio, cardText, captionHeight, type CardEntity } from "@/components/gallery/MediaCard";
 
@@ -31,23 +30,9 @@ function toItems(hits: Hit[], open: (id: string) => void): MasonryItem[] {
 
 export function SearchResults({ result }: { result: SearchView }) {
   const { openPanel } = useShell();
-  const { locale } = useT();
-  const ko = locale === "ko";
   const router = useRouter();
-  const [q, setQ] = useState(result.query);
-  const nothing = !result.direct.length && !result.associated.length && !result.context.length;
   return (
     <div>
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          router.push(`/w/search?q=${encodeURIComponent(q.trim())}`);
-        }}
-      >
-        <input className="t-display w-full border-0 border-b border-line bg-transparent pb-3 outline-none placeholder:text-ink-3/50 focus:border-ink" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ko ? "무엇이 떠오르나요" : "What comes to mind"} aria-label={ko ? "검색" : "Search"} autoFocus data-testid="search-input" />
-      </form>
-      {result.query && nothing && <p className="t-body mt-8 text-ink-3">{ko ? "아직 닿는 것이 없어요." : "Nothing here touches that yet."}</p>}
       {result.context.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-1.5" data-testid="search-context">
           {result.context.map(({ entity: e }) => (

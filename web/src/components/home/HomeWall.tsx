@@ -1,134 +1,109 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
-import { useShell, useT } from "@/components/shell/ShellContext";
-import type { EntityCandidate } from "@/lib/providers/types";
+import { medium } from "@/lib/engine/medium-affinity";
+import type { Tile } from "@/lib/palette";
 
-type Suggestion = { id: string; candidate: EntityCandidate };
-
-function selection(items: Suggestion[], kept: string[]) {
-  const titles = new Set(kept.map((s) => s.normalize("NFKC").trim().toLowerCase()));
-  const groups = { picture: [] as Suggestion[], music: [] as Suggestion[], writing: [] as Suggestion[] };
-  for (const item of items) {
-    const c = item.candidate;
-    const key = c.title.normalize("NFKC").trim().toLowerCase();
-    if (titles.has(key)) continue;
-    const group = c.kind === "text" ? groups.writing : c.kind === "album" || c.kind === "music" ? groups.music : c.kind === "image" || c.kind === "artwork" ? groups.picture : null;
-    if (!group || (!c.coverUrl && group === groups.picture)) continue;
-    titles.add(key);
-    group.push(item);
+export function PaletteTiles({items, onPick}: { items:Tile[]; onPick:(item:Tile)=>Promise<void> }) {
+  const {locale,kind}=useT();
+  const [pending,setPending]=useState<Set<string>>(new Set());
+  const [saved,setSaved]=useState<Set<string>>(new Set());
+  const [broken,setBroken]=useState<Set<string>>(new Set());
+  const [error,setError]=useState("");
+  async function pick(item:Tile) {
+    setPending(prev=>new Set(prev).add(item.id));
+    try { await onPick(item); setSaved(prev=>new Set(prev).add(item.id)); }
+    catch { setError(locale==="ko"?"담지 못했어요.":"Could not save."); }
+    finally { setPending(prev=>{const next=new Set(prev);next.delete(item.id);return next;}); }
   }
-  return [groups.picture.shift(), groups.music.shift(), groups.picture.shift(), groups.writing.shift(), ...groups.picture, ...groups.writing, ...groups.music].filter((item): item is Suggestion => !!item).slice(0, 16);
+  return <><div className="columns-2 gap-3 md:columns-3 xl:columns-4 2xl:columns-5">
+    {items.map(item=>{
+      const c=item.candidate, type=medium(c.kind), image=!!c.coverUrl && !broken.has(item.id);
+      const source=c.providerUrl && /^https?:\/\//.test(c.providerUrl)?c.providerUrl:undefined;
+      return <article key={item.id} className="group relative mb-3 inline-block w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
+        <a href={source} target="_blank" rel="noreferrer" title={c.title} className="block">
+        {image ? <img src={c.coverUrl} alt={c.title} loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
+          onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className="block h-auto w-full" /> :
+          <div className="px-5 pb-6 pt-12"><p className="serif line-clamp-5 text-xl leading-snug">{type==="reading"?c.description || c.title:c.title}</p></div>}
+        </a>
+        {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}
+        {image && <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
+        <button className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-lg shadow-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 disabled:opacity-100" disabled={saved.has(item.id)||pending.has(item.id)} aria-label={(locale==="ko"?"픽하기 · ":"Pick · ")+c.title} onClick={()=>pick(item)}>{saved.has(item.id)?"✓":pending.has(item.id)?"…":"+"}</button>
+      </article>;
+    })}
+  </div>{error && <p role="alert">{error}</p>}</>;
 }
 
-// Partition the ordered tiles into complete rows, including the last one.
-function rowWidths(ratios: number[], width: number) {
-  const target = width < 550 ? 137 : width < 900 ? 180 : 215;
-  const cost = new Array<number>(ratios.length + 1).fill(Infinity);
-  const next = new Array<number>(ratios.length);
-  cost[ratios.length] = 0;
-  for (let start = ratios.length - 1; start >= 0; start--) {
-    let sum = 0;
-    for (let end = start; end < ratios.length; end++) {
-      sum += ratios[end];
-      const height = (width - (end - start) * 8) / sum;
-      if (height <= 0) break;
-      const penalty = Math.log(height / target) ** 2 + cost[end + 1];
-      if (penalty < cost[start]) { cost[start] = penalty; next[start] = end + 1; }
-    }
-  }
-  const sizes: number[] = [];
-  for (let start = 0; start < ratios.length; start = next[start]) {
-    const row = ratios.slice(start, next[start]);
-    const height = (width - (row.length - 1) * 8) / row.reduce((a, b) => a + b, 0);
-    sizes.push(...row.map(ratio => Math.floor(height * ratio * 10) / 10));
-  }
-  return sizes;
-}
-
-export function HomeWall({ initial, kept }: { initial: Suggestion[]; kept: string[] }) {
-  const { locale } = useT();
-  const { bump } = useShell();
-  const ko = locale === "ko";
-  const wall = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    if (!wall.current) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(wall.current);
-    return () => observer.disconnect();
-  }, []);
-  const [items, setItems] = useState(initial);
-  const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState<Set<string>>(new Set());
-  const [ratios, setRatios] = useState<Record<string, number>>({});
-  const [saving, setSaving] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const request = useRef<Promise<{ items: Suggestion[] }> | null>(null);
-  const needsPicks = !selection(initial, kept).some(it => ["image", "artwork"].includes(it.candidate.kind));
-  useEffect(() => {
-    if (!needsPicks) return;
-    let active = true;
-    let share = 20;
+export function HomeWall({initial,version,workspace,personal}:{initial:Tile[];version:string;workspace:string;personal:boolean}) {
+  const [first,setFirst]=useState(initial);
+  const [batches,setBatches]=useState<Tile[][]>([]);
+  const [more,setMore]=useState(true);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(false);
+  const cursor=useRef(0), lock=useRef(false), sentinel=useRef<HTMLDivElement>(null);
+  const ranked=useRef<Promise<{items:Tile[]}>|null>(null);
+  const touched=useRef(false);
+  const seen=useRef(new Set<string>());
+  const cacheKey="abitus.home.v3."+workspace;
+  useEffect(()=>{
+    if(!personal)return;
+    let live=true;
+    let share=0.2;
     try {
-      const value = localStorage.getItem("abitus.unseen");
-      if (value !== null && Number.isFinite(Number(value))) share = Math.max(0, Math.min(40, Number(value)));
-    } catch {}
-    request.current ??= api("/api/discover", { method: "POST", json: { unseenShare: share / 100 } });
-    request.current.then(result => { if (active) setItems(result.items); }).catch(() => {}).finally(() => { if (active) setLoaded(true); });
-    return () => { active = false; };
-  }, [needsPicks]);
-
-  async function save(id: string) {
-    setSaving(true);
+      const v=localStorage.getItem("abitus.unseen");
+      if(v!==null && Number.isFinite(Number(v)))share=Math.max(0,Math.min(40,Number(v)))/100;
+      const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
+      if(saved?.version===version && saved.share===share && Array.isArray(saved.ids)){
+        const index=new Map(initial.map(it=>[it.id,it]));
+        const matches=saved.ids.map((id:string)=>index.get(id)).filter(Boolean);
+        if(matches.length && matches.length===saved.ids.length){setFirst(matches);return;}
+      }
+    }catch{}
+    ranked.current??=api("/api/discover",{method:"POST",json:{surface:"home",unseenShare:share}});
+    ranked.current.then(r=>{
+      if(!live || !r.items.length || touched.current)return;
+      const viable=r.items.filter(it=>it.candidate.coverUrl || medium(it.candidate.kind)==="reading");
+      const visual=viable.filter(it=>medium(it.candidate.kind)==="visual"),other=viable.filter(it=>medium(it.candidate.kind)!=="visual");
+      const combined:Tile[]=[];
+      while(visual.length||other.length)combined.push(...visual.splice(0,2),...other.splice(0,1));
+      if(!combined.length)return;
+      setFirst(combined);
+      try{localStorage.setItem(cacheKey,JSON.stringify({version,share,ids:combined.map(it=>it.id)}));}catch{}
+    }).catch(()=>{});
+    return ()=>{live=false;};
+  },[initial,personal,cacheKey,version]);
+  async function next() {
+    if(lock.current || !more)return;
+    lock.current=true;setLoading(true);setError("");
     try {
-      await api("/api/discover?action=respond", { method: "POST", json: { id, action: "save" } });
-      setItems(prev => prev.filter(item => item.id !== id));
-      setMessage(ko ? "담았어요." : "Saved.");
-      bump();
-    } catch { setMessage(ko ? "담지 못했어요." : "Couldn’t save."); }
-    finally { setSaving(false); }
+      const r=await api<{items:Tile[];hasMore:boolean}>("/api/palette?page="+cursor.current);
+      cursor.current++;
+      const fresh=r.items.filter(it=>{
+        const title=it.candidate.title.toLowerCase().trim();
+        if(seen.current.has(title) || first.some(x=>x.candidate.title.toLowerCase().trim()===title))return false;
+        seen.current.add(title);return true;
+      });
+      if(fresh.length)setBatches(prev=>[...prev,fresh]);
+      setMore(r.hasMore);
+    } catch {setError("불러오지 못했어요.");} finally {lock.current=false;setLoading(false);}
   }
-
-  const shown = selection(items.filter(item => !failed.has(item.id)), kept);
-  const aspects = shown.map(({id, candidate: c}) => {
-    const w = Number(c.attributes.width), h = Number(c.attributes.height);
-    return ratios[id] ?? (w > 0 && h > 0 ? w / h : 1);
-  });
-  const sizes = width ? rowWidths(aspects, width) : [];
-  return <section aria-label={ko ? "취향 추천" : "For you"}>
-    <div ref={wall} className="flex flex-wrap items-start gap-2">
-      {shown.map(({ id, candidate: c }, index) => {
-        const ratio = aspects[index];
-        const captureSize = (img: HTMLImageElement) => {
-          if (!img.naturalWidth || !img.naturalHeight) return;
-          const measured = img.naturalWidth / img.naturalHeight;
-          setRatios(prev => prev[id] === measured ? prev : { ...prev, [id]: measured });
-        };
-        const text = c.description || c.title;
-        const credit = String(c.attributes.credit || c.subtitle || c.provider);
-        const source = c.providerUrl && /^https?:\/\//.test(c.providerUrl) ? c.providerUrl : undefined;
-        return <figure key={id} style={{ width: sizes[index] ?? "calc(50% - 4px)", aspectRatio: ratio }}
-          className="group relative min-w-0 max-w-full overflow-hidden rounded-lg bg-surface-2">
-          <a className="block h-full w-full" href={source} target="_blank" rel="noreferrer" aria-label={c.title} title={c.title}>
-            {c.coverUrl ? <img src={c.coverUrl} alt={c.title} referrerPolicy="no-referrer"
-              ref={node => { if (node?.complete && node.naturalWidth) captureSize(node);
-                else if (node?.complete && !node.naturalWidth) setFailed(prev => prev.has(id) ? prev : new Set(prev).add(id)); }}
-              onLoad={event => captureSize(event.currentTarget)}
-              onError={() => setFailed(prev => new Set(prev).add(id))}
-              className="block h-full w-full object-contain" /> :
-              <blockquote className="serif flex h-full items-center overflow-hidden p-4 text-base leading-snug md:text-xl"><span className="line-clamp-6">{text}</span></blockquote>}
-          </a>
-          <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-            <span className="block truncate text-sm font-medium">{c.title}</span>
-            <span className="block truncate text-xs">{credit}</span>
-          </figcaption>
-          <button disabled={saving} onClick={() => save(id)} aria-label={(ko ? "담기 · " : "Save · ") + c.title}
-            className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-xl shadow-sm md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">+</button>
-        </figure>;
-      })}
-    </div>
-    <p role="status" className="t-small text-ink-3">{message || (!shown.length && !loaded && needsPicks ? (ko ? "찾는 중…" : "Looking…") : "")}</p>
+  const load=useRef(next);
+  useEffect(()=>{load.current=next;});
+  useEffect(()=>{
+    if(!more || error || loading || !sentinel.current)return;
+    const obs=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))void load.current();},{rootMargin:"350px"});
+    obs.observe(sentinel.current);return ()=>obs.disconnect();
+  },[more,error,loading]);
+  async function pick(item:Tile) {
+    touched.current=true;
+    if(item.id.startsWith("rec_"))await api("/api/discover?action=respond",{method:"POST",json:{id:item.id,action:"save"}});
+    else await api("/api/pick",{method:"POST",json:{candidate:item.candidate}});
+  }
+  return <section aria-label="취향 팔레트"><PaletteTiles items={first} onPick={pick}/>
+    {batches.map((items,i)=><PaletteTiles key={i} items={items.filter(it=>!first.some(x=>x.candidate.title===it.candidate.title))} onPick={pick}/>)}
+    <div ref={sentinel} className="py-3 text-center text-sm text-ink-3">{loading?"불러오는 중…":error?<button onClick={next}>다시 불러오기</button>:null}</div>
   </section>;
 }

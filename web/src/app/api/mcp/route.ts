@@ -1,3 +1,4 @@
+import { issuer } from "@/lib/mcp/oauth";
 import { NextResponse } from "next/server";
 import { authenticateBearer, appendAccessLog } from "@/lib/mcp/auth";
 import { dbTools } from "@/lib/mcp/tools";
@@ -11,7 +12,7 @@ import { handleJsonRpc } from "@/lib/mcp/server";
 export const dynamic = "force-dynamic";
 
 function unauthorized(): NextResponse {
-  return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: send Authorization: Bearer <ABITUS AI token>" } }, { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="motive-context-gateway"' } });
+  return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: send Authorization: Bearer <ABITUS AI token>" } }, { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${issuer}/.well-known/oauth-protected-resource/api/mcp", scope="read"` } });
 }
 
 export async function POST(req: Request) {

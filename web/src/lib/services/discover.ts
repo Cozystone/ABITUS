@@ -23,6 +23,7 @@ import { buildGraph, resonate } from "@/lib/engine/resonance";
 import { stateSeeds } from "@/lib/engine/today";
 import { searchYouTube, youtubeConnected } from "@/lib/providers/youtube-search";
 import { openPictures, openWriting } from "@/lib/providers/open";
+import { mediumAffinity } from "@/lib/engine/medium-affinity";
 import { KIND_WORDS } from "./home";
 
 export interface DiscoverItem {
@@ -198,6 +199,10 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
     .filter(([tag, ts]) => ts.length >= 2 && ts.length <= Math.max(2, things.length * 0.6) && !KIND_WORDS.has(tag) && tag.length >= 2 && tag.length <= 40)
     .sort((a, b) => (scores.get(`word:${b[0]}`) ?? 0) - (scores.get(`word:${a[0]}`) ?? 0) || b[1].length - a[1].length || a[0].localeCompare(b[0]))
     .slice(0, 2);
+  if (!threads.length) {
+    const seed = [...things].sort((a,b)=>(scores.get(b.id)??0)-(scores.get(a.id)??0))[0];
+    if (seed) threads.push([seed.tags?.find(t=>!KIND_WORDS.has(t) && !t.startsWith("#")) || seed.title, [seed]]);
+  }
   threads.forEach(([tag, ts], i) => {
     const evidence = { entityIds: ts.slice(0, 12).map((t) => t.id), detail: `word: ${tag}` };
     routes.push({ mode: "cross_domain", unseen: false, weight: 0.85 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → pictures`, evidence, fetch: () => openPictures(inContext(tag, ts), 3) });
@@ -205,7 +210,7 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
       routes.push({ mode: "cross_domain", unseen: false, weight: 0.85, reason: `Music linked to ${tag}`, evidence,
         fetch: async () => (await searchMusic(tag, 3)).filter((candidate) => candidate.kind === "album" || candidate.kind === "music") });
     }
-    routes.push({ mode: "cross_domain", unseen: false, weight: 0.8 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → writing`, evidence, fetch: () => openWriting(tag, 2) });
+    routes.push({ mode: "cross_domain", unseen: false, weight: 0.8 - i * 0.1, reason: `"${tag}" runs through ${ts.length} kept things → writing`, evidence, fetch: () => openWriting(inContext(tag, ts), 2) });
   });
 
   // --- the unseen side: start from the thinnest sides and from what was not looked at for a long time ---
@@ -240,10 +245,11 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
   // --- ask the providers, then let the mirror arrange what came back ---
   const answers = await Promise.allSettled(routes.map((r) => r.fetch()));
   const failed = answers.some((a) => a.status === "rejected");
-  const past = await db.select().from(schema.recommendations).where(eq(schema.recommendations.workspaceId, workspaceId)).orderBy(desc(schema.recommendations.createdAt)).limit(500);
+  const past = await db.select().from(schema.recommendations).where(eq(schema.recommendations.workspaceId, workspaceId)).orderBy(desc(schema.recommendations.createdAt));
   const key = (title: string) => title.toLowerCase().trim();
   const closed = new Set(past.filter((r) => r.status !== "new").map((r) => key(String((r.candidate as { title?: string }).title ?? ""))));
-  const waiting = new Map(past.filter((r) => r.status === "new").map((r) => [key(String((r.candidate as { title?: string }).title ?? "")), r.id]));
+  const identity = (candidate: EntityCandidate) => JSON.stringify([candidate.provider, candidate.kind, candidate.providerUrl || Object.entries(candidate.externalIds || {}).sort(), key(candidate.title)]);
+  const waiting = new Map(past.filter((r) => r.status === "new").map((r) => [identity(r.candidate as unknown as EntityCandidate), r.id]));
   const have = new Set(world.things.map((t) => key(t.title)));
   const haveVideo = new Set(world.things.map((t) => t.entity.externalIds.youtube).filter(Boolean));
   const seen = new Set<string>();
@@ -259,7 +265,10 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
       seen.add(k);
       const id = `c${cands.length}`;
       cands.push({ id, kind: c.kind, title: c.title, year: c.year, tags: c.tags ?? [], createdAt: now, candidate: c, route: routes[ri] });
-      rank.set(id, routes[ri].weight - n++ * 0.15);
+      const facts = [...(c.tags ?? []), c.attributes.artist, c.attributes.author, c.attributes.channel, c.subtitle]
+        .filter((v): v is string => typeof v === "string" && !!v.trim());
+      const affinity = mediumAffinity(c.kind, facts, things);
+      rank.set(id, routes[ri].weight + 0.35 * affinity - n++ * 0.15);
     }
   });
   // Outside the archive, a kind the person has not kept yet is not shut out: when it was reached along one of their
@@ -272,7 +281,7 @@ export async function discover(workspaceId: string, opts: { unseenShare?: number
   const items: DiscoverItem[] = [];
   for (const s of shown) {
     const { candidate: c, route } = s.thing;
-    let id = waiting.get(key(c.title));
+    let id = waiting.get(identity(c));
     if (!id) {
       id = newId("rec");
       await db.insert(schema.recommendations).values({ id, workspaceId, mode: route.mode, candidate: c as unknown as Record<string, unknown>, reason: route.reason, evidence: route.evidence, provider: c.provider });

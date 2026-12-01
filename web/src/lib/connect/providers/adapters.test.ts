@@ -124,7 +124,7 @@ describe("pinterest", () => {
     process.env.PINTEREST_CLIENT_ID = "p";
     process.env.PINTEREST_CLIENT_SECRET = "s";
     const u = new URL(pinterest.authorizeUrl!("st", "ver", "http://localhost:3131/api/connect/pinterest/callback"));
-    expect(u.searchParams.get("scope")).toBe("boards:read,pins:read,user_accounts:read");
+    expect(u.searchParams.get("scope")).toBe("boards:read,pins:read");
     expect(u.searchParams.get("state")).toBe("st");
   });
 });

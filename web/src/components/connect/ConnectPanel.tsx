@@ -233,7 +233,8 @@ export function ConnectPanel({ initialCards, initialNotice = null }: { initialCa
                     Apple Music 승인
                   </button>
                 )}
-                {connected && c.authKind !== "picker" && (
+                {connected && c.id === "pinterest" && <a className="btn btn-primary" href="/w/connect/pinterest">보드 열기</a>}
+                {connected && c.id !== "pinterest" && c.authKind !== "picker" && (
                   <button className="btn btn-primary" type="button" disabled={busy === c.id} onClick={() => sync(c.id)} data-testid={`connect-sync-${c.id}`}>
                     {busy === c.id ? "동기화 중…" : "동기화"}
                   </button>

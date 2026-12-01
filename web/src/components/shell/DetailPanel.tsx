@@ -167,6 +167,11 @@ export function DetailPanel({ entityId }: { entityId: string }) {
               </div>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
+              {(!!e.attributes.importJobId || d?.source?.provider?.startsWith("import:")) && <button className="btn btn-primary" disabled={busy || !!e.attributes.picked} onClick={async()=>{
+                setBusy(true);
+                try { await api("/api/pick",{method:"PATCH",json:{id:e.id}}); setD(prev=>prev && ({...prev,entity:{...prev.entity,attributes:{...prev.entity.attributes,picked:true}}})); bump(); }
+                catch {setErr(t("common.error"));} finally {setBusy(false);}
+              }}>{e.attributes.picked ? "픽함 ✓" : "나의 세계에 픽"}</button>}
               <button className="btn" onClick={addToBoard} disabled={busy} data-testid="detail-add-board">
                 {t("panel.addBoard")}
               </button>

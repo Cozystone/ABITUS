@@ -6,6 +6,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
+import { oauthLifetime, oauthPrefix, resource } from "./oauth";
 import { newId } from "@/lib/ids";
 import { sha256Hex } from "@/lib/connect/crypto";
 import type { AiAccessToken } from "@/lib/db/schema";
@@ -38,7 +39,8 @@ export async function createAiToken(workspaceId: string, name: string, scopes: s
 export async function listAiTokens(workspaceId: string): Promise<TokenView[]> {
   const db = await getDb();
   const rows = await db.select().from(schema.aiAccessTokens).where(eq(schema.aiAccessTokens.workspaceId, workspaceId)).orderBy(desc(schema.aiAccessTokens.createdAt)).limit(50);
-  return rows.map(tokenView);
+  return rows.filter(row => !row.scopes.includes("pending") &&
+    !(row.scopes.includes(resource) && Date.now() - row.createdAt.getTime() >= oauthLifetime * 1000)).map(tokenView);
 }
 
 export async function revokeAiToken(workspaceId: string, id: string): Promise<boolean> {
@@ -65,6 +67,8 @@ export async function authenticateBearer(headers: Headers): Promise<AuthContext 
   const db = await getDb();
   const [row] = await db.select().from(schema.aiAccessTokens).where(and(eq(schema.aiAccessTokens.tokenHash, sha256Hex(m[1])), isNull(schema.aiAccessTokens.revokedAt))).limit(1);
   if (!row) return null;
+  if (m[1].startsWith(oauthPrefix) && (Date.now() - row.createdAt.getTime() >= oauthLifetime * 1000 ||
+      !row.scopes.includes(resource) || !row.scopes.includes("read"))) return null;
   await db.update(schema.aiAccessTokens).set({ lastUsedAt: new Date() }).where(eq(schema.aiAccessTokens.id, row.id));
   return { tokenId: row.id, workspaceId: row.workspaceId, scopes: row.scopes.length ? row.scopes : ["read"] };
 }

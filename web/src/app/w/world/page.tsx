@@ -21,12 +21,12 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const sp = await searchParams;
   const view: ViewId = (VIEWS.some((v) => v.id === sp.view) ? sp.view : "gallery") as ViewId;
-  const all = await listEntities(user.workspaceId, { limit: 400 });
+  const all = await listEntities(user.workspaceId, { limit: 400, picksOnly: view === "gallery" });
   const count = all.length;
 
   let body: React.ReactNode = null;
   if (view === "gallery") {
-    const entities = sp.q || sp.kind ? await listEntities(user.workspaceId, { q: sp.q, kind: sp.kind, limit: 400 }) : all;
+    const entities = sp.q || sp.kind ? await listEntities(user.workspaceId, { q: sp.q, kind: sp.kind, limit: 400, picksOnly: true }) : all;
     body = (
       <div className="px-4 py-4 md:px-6">
         <Suspense>
@@ -93,7 +93,7 @@ export default async function WorldPage({ searchParams }: { searchParams: Promis
   return (
     <div className="min-h-full">
       <Suspense>
-        <WorldHeader view={view} count={count} />
+        {view === "gallery" ? <h1 className="px-6 pt-6 text-2xl font-semibold">{(await getLocale()) === "ko" ? "나의 세계" : "My world"}</h1> : <WorldHeader view={view} count={count} />}
       </Suspense>
       <div key={view}>
         {body}

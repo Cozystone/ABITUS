@@ -7,7 +7,7 @@ export async function GET(req: Request) {
     const q = url.searchParams.get("q") ?? undefined;
     const kind = url.searchParams.get("kind") ?? undefined;
     const includeFactNodes = url.searchParams.get("facts") === "1";
-    const entities = await listEntities(user.workspaceId, { q, kind, includeFactNodes, limit: 300 });
+    const entities = await listEntities(user.workspaceId, { q, kind, includeFactNodes, picksOnly: url.searchParams.get("picks") === "1", limit: 400 });
     return { entities };
   });
 }

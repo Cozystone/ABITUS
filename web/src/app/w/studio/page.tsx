@@ -16,50 +16,17 @@ export default async function StudioPage() {
   const canvases = await db.select().from(schema.canvasDocuments).where(eq(schema.canvasDocuments.workspaceId, user.workspaceId)).orderBy(desc(schema.canvasDocuments.updatedAt));
   const locale = await getLocale();
   const ko = locale === "ko";
-  const TOOLS = [
-    { title: ko ? "리서치 보드" : "Research board", status: "available", text: ko ? "보드에 펼쳐 놓고 생각하기." : "Lay things out and think.", href: "/w/world?view=board" },
-    { title: ko ? "데이터 내보내기" : "Data export", status: "available", text: ko ? "전체를 JSON으로." : "Everything as JSON.", href: "/api/export" },
-    { title: ko ? "가져오기" : "Import", status: "available", text: ko ? "북마크, Letterboxd, Spotify 파일." : "Bookmarks, Letterboxd, Spotify files.", href: "/w/import" },
-    { title: ko ? "계정 연결" : "Connected accounts", status: "available", text: ko ? "Spotify, YouTube, Apple Music 등." : "Spotify, YouTube, Apple Music and more.", href: "/w/connect" },
-    { title: ko ? "에디토리얼 보드" : "Editorial board", status: "planned", text: ko ? "보드 선택에서 만드는 고정 페이지 레이아웃. 이미지·PDF로 내보내기." : "A fixed-page layout generated from a board selection, exportable as an image or PDF." },
-    { title: ko ? "취향 초상" : "Taste Portrait", status: "planned", text: ko ? "내가 모은 것으로 만드는 이미지나 콜라주. 이미지 모델과 비용 계획이 먼저예요." : "An image or collage built from what you keep. Needs an image model and a cost plan before it ships." },
-    { title: ko ? "취향 번역" : "Taste Translation", status: "planned", text: ko ? "좋아하는 것을 선택으로: 주말, 방, 읽을 목록 — 이유와 함께." : "Turn what you like into choices: a weekend, a room, a reading list — with reasons." },
-    { title: ko ? "문화 리서치" : "Cultural research", status: "planned", text: ko ? "사조, 만든 사람, 소재에 대한 깊은 자료집. 내 아카이브에서 바깥으로." : "Deep-dive dossiers on a movement, a maker or a material, built from your archive outward." },
-    { title: ko ? "이미지 · 영상 생성" : "Image / video generation", status: "planned", text: ko ? "제공자 비용을 명시하고, 생성된 결과물마다 정직한 표시가 붙을 때만." : "Only with explicit provider cost and an honest label on every generated artefact." },
-    { title: ko ? "라이프 디자인" : "Life design", status: "planned", text: ko ? "내가 고른 작은 실험들. 실제로 한 것으로 기록돼요." : "Small experiments you choose, tracked by what you actually did." },
-  ] as const;
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-6 md:px-6" data-testid="studio">
-      <h1 className="t-display">{ko ? "스튜디오" : "Studio"}</h1>
-      {canvases.length > 0 && (
-        <section className="mt-6">
-          <div className="label mb-2">{ko ? "내 보드" : "Your boards"}</div>
-          <ul className="flex flex-wrap gap-2">
-            {canvases.map((c) => (
-              <li key={c.id}>
-                <Link href={`/w/world?view=board&canvas=${c.id}`} className="btn">
-                  {c.name} <span className="text-ink-3">{new Date(c.updatedAt).toLocaleDateString()}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {TOOLS.map((t) => (
-          <li key={t.title} className={`card p-4 ${t.status === "planned" ? "opacity-80" : ""}`} data-status={t.status}>
-            <div className="flex items-center gap-2">
-              <h2 className="t-h">{t.title}</h2>
-              <span className={`label rounded px-1.5 py-0.5 ${t.status === "available" ? "bg-ink text-bg" : "bg-surface-2"}`}>{t.status === "available" ? (ko ? "동작" : "works") : ko ? "계획" : "planned"}</span>
-            </div>
-            {"href" in t && (
-              <Link href={t.href} className="btn mt-3" prefetch={false}>
-                {ko ? "열기" : "Open"}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const tools = [
+    ["/w/world?view=board", ko ? "보드" : "Boards"],
+    ["/w/world?view=constellation", ko ? "별자리" : "Constellation"],
+    ["/w/world?view=insights", ko ? "취향 기록" : "Insights"],
+  ];
+  return <main className="mx-auto max-w-6xl px-7 py-8" data-testid="studio">
+    <h1 className="display mb-6 text-3xl font-semibold">{ko ? "스튜디오" : "Studio"}</h1>
+    <div className="grid gap-4 md:grid-cols-3">{tools.map(([url,name],i)=><Link key={url} href={url} className="group relative flex h-48 flex-col justify-end overflow-hidden rounded-xl bg-surface-2 p-5">
+      <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 300 160" fill="none">{i===0?<g stroke="currentColor" opacity=".5"><rect x="88" y="20" width="75" height="60" transform="rotate(-9 88 20)"/><rect x="144" y="47" width="65" height="55" fill="var(--bg)"/></g>:i===1?<g stroke="currentColor" opacity=".65"><path d="m60 75 68-41 54 43 42-42M128 34l13 65"/>{[[60,75],[128,34],[182,77],[224,35],[141,99]].map(([x,y])=><circle key={x} cx={x} cy={y} r="4" fill="currentColor"/>)}</g>:<g stroke="currentColor" opacity=".65">{[38,65,48,80,58,35].map((h,j)=><path key={j} strokeWidth="7" d={`M${87+j*24} 106v-${h}`}/>)}</g>}</svg>
+      <span className="relative text-lg font-semibold">{name} ↗</span></Link>)}</div>
+    <h2 className="t-h mb-2 mt-9">{ko?"내 보드":"My boards"}</h2>{canvases.map(c=><Link key={c.id} className="flex justify-between border-b border-line py-4" href={`/w/world?view=board&canvas=${c.id}`}>{c.name}<span className="t-small text-ink-3">{c.updatedAt.toLocaleDateString(locale)}</span></Link>)}
+    <nav className="mt-7 flex gap-5 text-sm"><Link href="/w/import">가져오기</Link><Link href="/w/connect">계정 연결</Link><a href="/api/export">내보내기</a></nav>
+  </main>;
 }

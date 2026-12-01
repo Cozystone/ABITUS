@@ -7,7 +7,7 @@ import type { EntityCandidate } from "@/lib/providers/types";
 import { basicAuth, envPresent, form, providerJson, type FetchLibraryResult, type OAuthTokens, type ProviderAdapter } from "../types";
 
 const ENV = ["PINTEREST_CLIENT_ID", "PINTEREST_CLIENT_SECRET"];
-const SCOPES = ["boards:read", "pins:read", "user_accounts:read"];
+const SCOPES = ["boards:read", "pins:read"];
 const API = "https://api.pinterest.com/v5";
 const MAX_BOARDS = 20;
 const PAGES_PER_BOARD = 4;
@@ -98,13 +98,16 @@ async function page<T>(url: string, token: string, maxPages: number): Promise<T[
   const items: T[] = [];
   let bookmark: string | undefined;
   for (let i = 0; i < maxPages; i++) {
-    const r = await providerJson<PinPage<T>>(`${url}${bookmark ? `&bookmark=${encodeURIComponent(bookmark)}` : ""}`, { headers: { Authorization: `Bearer ${token}` } });
+    const r = await providerJson<PinPage<T>>(`${url}${bookmark ? `&bookmark=${encodeURIComponent(bookmark)}` : ""}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
     items.push(...(r.items ?? []));
     if (!r.bookmark) break;
     bookmark = r.bookmark;
   }
   return items;
 }
+
+export const liveBoards = (token: string) => page<PinBoard>(`${API}/boards?page_size=25`, token, 2);
+export const livePins = (token: string, board: string) => page<Pin>(`${API}/boards/${encodeURIComponent(board)}/pins?page_size=50`, token, 1);
 
 export const pinterest: ProviderAdapter = {
   id: "pinterest",
@@ -123,8 +126,7 @@ export const pinterest: ProviderAdapter = {
   },
   async exchangeCode(code, _verifier, redirectUri) {
     const tokens = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri });
-    const me = await providerJson<{ username?: string; id?: string }>(`${API}/user_account`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } }).catch(() => ({}) as { username?: string; id?: string });
-    return { ...tokens, externalUserId: me.id ?? me.username, displayName: me.username ?? "Pinterest" };
+    return { ...tokens, displayName: "Pinterest" };
   },
   async refresh(tokens) {
     if (!tokens.refreshToken) throw new Error("No refresh token");

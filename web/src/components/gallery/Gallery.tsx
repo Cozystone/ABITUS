@@ -5,24 +5,12 @@
  * popover; multi-select; quick save to board; click opens the contextual panel. Shows a curated, dismissible sample
  * world when the archive is empty.
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-}
-function subscribeStorage(cb: () => void) {
-  window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
-}
 import { useRouter, useSearchParams } from "next/navigation";
 import { useShell, useT } from "@/components/shell/ShellContext";
 import { Masonry, estimateTextHeight, type MasonryItem } from "./Masonry";
 import { MediaCard, cardRatio, cardText, cardFeature, captionHeight, type CardEntity } from "./MediaCard";
-import { SAMPLE_ENTITIES, SAMPLE_DISMISS_KEY } from "@/lib/samples";
 import { ENTITY_KINDS, type EntityKind } from "@/lib/db/schema";
 import { api } from "@/lib/client";
 
@@ -38,9 +26,6 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState(q ?? "");
-  const samplesDismissed = useSyncExternalStore(subscribeStorage, () => readFlag(SAMPLE_DISMISS_KEY), () => true);
-  const [samplesHiddenNow, setSamplesHiddenNow] = useState(false);
-  const samplesHidden = samplesDismissed || samplesHiddenNow;
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -48,7 +33,7 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
   const pendingCount = useMemo(() => entities.filter((e) => (e.attributes as { enrichment?: string }).enrichment === "pending").length, [entities]);
   useEffect(() => {
     if (revision === 0 && pendingCount === 0) return;
-    const p = new URLSearchParams();
+    const p = new URLSearchParams({ picks: "1" });
     if (q) p.set("q", q);
     if (kind) p.set("kind", kind);
     const load = () => api<{ entities: CardEntity[] }>(`/api/entities?${p.toString()}`).then((r) => setEntities(r.entities)).catch(() => {});
@@ -79,8 +64,7 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
     }
   }, [entities, sort]);
 
-  const showSamples = entities.length === 0 && !q && !kind && !samplesHidden;
-  const list = showSamples ? SAMPLE_ENTITIES : sorted;
+  const list = sorted;
   const kindsPresent = useMemo(() => new Set(entities.map((e) => e.kind)), [entities]);
 
   async function quickSave(id: string) {
@@ -93,6 +77,13 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
     }
   }
 
+  const sharedTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of entities) for (const tag of new Set(e.tags)) {
+      if (tag && !tag.startsWith("#")) counts.set(tag,(counts.get(tag) ?? 0)+1);
+    }
+    return [...counts].filter(([,count])=>count>1).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,8);
+  }, [entities]);
   const items: MasonryItem[] = useMemo(
     () =>
       list.map((e, i) => {
@@ -193,10 +184,11 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
           </button>
         )}
         <span className="label ml-auto" data-testid="gallery-count">
-          {showSamples ? t("card.sample") : t("gallery.items", { n: entities.length })}
+          {t("gallery.items", { n: entities.length })}
         </span>
       </div>
 
+      {!q && sharedTags.length>0 && <nav className="mb-4 flex flex-wrap gap-2" aria-label="공통 취향">{sharedTags.map(([tag])=><button className="chip" key={tag} onClick={()=>setParam("q", tag)}>{tag}</button>)}</nav>}
       {selected.size > 0 && (
         <div className="fade-up sticky top-2 z-20 mb-3 flex items-center gap-2 rounded-full border border-line bg-bg/95 px-3 py-2 shadow-[var(--shadow-1)] backdrop-blur" role="toolbar" aria-label="Selection">
           <span className="t-small">{t("gallery.selected", { n: selected.size })}</span>
@@ -212,23 +204,6 @@ export function Gallery({ initial, q, kind }: { initial: CardEntity[]; q?: strin
         <p className="t-small mb-3 text-ink-2" role="status">
           {toast}
         </p>
-      )}
-
-      {showSamples && (
-        <div className="mb-4 flex justify-end" data-testid="sample-banner">
-          <button
-            className="t-small text-ink-3 underline-offset-4 hover:text-ink hover:underline"
-            onClick={() => {
-              try {
-                localStorage.setItem(SAMPLE_DISMISS_KEY, "1");
-              } catch {}
-              setSamplesHiddenNow(true);
-            }}
-            data-testid="sample-dismiss"
-          >
-            {t("gallery.sample.dismiss")}
-          </button>
-        </div>
       )}
 
       {list.length === 0 ? (

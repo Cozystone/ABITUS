@@ -38,6 +38,7 @@ const LIKED = /^(LL|LM)$/;
 
 export function isBulk(e: Kept): boolean {
   const a = e.attributes ?? {};
+  if (a.picked === true) return false;
   return a.history === true || typeof a.playlist === "string" || typeof a.addedAt === "string" || typeof a.watchedDate === "string" || a.library === true || a.imported === true;
 }
 

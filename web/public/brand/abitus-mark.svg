@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path fill="currentColor" d="M5 47C14 42 17 15 31 10C37 8 42 11 44 17L54 48L43 53L33 22C25 27 26 49 12 55Z"/>
-  <path fill="#E54835" d="M28 42L49 32L52 40L26 52Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 36c0-13 9-23 23-23 7 0 12 2 16 6l3-6h7l-8 39h-9l2-8c-5 6-10 9-17 9C15 53 8 47 8 36Zm11-1c0 6 3 10 9 10 9 0 17-11 17-19 0-3-4-5-10-5-9 0-16 6-16 14Z" fill="currentColor"/></svg>

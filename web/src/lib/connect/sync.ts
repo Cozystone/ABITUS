@@ -57,6 +57,7 @@ async function refreshExisting(workspaceId: string, key: string, candidates: Ent
 }
 
 export async function runSync(workspaceId: string, providerId: string): Promise<SyncResult> {
+  if (providerId === "pinterest") throw new Error("Pinterest 보드는 연결 화면에서 실시간으로 열 수 있어요.");
   const adapter = getProvider(providerId);
   if (!adapter) throw new Error("Unknown provider");
   const { account, tokens } = await getValidTokens(workspaceId, providerId);

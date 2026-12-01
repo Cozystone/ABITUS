@@ -27,13 +27,14 @@ function Cover({ it, className, type = 22 }: { it: DailyItem; className: string;
 
 export function DailyMotive({ date, items }: { date: string; items: DailyItem[] }) {
   const { t } = useT();
-  const { openPanel } = useShell();
+  const { openPanel, bump } = useShell();
   const [done, setDone] = useState<Record<string, string>>({});
 
   async function feedback(it: DailyItem, action: "seen" | "like" | "skip" | "tried") {
     setDone((d) => ({ ...d, [it.slot]: action }));
     try {
-      await fetch("/api/daily", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, slot: it.slot, entityId: it.entity.id, action }) });
+      const result = await fetch("/api/daily", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, slot: it.slot, entityId: it.entity.id, action }) });
+      if (result.ok && action !== "seen") bump();
     } catch {}
   }
 
