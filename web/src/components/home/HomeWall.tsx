@@ -15,9 +15,9 @@ function TypeCover({item}:{item:Tile}) {
   const quote=Boolean(c.attributes.isQuote);
   const palettes=[["#ede4cd","#463b26"],["#dbe3db","#263d34"],["#e5dce6","#49394b"],["#dce3e9","#283a4a"]];
   const [background,color]=palettes[Array.from(c.title).reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%palettes.length];
-  return <div style={{background,color}} className="flex min-h-32 flex-col justify-center border-l-4 border-current px-5 py-6">
-    <strong translate="no" className={quote?"text-lg font-semibold leading-relaxed":"text-base font-semibold"}>{c.title}</strong>
-    {c.subtitle && <small className="mt-3 line-clamp-2">{c.subtitle}</small>}
+  return <div style={{background,color}} className="palette-type">
+    {quote ? <blockquote translate="no">{c.title}</blockquote> : <h3 translate="no">{c.title}</h3>}
+    {c.subtitle && <cite>{c.subtitle}</cite>}
   </div>;
 }
 
@@ -68,9 +68,9 @@ export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(
       const image=src && !broken.has(item.id+"|"+src);
       return <article key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
         <button type="button" onClick={()=>setActive(src?{...item,candidate:{...c,coverUrl:src}}:item)} title={c.title} className="block w-full text-left [&>div:first-child]:w-full">
-        {image ? <div className="w-full"><img src={src.startsWith("/samples/")?src.replace(/\.webp$/, ".thumb.webp"):src} alt={c.title} loading={index<2?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
+        {image ? <div className="w-full"><img src={src.startsWith("/samples/")?src.replace(/\.webp$/, ".thumb.webp"):src} aria-label={c.title} alt="" loading={index<2?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           style={{aspectRatio:"auto "+(Number(c.attributes.width)||1)+" / "+(Number(c.attributes.height)||1)}} width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
-          ref={node=>{if(node?.complete && node.naturalWidth)measured.current.set(item.id,node.naturalHeight/node.naturalWidth);}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth<8 || im.naturalHeight<8){setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src));return;}measured.current.set(item.id,im.naturalHeight/im.naturalWidth);}} onError={()=>setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src))} className="block h-auto w-full" /></div> :
+          ref={node=>{if(!node?.complete)return;if(node.naturalWidth<8 || node.naturalHeight<8){setBroken(prev=>prev.has(item.id+"|"+src)?prev:new Set(prev).add(item.id).add(item.id+"|"+src));}else measured.current.set(item.id,node.naturalHeight/node.naturalWidth);}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth<8 || im.naturalHeight<8){setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src));return;}measured.current.set(item.id,im.naturalHeight/im.naturalWidth);}} onError={()=>setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src))} className="block h-auto w-full" /></div> :
           <TypeCover item={item}/>}
         </button>
         {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}

@@ -35,8 +35,8 @@
   --rail-narrow: 64px;
   --panel: 400px;
   /* font stacks as plain variables too (the @theme block below is inline, so these are the ones runtime CSS can read) */
-  --font-sans: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Pretendard Variable", var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -83,7 +83,7 @@
   --color-focus: var(--focus);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --font-sans: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --radius-1: var(--r-1);
@@ -111,7 +111,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   /* next/font variables live on <html>; reference them directly so the stack never collapses to the browser default */
-  font-family: var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Pretendard Variable", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -388,3 +388,31 @@ body {
 [data-testid="detail-panel"] :is(.label,.kind,.t-title,.t-small,.t-body,.chip,.btn) { font-family: inherit; letter-spacing: normal; }
 [data-testid="detail-panel"] .label { font-size: .8rem; font-weight: 600; }
 [data-testid="detail-panel"] :is(.t-small,.t-body) { font-size: .9rem; line-height: 1.55; }
+
+@font-face {
+  font-family: "Abitus Literary Korean";
+  src: url("/fonts/literary-ko.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
+}
+.palette-type {
+  display: grid;
+  align-content: center;
+  gap: .85rem;
+  padding: 1.3rem 1.15rem;
+  min-height: 6rem;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.palette-type blockquote {
+  margin: 0;
+  font-family: var(--font-newsreader), "Abitus Literary Korean", Georgia, serif;
+  font-size: clamp(1.16rem, 1.26vw, 1.45rem);
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: -.015em;
+  text-wrap: pretty;
+}
+.palette-type cite { font: inherit; font-size: .75rem; line-height: 1.5; font-weight: 500; }
+.palette-type h3 { font-size: 1rem; line-height: 1.4; font-weight: 600; letter-spacing: -.012em; }
