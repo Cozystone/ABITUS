@@ -6,13 +6,14 @@ import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import { medium } from "@/lib/engine/medium-affinity";
 import { editorialCover } from "@/components/gallery/VisualPanel";
+import { metadataText } from "@/lib/display-metadata";
 import { CatalogViewer } from "@/components/search/CatalogViewer";
 import { balanceTiles, type Tile } from "@/lib/palette";
 
 function TypeCover({item}:{item:Tile}) {
   const c=item.candidate;
   return <div className="relative isolate flex h-full flex-col justify-end overflow-hidden p-5 text-white">
-    <img src={editorialCover(c.kind+c.title)} alt="" aria-hidden className="absolute inset-0 -z-20 size-full scale-150 object-cover blur-md"/>
+    <img src={editorialCover(c.kind+c.title)} alt="" aria-hidden className="absolute inset-0 -z-20 size-full object-cover"/>
     <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10"/>
     <strong className="serif line-clamp-3 text-xl leading-tight">{c.title}</strong>
     {c.subtitle && <small className="mt-2 truncate">{c.subtitle}</small>}
@@ -45,7 +46,7 @@ export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?
           width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
           ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className="absolute inset-0 block size-full object-contain" /></div> :
           <TypeCover item={item}/>}
-        {image && (catalog || ["person","artist"].includes(c.kind)) && <div className="px-3 py-2"><strong className="block truncate">{c.title}</strong><small className="block truncate text-ink-2">{c.subtitle}</small></div>}
+        {image && (catalog || ["person","artist"].includes(c.kind)) && <div className="px-3 py-2"><strong className="block truncate">{c.title}</strong><small className="block truncate text-ink-2">{metadataText(c.subtitle,locale)}</small></div>}
         {c.attributes.isBook===true && typeof c.attributes.firstSentence==="string" && <blockquote className="serif px-4 py-3">“{c.attributes.firstSentence}”</blockquote>}
         </button>
         {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}

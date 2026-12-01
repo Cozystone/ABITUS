@@ -403,3 +403,7 @@ body {
   dialog[open] { animation: reveal-tile .15s ease-out both; }
   @keyframes reveal-tile { from { opacity: .4; } to { opacity: 1; } }
 }
+
+[data-testid="detail-panel"] :is(.label,.kind,.t-title,.t-small,.t-body,.chip,.btn) { font-family: inherit; letter-spacing: normal; }
+[data-testid="detail-panel"] .label { font-size: .8rem; font-weight: 600; }
+[data-testid="detail-panel"] :is(.t-small,.t-body) { font-size: .9rem; line-height: 1.55; }

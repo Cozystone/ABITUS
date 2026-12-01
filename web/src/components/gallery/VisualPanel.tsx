@@ -5,7 +5,7 @@ export function editorialCover(seed:string) {
 }
 export function VisualPanel({seed,children}:{seed:string;children?:React.ReactNode}) {
   return <div className="relative isolate grid min-h-48 place-items-center overflow-hidden rounded-xl bg-surface-2 p-5">
-    <img src={editorialCover(seed)} alt="" aria-hidden className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-35 blur-sm"/>
+    <img src={editorialCover(seed)} alt="" aria-hidden className="absolute inset-0 -z-10 size-full object-cover opacity-45"/>
     {children}
   </div>;
 }

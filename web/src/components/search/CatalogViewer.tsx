@@ -1,4 +1,7 @@
 "use client";
+import { useT } from "@/components/shell/ShellContext";
+import { ItemExplanation } from "@/components/ItemExplanation";
+import { metadataText,youtubeVideo } from "@/lib/display-metadata";
 import { api } from "@/lib/client";
 import { VisualPanel, editorialCover } from "@/components/gallery/VisualPanel";
 import Link from "next/link";
@@ -6,15 +9,17 @@ import { useEffect, useRef, useState } from "react";
 import type { Tile } from "@/lib/palette";
 
 export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;related:Tile[];onSelect:(t:Tile)=>void;onClose:()=>void;onPick:(t:Tile)=>Promise<void>}) {
+  const {locale}=useT();
   const dialog=useRef<HTMLDialogElement>(null);
   const [message,setMessage]=useState("");
   useEffect(()=>{dialog.current?.showModal();},[]);
   useEffect(()=>{setMessage("");dialog.current?.scrollTo(0,0);},[item.id]);
   const c=item.candidate, ids=c.externalIds;
+  const youtube=youtubeVideo(ids,c.providerUrl);
   const social=c.provider==="instagram" && c.providerUrl?.match(/^https:\/\/(?:www\.)?instagram\.com\/(p|reel)\/([\w-]+)/);
   const embed=social ? "https://www.instagram.com/"+social[1]+"/"+social[2]+"/embed/" : ids.deezer_track && /^\d+$/.test(ids.deezer_track)
     ? "https://widget.deezer.com/widget/dark/track/"+ids.deezer_track
-    : ids.youtube && /^[\w-]{11}$/.test(ids.youtube) ? "https://www.youtube-nocookie.com/embed/"+ids.youtube
+    : youtube ? "https://www.youtube-nocookie.com/embed/"+youtube
     : c.kind==="video" && ids.archive ? "https://archive.org/embed/"+encodeURIComponent(ids.archive) : null;
   const [clip,setClip]=useState<{id:string;url:string|null}|null>(null);
   useEffect(()=>{
@@ -45,8 +50,8 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
         <div>{ids.deezer_track && c.coverUrl && <img className="mx-auto mb-3 aspect-square max-h-[38vh] rounded-xl object-contain" src={c.coverUrl} alt={c.title}/>}
           {clip?.id===item.id && clip.url ? <audio key={item.id} controls preload="none" className="w-full" aria-label={c.title+" 미리 듣기"} src={clip.url} onError={()=>setClip({id:item.id,url:null})}/> : embed ? <iframe key={embed} title={c.title+" 플레이어"} src={embed} allow="encrypted-media; fullscreen; autoplay" allowFullScreen className={social?"h-[65vh] w-full rounded-xl":c.kind==="music"?"h-52 w-full rounded-xl":"aspect-video w-full rounded-xl"}/>
           :c.coverUrl ? <img src={c.coverUrl} alt={c.title} className="mx-auto max-h-[77vh] w-full rounded-xl object-contain"/>:<VisualPanel seed={c.title}/>}</div>
-        <div><small>{c.provider}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{c.subtitle}</p>
-        {c.description && <p className="my-3 text-sm">{c.description}</p>}
+        <div><small>{c.provider}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{metadataText(c.subtitle,locale)}</p><ItemExplanation key={item.id+locale} locale={locale} candidate={c}/>
+        {c.description && c.description!==c.subtitle && <p className="my-3 text-sm">{metadataText(c.description,locale)}</p>}
         <div className="my-4 flex flex-wrap gap-2">{topics.map(t=><Link key={t} className="chip" href={"/w/search?q="+encodeURIComponent(t)} onClick={onClose}>{t}</Link>)}</div>
         <button className="btn btn-primary" onClick={()=>void onPick(item).then(()=>setMessage("픽했어요.")).catch(()=>setMessage("다시 시도하세요."))}>픽하기</button>
         {c.providerUrl && <a className="chip ml-2" href={c.providerUrl} target="_blank" rel="noreferrer">{c.attributes.isBook?"책 보기":"원본 열기"} ↗</a>}<span role="status">{message}</span></div>

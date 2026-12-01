@@ -1,4 +1,6 @@
 "use client";
+import { metadataText,youtubeVideo } from "@/lib/display-metadata";
+import { ItemExplanation } from "@/components/ItemExplanation";
 import { VisualPanel } from "@/components/gallery/VisualPanel";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
@@ -29,6 +31,8 @@ export function DiscoverPanel({initialItems,personal=false}:{initialItems:Tile[]
     }catch{setNote(ko?"다시 시도해 주세요.":"Try again.");}finally{setBusy(false);}
   }
   const tile=items[at], c=tile?.candidate;
+  const [broken,setBroken]=useState("");
+  const video=c && youtubeVideo(c.externalIds,c.providerUrl);
   async function respond(action:"save"|"dismiss"){
     if(!tile)return;
     interacted.current=true;setBusy(true);
@@ -44,10 +48,12 @@ export function DiscoverPanel({initialItems,personal=false}:{initialItems:Tile[]
     {!c && <VisualPanel seed="discover"/>}
     {c && <article className="grid overflow-hidden rounded-xl bg-surface-2 md:grid-cols-[1.5fr_1fr]" data-testid="discover-item">
       <div className="grid h-[46vh] min-h-64 place-items-center bg-surface md:h-[58vh]">
-        {c.coverUrl?<img src={c.coverUrl} alt={c.title} onError={e=>{e.currentTarget.onerror=null;if(!e.currentTarget.src.endsWith("/samples/wave.thumb.webp")){e.currentTarget.src="/samples/wave.thumb.webp";e.currentTarget.alt="";e.currentTarget.style.filter="blur(10px)";}}} className="h-full max-h-[58vh] w-full object-contain" referrerPolicy="no-referrer"/>:<VisualPanel seed={c.title}><p className="serif line-clamp-6 max-w-md p-7 text-3xl">{c.description||c.title}</p></VisualPanel>}
+        {video?<iframe key={video} title={c.title} src={"https://www.youtube-nocookie.com/embed/"+video} className="aspect-video w-full" allow="encrypted-media; fullscreen" allowFullScreen/>:
+          c.coverUrl && broken!==c.coverUrl?<img key={c.coverUrl} src={c.coverUrl} alt={c.title} onError={()=>setBroken(c.coverUrl!)} className="size-full min-h-0 object-contain" referrerPolicy="no-referrer"/>:
+          <div className="grid size-full place-items-center bg-[repeating-linear-gradient(135deg,transparent,transparent_15px,#8881_16px)] p-10"><span className="max-w-md text-center text-3xl font-medium">{c.title}</span></div>}
       </div><div className="flex flex-col justify-between gap-8 p-6 lg:p-10">
         <div className="flex justify-between text-sm text-ink-3"><span>{kind(c.kind)}</span><span>{at+1} / {items.length}</span></div>
-        <div><h2 className="display text-3xl font-semibold">{c.title}</h2><p className="mt-2 text-ink-2">{c.subtitle}</p>
+        <div><h2 className="display text-3xl font-semibold">{c.title}</h2><p className="mt-2 text-ink-2">{metadataText(c.subtitle,locale)}</p><ItemExplanation key={tile.id+locale} locale={locale} candidate={c}/>
         {c.providerUrl && /^https?:\/\//.test(c.providerUrl) && <a className="t-small mt-3 block text-ink-3" href={c.providerUrl} target="_blank" rel="noreferrer">{String(c.attributes.credit||c.provider)} ↗</a>}</div>
         <div className="flex flex-wrap items-center gap-2"><button disabled={busy} className="btn btn-primary" data-testid="discover-save" onClick={()=>respond("save")}>＋ {ko?"픽하기":"Pick"}</button><button disabled={busy} data-testid="discover-dismiss" className="chip" onClick={()=>respond("dismiss")}>{ko?"관심 없음":"Not for me"}</button>
         <button className="chip ml-auto" aria-label="이전" disabled={at===0||busy} onClick={()=>move(-1)}>←</button><button className="chip" aria-label="다음" disabled={at===items.length-1||busy} onClick={()=>move(1)}>→</button></div>

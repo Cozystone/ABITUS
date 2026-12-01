@@ -6,6 +6,8 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ItemExplanation } from "@/components/ItemExplanation";
+import { metadataText,youtubeVideo } from "@/lib/display-metadata";
 import { useShell, useT } from "./ShellContext";
 import { api, KIND_COLORS } from "@/lib/client";
 import { predicateLabel } from "@/lib/ontology/predicates";
@@ -101,6 +103,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
   }
 
   const e = d?.entity;
+  const video=e && youtubeVideo(e.externalIds,d?.source?.url);
   const text = e && (e.kind === "text" || e.kind === "note") ? ((e.attributes as { text?: string }).text ?? e.description) : null;
   const byLayer = (layer: string) => (d?.relations ?? []).filter((r) => r.layer === layer && r.status !== "rejected");
   const nmap = new Map((d?.neighbors ?? []).map((n) => [n.id, n]));
@@ -137,7 +140,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
         )}
         {e && (
           <>
-            {e.coverUrl ? (
+            {video ? <iframe key={video} src={"https://www.youtube-nocookie.com/embed/"+video} title={e.title} allowFullScreen allow="encrypted-media; fullscreen" className="aspect-video w-full rounded-xl"/> : e.coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={e.coverUrl} alt={e.title} className="w-full rounded-[var(--r-2)] bg-surface object-contain" style={{ maxHeight: 360 }} referrerPolicy="no-referrer" />
             ) : text ? (
@@ -155,13 +158,14 @@ export function DetailPanel({ entityId }: { entityId: string }) {
             <h2 className="t-title mt-1" data-testid="detail-title">
               {e.title}
             </h2>
-            {e.subtitle && <p className="t-small mt-0.5 text-ink-2">{e.subtitle}</p>}
-            {e.description && !text && <p className="t-body mt-3 text-ink-2">{e.description}</p>}
+            {e.subtitle && <p className="t-small mt-0.5 text-ink-2">{metadataText(e.subtitle,locale)}</p>}
+            {e.description && e.description.trim()!==e.subtitle?.trim() && !text && <p className="t-body mt-3 text-ink-2">{metadataText(e.description,locale)}</p>}
+            {e.privacy!=="excluded_from_ai" && <ItemExplanation key={e.id+locale} locale={locale} entityId={e.id}/>}
             {e.tags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1">
                 {e.tags.slice(0, 10).map((tag) => (
                   <Link key={tag} href={`/w/world?view=gallery&q=${encodeURIComponent(tag)}`} className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2 hover:text-ink">
-                    {tag}
+                    {metadataText(tag,locale)}
                   </Link>
                 ))}
               </div>
@@ -208,12 +212,12 @@ export function DetailPanel({ entityId }: { entityId: string }) {
               <p className="t-small mt-1 text-ink-2">
                 {d.source ? (
                   <>
-                    {d.source.kind} · <b className="text-ink">{d.source.provider}</b>
+                    {metadataText(d.source.kind,locale)} · <b className="text-ink">{metadataText(d.source.provider,locale)}</b>
                     {d.source.url && (
                       <>
                         {" · "}
                         <a className="underline" href={d.source.url} target="_blank" rel="noreferrer noopener">
-                          source
+                          {locale==="ko"?"원문":"Source"}
                         </a>
                       </>
                     )}
@@ -242,7 +246,7 @@ export function DetailPanel({ entityId }: { entityId: string }) {
                         <li key={r.id} className="t-small flex items-baseline gap-2">
                           <span className="w-24 shrink-0 truncate text-ink-3">{predicateLabel(r.predicate, locale)}</span>
                           <Link href={`/w/entity/${other}`} className="truncate hover:underline">
-                            {nmap.get(other)?.title ?? other}
+                            {metadataText(nmap.get(other)?.title ?? other,locale)}
                           </Link>
                           {r.status === "proposed" && <span className="text-[11px] text-accent">{t("home.proposed")}</span>}
                         </li>
