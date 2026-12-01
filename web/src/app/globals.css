@@ -379,25 +379,6 @@ body {
   border-radius: 3px;
 }
 
-.stable-wall {
-  container-type: inline-size;
-  display: grid;
-  --wall-cols: 2;
-  grid-template-columns: repeat(var(--wall-cols), minmax(0,1fr));
-  column-gap: 12px;
-  grid-auto-rows: auto;
-}
-.stable-wall > article {
-  container-type: normal;
-  margin-bottom: 12px;
-}
-/* Resolve the row unit against the wall's parent, before any image decodes. */
-:has(> .stable-wall) { container-type: inline-size; }
-.stable-wall { grid-auto-rows: calc((100cqw - (var(--wall-cols) - 1) * 12px) / var(--wall-cols) / 16); }
-@media(min-width:768px){.stable-wall{--wall-cols:3}}
-@media(min-width:1280px){.stable-wall{--wall-cols:4}}
-@media(min-width:1536px){.stable-wall{--wall-cols:5}}
-
 @media (prefers-reduced-motion: no-preference) {
   .stable-wall article { animation: reveal-tile .18s ease-out both; }
   dialog[open] { animation: reveal-tile .15s ease-out both; }

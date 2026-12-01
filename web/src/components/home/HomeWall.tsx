@@ -6,14 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import { medium } from "@/lib/engine/medium-affinity";
-import { editorialCover } from "@/components/gallery/VisualPanel";
+
 import { CatalogViewer } from "@/components/search/CatalogViewer";
-import { balanceTiles, type Tile } from "@/lib/palette";
+import { balanceTiles, paletteCategory, type Tile } from "@/lib/palette";
 
 function TypeCover({item}:{item:Tile}) {
   const c=item.candidate;
-  return <div className="relative isolate flex h-full flex-col justify-end overflow-hidden p-5 text-white">
-    <img src={editorialCover(c.kind+c.title)} alt="" aria-hidden className="absolute inset-0 -z-20 size-full object-cover"/>
+  return <div className="relative isolate flex min-h-40 bg-stone-700 flex-col justify-end overflow-hidden p-5 text-white">
+
     <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10"/>
     <strong className="line-clamp-2 text-sm font-medium leading-snug">{c.title}</strong>
     {c.subtitle && <small className="mt-2 truncate">{c.subtitle}</small>}
@@ -27,24 +27,49 @@ export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(
   const [saved,setSaved]=useState<Set<string>>(new Set());
   const [broken,setBroken]=useState<Set<string>>(new Set());
   const [error,setError]=useState("");
+  const wall=useRef<HTMLDivElement>(null);
+  const [columns,setColumns]=useState(4);
+  const placements=useRef({columns:0,lanes:new Map<string,number>()});
+  const measured=useRef(new Map<string,number>());
+  const queried=useRef(new Set<string>());
+  const [covers,setCovers]=useState<Record<string,string>>({});
+  useEffect(()=>{
+    const node=wall.current;if(!node)return;
+    const resize=()=>setColumns(Math.max(2,Math.min(6,Math.round(node.clientWidth/270))));
+    resize();const ro=new ResizeObserver(resize);ro.observe(node);return ()=>ro.disconnect();
+  },[]);
+  useEffect(()=>{
+    const ids=[...new Set(items.filter(t=>!t.candidate.coverUrl || broken.has(t.id)).map(t=>t.candidate.externalIds.wikidata).filter(id=>/^Q\d+$/.test(id)&&!queried.current.has(id)))];
+    for(let i=0;i<ids.length;i+=40){
+      const batch=ids.slice(i,i+40);batch.forEach(id=>queried.current.add(id));
+      void api<{images:Record<string,string>}>("/api/subject-images",{method:"POST",json:{ids:batch}}).then(r=>setCovers(prev=>({...prev,...r.images}))).catch(()=>{});
+    }
+  },[items,broken]);
+  if(placements.current.columns!==columns)placements.current={columns,lanes:new Map()};
+  const lanes=Array.from({length:columns},()=>[] as Tile[]),heights=Array<number>(columns).fill(0);
+  items.forEach(t=>{
+    const ratio=measured.current.get(t.id) || Number(t.candidate.attributes.height)/Number(t.candidate.attributes.width);
+    const lane=placements.current.lanes.get(t.id)??heights.indexOf(Math.min(...heights));
+    placements.current.lanes.set(t.id,lane);lanes[lane].push(t);
+    heights[lane]+=0.045+(Number.isFinite(ratio)&&ratio>0?ratio:1);
+  });
   async function pick(item:Tile) {
     setPending(prev=>new Set(prev).add(item.id));
     try { await onPick(item); setSaved(prev=>new Set(prev).add(item.id)); }
     catch { setError(locale==="ko"?"담지 못했어요.":"Could not save."); }
     finally { setPending(prev=>{const next=new Set(prev);next.delete(item.id);return next;}); }
   }
-  return <><div className="stable-wall">
-    {items.map((item,index)=>{
-      const c=item.candidate, type=medium(c.kind), image=!!c.coverUrl && !broken.has(item.id);
-
-      const ratio=Number(c.attributes.height)/Number(c.attributes.width);
-      const height=Number.isFinite(ratio) && ratio>0 ? ratio : c.kind==="video"?0.65:1;
-      const span=Math.round(Math.max(0.6,Math.min(1.8,height))*16);
-      return <article style={{gridRow:"span "+span}} key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
-        <button type="button" onClick={()=>setActive(item)} title={c.title} className="flex size-full flex-col text-left [&>div:first-child]:w-full">
-        {image ? <div className="relative min-h-0 w-full flex-1"><img src={c.coverUrl?.startsWith("/samples/")?c.coverUrl.replace(/\.webp$/, ".thumb.webp"):c.coverUrl} alt={c.title} loading={index<5?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
-          width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
-          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className="absolute inset-0 block size-full object-contain" /></div> :
+  return <><div ref={wall} className="flex items-start gap-3">
+    {lanes.map((lane,n)=><div key={n} className="flex min-w-0 flex-1 flex-col gap-3">{lane.map((item,index)=>{
+      const c=item.candidate,type=medium(c.kind);
+      const verified=covers[c.externalIds.wikidata];
+      const src=(!broken.has(item.id) && c.coverUrl) || verified;
+      const image=src && !broken.has(item.id+"|"+src);
+      return <article key={item.id} className="group relative w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
+        <button type="button" onClick={()=>setActive(src?{...item,candidate:{...c,coverUrl:src}}:item)} title={c.title} className="block w-full text-left [&>div:first-child]:w-full">
+        {image ? <div className="w-full"><img src={src.startsWith("/samples/")?src.replace(/\.webp$/, ".thumb.webp"):src} alt={c.title} loading={index<2?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
+          style={{aspectRatio:"auto "+(Number(c.attributes.width)||1)+" / "+(Number(c.attributes.height)||1)}} width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
+          ref={node=>{if(node?.complete && node.naturalWidth)measured.current.set(item.id,node.naturalHeight/node.naturalWidth);}} onLoad={e=>{const im=e.currentTarget;measured.current.set(item.id,im.naturalHeight/im.naturalWidth);}} onError={()=>setBroken(prev=>new Set(prev).add(item.id).add(item.id+"|"+src))} className="block h-auto w-full" /></div> :
           <TypeCover item={item}/>}
         </button>
         {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}
@@ -52,13 +77,14 @@ export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(
         {onDismiss && <button title="관심 없음" aria-label={"관심 없음 · "+c.title} className="absolute right-12 top-2 rounded-full bg-bg/95 px-2 py-2 text-xs md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" onClick={()=>void onDismiss(item).catch(()=>setError("비추천을 저장하지 못했어요."))}>관심 없음</button>}
         <button title="좋아요 · 나의 세계에 픽" className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-lg shadow-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 disabled:opacity-100" disabled={saved.has(item.id)||pending.has(item.id)} aria-label={(locale==="ko"?"픽하기 · ":"Pick · ")+c.title} onClick={()=>pick(item)}>{saved.has(item.id)?"✓":pending.has(item.id)?"…":"+"}</button>
       </article>;
-    })}
+    })}</div>)}
   </div>{active && <CatalogViewer item={active} related={items} onSelect={setActive} onClose={()=>setActive(null)} onPick={onPick}/>} {error && <p role="alert">{error}</p>}</>;
 }
 
-export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hiddenTitles:string[];initial:Tile[];version:string;workspace:string;personal:boolean}) {
+export function HomeWall({seed,initial,version,workspace,personal,hiddenTitles}:{seed:number;hiddenTitles:string[];initial:Tile[];version:string;workspace:string;personal:boolean}) {
   const [hidden,setHidden]=useState(()=>new Set(hiddenTitles));
-  const [first]=useState(initial);
+  const [first]=useState(()=>initial.slice(0,24));
+  const reserve=useRef(initial.slice(24));
   const [batches,setBatches]=useState<Tile[][]>([]);
   const [more,setMore]=useState(true);
   const [error,setError]=useState("");
@@ -98,7 +124,8 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
     ranked.current??=api("/api/discover",{method:"POST",json:{surface:"home",unseenShare:share}});
     ranked.current.then(r=>{
       if(!live || !r.items.length || touched.current)return;
-      const combined=balanceTiles(r.items);
+      let people=0;
+      const combined=balanceTiles(r.items).filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2);
       if(!combined.length)return;
       const fresh=combined.filter(it=>{
         const key=it.candidate.title.trim().toLowerCase();
@@ -113,9 +140,15 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
   async function next() {
     if(lock.current || !more)return;
     lock.current=true;setLoading(true);setError("");
+    if(reserve.current.length){
+      const ready=reserve.current.splice(0,12).filter(t=>!seen.current.has(t.candidate.title.trim().toLowerCase()));
+      ready.forEach(t=>seen.current.add(t.candidate.title.trim().toLowerCase()));
+      if(ready.length)setBatches(prev=>[...prev,ready]);
+    }
     try {
-      const r=await api<{items:Tile[];hasMore:boolean}>("/api/palette?page="+cursor.current);
-      cursor.current++;
+      const page=cursor.current;
+      const results=await Promise.allSettled(["pictures","culture"].map(async group=>{
+      const r=await api<{items:Tile[];hasMore:boolean}>("/api/palette?"+new URLSearchParams({page:String(page),seed:String(seed),group}));
       const fresh=r.items.filter(it=>{
         const title=it.candidate.title.toLowerCase().trim();
         if(seen.current.has(title) || first.some(x=>x.candidate.title.toLowerCase().trim()===title))return false;
@@ -125,21 +158,26 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
       if(prefs.length && fresh.length){
         const tones=prefs.filter(p=>p.light).slice(0,4);
         const scored=await Promise.all(fresh.slice(0,20).map(async t=>{
-          const v=tones.length?await readLight(t.candidate.coverUrl):null;
+          const v=tones.length?await Promise.race([readLight(t.candidate.coverUrl),new Promise<null>(resolve=>setTimeout(()=>resolve(null),200))]):null;
           const color=v?Math.max(0,...tones.map((p,i)=>(1-lightDistance(v,p.light!))/(1+i*0.2))):0;
           return {t,score:tasteScore(t,prefs)+color};
         }));
         const ordered=balanceTiles([...scored.sort((a,b)=>b.score-a.score).map(r=>r.t),...fresh.slice(20)]);
         setBatches(prev=>[...prev,ordered]);
       }else if(fresh.length)setBatches(prev=>[...prev,fresh]);
-      setMore(r.hasMore);
+      return r.hasMore;
+      }));
+      if(results.every(r=>r.status==="rejected"))throw new Error();
+      cursor.current++;
+      setMore(reserve.current.length>0 || results.some(r=>r.status==="fulfilled" && r.value));
     } catch {setError("불러오지 못했어요.");} finally {lock.current=false;setLoading(false);}
   }
   const load=useRef(next);
   useEffect(()=>{load.current=next;});
+  useEffect(()=>{void load.current();},[]);
   useEffect(()=>{
     if(!more || error || loading || !sentinel.current)return;
-    const obs=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))void load.current();},{rootMargin:"350px"});
+    const obs=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))void load.current();},{root:document.getElementById("main"),rootMargin:"0px 0px 2400px 0px"});
     obs.observe(sentinel.current);return ()=>obs.disconnect();
   },[more,error,loading]);
   async function pick(item:Tile) {
@@ -159,8 +197,7 @@ export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hidd
     }
   }
   const visible=(items:Tile[])=>items.filter(it=>!hidden.has(it.candidate.title.toLowerCase().trim()));
-  return <section aria-label="취향 팔레트"><PaletteTiles items={visible(first)} onDismiss={dismiss} onPick={pick}/>
-    {batches.map((items,i)=><PaletteTiles key={i} onDismiss={dismiss} items={visible(items).filter(it=>!first.some(x=>x.candidate.title===it.candidate.title))} onPick={pick}/>)}
+  return <section aria-label="취향 팔레트"><PaletteTiles items={visible([...first,...batches.flat()])} onDismiss={dismiss} onPick={pick}/>
     <div ref={sentinel} className="py-3 text-center text-sm text-ink-3">{loading?"불러오는 중…":error?<button onClick={next}>다시 불러오기</button>:null}</div>
   </section>;
 }

@@ -4,7 +4,7 @@ import { searchCommons, searchArtic, searchOpenLibrary, searchWikipedia } from "
 import { searchMusic } from "@/lib/providers/musicbrainz";
 import { searchFilms } from "@/lib/providers/tmdb";
 import { searchYouTube } from "@/lib/providers/youtube-search";
-import { balanceTiles, catalogTile } from "@/lib/palette";
+import { balanceTiles, catalogTile, paletteCategory } from "@/lib/palette";
 import { getDb,schema } from "@/lib/db/client";
 import { eq,and,ne } from "drizzle-orm";
 import { loadWorld } from "@/lib/engine";
@@ -12,7 +12,8 @@ import { KIND_WORDS } from "@/lib/services/home";
 
 export async function GET(req:Request) {
   return withUser(async user => {
-    const page = Number(new URL(req.url).searchParams.get("page"));
+    const params=new URL(req.url).searchParams;
+    const page=Number(params.get("page")),seed=Number(params.get("seed"))>>>0,group=params.get("group");
     if (!Number.isSafeInteger(page) || page < 0 || page > 10000) throw new ApiError(400,"Invalid page");
     const world = await loadWorld(user.workspaceId);
     const allowed = world.things.filter(t => !world.portrait.declined.has(t.id) && t.entity.privacy !== "excluded_from_ai");
@@ -22,8 +23,12 @@ export async function GET(req:Request) {
     if (!terms.length) terms.push(...allowed.slice(0,4).map(t=>t.title));
     if (!terms.length) terms.push("photography","painting","architecture","design");
     const day = Math.floor(Date.now()/86400000);
-    const q = terms[(day + page) % terms.length], offset = Math.floor(page/terms.length)*8;
-    const results = await Promise.allSettled([searchCommons(q,8,offset),openversePhotos(q,8,1+offset/8),searchArtic(q,8,offset),searchOpenLibrary(q,4,offset/2), ...(offset === 0 ? [searchWikipedia(q,4), searchMusic(q,4), searchFilms(q,3), searchYouTube(user.workspaceId,{q},3)] : [])]);
+    const q=terms[(day+seed+page)%terms.length], offset=Math.floor(page/terms.length)*8;
+    const scene=["coastal landscape","mountain landscape","street photography","city at dusk","river landscape"][(day+seed+page)%5];
+    const requests=[];
+    if(group!=="culture")requests.push(searchCommons(q,8,offset),openversePhotos(scene,8,1+offset/8),searchArtic(q,8,offset));
+    if(group!=="pictures")requests.push(searchOpenLibrary(q,4,offset/2),searchCommons(q+" film poster",4,offset/2),...(offset===0?[searchWikipedia(q,4),searchMusic(q,4),searchFilms(q,3),searchYouTube(user.workspaceId,{q},3)]:[]));
+    const results=await Promise.allSettled(requests);
     if (results.every(r=>r.status==="rejected")) throw new ApiError(503,"자료를 불러오지 못했어요.");
     const lists = results.map(r=>r.status==="fulfilled"?r.value:[]);
     const hidden = new Set(world.things.map(t=>t.title.toLowerCase().trim()));
@@ -36,6 +41,7 @@ export async function GET(req:Request) {
       if (!c || !key || hidden.has(key)) continue;
       hidden.add(key); items.push(catalogTile(c));
     }
-    return {items:balanceTiles(items),hasMore:lists.some(list=>list.length>0) || page < terms.length-1};
+    let people=0;
+    return {items:balanceTiles(items).filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2),hasMore:lists.some(list=>list.length>0) || page < terms.length-1};
   });
 }

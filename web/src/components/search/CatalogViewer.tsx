@@ -4,7 +4,7 @@ import { useShell,useT } from "@/components/shell/ShellContext";
 import { ItemExplanation } from "@/components/ItemExplanation";
 import { metadataText,youtubeVideo } from "@/lib/display-metadata";
 import { api } from "@/lib/client";
-import { VisualPanel, editorialCover } from "@/components/gallery/VisualPanel";
+import { VisualPanel } from "@/components/gallery/VisualPanel";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Tile } from "@/lib/palette";
@@ -73,7 +73,7 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"><div className="grid gap-5 rounded-2xl bg-surface-2 p-5 md:grid-cols-[1.6fr_1fr] xl:sticky xl:top-5">
         <div>{ids.deezer_track && c.coverUrl && <img className="mx-auto mb-3 aspect-square max-h-[38vh] rounded-xl object-contain" src={c.coverUrl} alt={c.title}/>}
           {clip?.id===item.id && clip.url ? <audio key={item.id} controls preload="none" className="w-full" aria-label={c.title+" 미리 듣기"} src={clip.url} onError={()=>setClip({id:item.id,url:null})}/> : embed ? <iframe key={embed} title={c.title+" 플레이어"} src={embed} allow="encrypted-media; fullscreen; autoplay" allowFullScreen className={social?"h-[65vh] w-full rounded-xl":c.kind==="music"?"h-52 w-full rounded-xl":"aspect-video w-full rounded-xl"}/>
-          :c.coverUrl ? <img src={c.coverUrl} alt={c.title} className="mx-auto max-h-[77vh] w-full rounded-xl object-contain"/>:<VisualPanel seed={c.title}/>}</div>
+          :c.coverUrl ? <img src={c.coverUrl} alt={c.title} className="mx-auto max-h-[77vh] w-full rounded-xl object-contain"/>:<div className="grid min-h-48 place-items-center rounded-xl bg-surface p-6">{c.title}</div>}</div>
         <div><small>{String(c.attributes.credit||c.provider)} {typeof c.attributes.licenseUrl==="string" && c.attributes.licenseUrl.startsWith("https://creativecommons.org/") && <a className="underline" href={c.attributes.licenseUrl} target="_blank" rel="noreferrer">라이선스 ↗</a>}</small><h2 className="my-2 text-3xl font-semibold">{c.title}</h2><p>{metadataText(c.subtitle,locale,c.attributes.descriptionKo)}</p><ItemExplanation key={item.id+locale} locale={locale} candidate={c}/>
         {c.description && c.description!==c.subtitle && <p className="my-3 text-sm">{metadataText(c.description,locale)}</p>}
         {typeof c.attributes.firstSentence==="string" && <blockquote className="my-4 border-l-2 border-line pl-3 text-sm">{c.attributes.firstSentence}</blockquote>}
@@ -86,7 +86,7 @@ export function CatalogViewer({item,related,onSelect,onClose,onPick}:{item:Tile;
         {c.coverUrl && <button className="chip" aria-pressed={lens==="light"} onClick={()=>choose("light")}>{locale==="ko"?"이 빛·색감":"Light & color"}</button>}</div>
         {!next.length && <p className="t-small" role="status">{lens==="light" && lights?.id!==item.id?"이미지 비교 중…":"현재 후보에서 가까운 결과를 찾지 못했어요."}</p>}
         <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">{next.slice(0,8).map(t=><button key={t.id} className="overflow-hidden rounded-xl bg-surface-2 text-left" onClick={()=>onSelect(t)}>
-        {<img loading="lazy" className="aspect-[4/5] w-full object-contain" src={t.candidate.coverUrl||editorialCover(t.candidate.title)} alt=""/>}<span className="block truncate p-2 text-sm">{t.candidate.title}</span></button>)}</div></aside>}
+        {t.candidate.coverUrl && <img loading="lazy" className="aspect-[4/5] w-full object-contain" src={t.candidate.coverUrl} alt=""/>}<span className="block truncate p-2 text-sm">{t.candidate.title}</span></button>)}</div></aside>}
       </div>
     </div></dialog>;
 }
