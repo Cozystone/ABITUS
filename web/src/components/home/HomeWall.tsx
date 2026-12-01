@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import { medium } from "@/lib/engine/medium-affinity";
+import { CatalogViewer } from "@/components/search/CatalogViewer";
 import { balanceTiles, type Tile } from "@/lib/palette";
 
 const coverThemes = [
@@ -22,8 +23,9 @@ function TypeCover({item}:{item:Tile}) {
   </div>;
 }
 
-export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(item:Tile)=>Promise<void>; onDismiss?:(item:Tile)=>Promise<void> }) {
+export function PaletteTiles({items, onPick,onDismiss,catalog=false}: { catalog?:boolean; items:Tile[]; onPick:(item:Tile)=>Promise<void>; onDismiss?:(item:Tile)=>Promise<void> }) {
   const {locale,kind}=useT();
+  const [active,setActive]=useState<Tile|null>(null);
   const [pending,setPending]=useState<Set<string>>(new Set());
   const [saved,setSaved]=useState<Set<string>>(new Set());
   const [broken,setBroken]=useState<Set<string>>(new Set());
@@ -37,21 +39,23 @@ export function PaletteTiles({items, onPick,onDismiss}: { items:Tile[]; onPick:(
   return <><div className="columns-2 gap-3 md:columns-3 xl:columns-4 2xl:columns-5">
     {items.map((item,index)=>{
       const c=item.candidate, type=medium(c.kind), image=!!c.coverUrl && !broken.has(item.id);
-      const source=c.providerUrl && /^https?:\/\//.test(c.providerUrl)?c.providerUrl:undefined;
+
       return <article key={item.id} className="group relative mb-3 inline-block w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
-        <a href={source} target="_blank" rel="noreferrer" title={c.title} className="block">
+        <button type="button" onClick={()=>setActive(item)} title={c.title} className="block w-full text-left">
         {image ? <img src={c.coverUrl?.startsWith("/samples/")?c.coverUrl.replace(/\.webp$/, ".thumb.webp"):c.coverUrl} alt={c.title} loading={index<5?"eager":"lazy"} fetchPriority={index===0?"high":"auto"} decoding="async" referrerPolicy="no-referrer"
           width={Number(c.attributes.width)||undefined} height={Number(c.attributes.height)||undefined}
-          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className="block h-auto w-full" /> :
+          ref={node=>{if(node?.complete && node.naturalWidth===0)setBroken(prev=>prev.has(item.id)?prev:new Set(prev).add(item.id));}} onError={()=>setBroken(prev=>new Set(prev).add(item.id))} className={["person","artist"].includes(c.kind)?"mx-auto my-5 aspect-square w-3/5 rounded-full object-cover":"block h-auto w-full"} /> :
           <TypeCover item={item}/>}
-        </a>
+        {image && (catalog || ["person","artist"].includes(c.kind)) && <div className="px-3 py-2"><strong className="block truncate">{c.title}</strong><small className="block truncate text-ink-2">{c.subtitle}</small></div>}
+        {c.attributes.isBook===true && typeof c.attributes.firstSentence==="string" && <blockquote className="serif px-4 py-3">“{c.attributes.firstSentence}”</blockquote>}
+        </button>
         {type!=="visual" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-bg/95 px-2 py-1 text-xs">{type==="reading"?(locale==="ko"?"읽기":"Read"):c.kind==="video"?"▶":kind(c.kind)}</span>}
-        {image && <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
+        {image && !catalog && <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"><strong className="block truncate text-sm">{c.title}</strong><small className="block truncate">{String(c.attributes.credit || c.subtitle || c.provider)}</small></p>}
         {onDismiss && <button title="관심 없음" aria-label={"관심 없음 · "+c.title} className="absolute right-12 top-2 rounded-full bg-bg/95 px-2 py-2 text-xs md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" onClick={()=>void onDismiss(item).catch(()=>setError("비추천을 저장하지 못했어요."))}>관심 없음</button>}
         <button title="좋아요 · 나의 세계에 픽" className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-bg/95 text-lg shadow-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 disabled:opacity-100" disabled={saved.has(item.id)||pending.has(item.id)} aria-label={(locale==="ko"?"픽하기 · ":"Pick · ")+c.title} onClick={()=>pick(item)}>{saved.has(item.id)?"✓":pending.has(item.id)?"…":"+"}</button>
       </article>;
     })}
-  </div>{error && <p role="alert">{error}</p>}</>;
+  </div>{active && <CatalogViewer item={active} related={items} onSelect={setActive} onClose={()=>setActive(null)} onPick={onPick}/>} {error && <p role="alert">{error}</p>}</>;
 }
 
 export function HomeWall({initial,version,workspace,personal,hiddenTitles}:{hiddenTitles:string[];initial:Tile[];version:string;workspace:string;personal:boolean}) {

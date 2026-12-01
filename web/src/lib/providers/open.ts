@@ -107,8 +107,8 @@ export async function searchCleveland(q: string, limit = 6): Promise<EntityCandi
 /** Open Library: books by title, author or subject. One request. */
 export async function searchOpenLibrary(q: string, limit = 6, offset = 0): Promise<EntityCandidate[]> {
   if (q.trim().length < 3) return []; // the search refuses shorter queries
-  const r = await fetchJson<{ docs?: { key: string; title?: string; author_name?: string[]; first_publish_year?: number; cover_i?: number; subject?: string[] }[] }>(
-    `https://openlibrary.org/search.json?offset=${offset}&q=${encodeURIComponent(q)}&limit=${limit}&fields=key,title,author_name,first_publish_year,cover_i,subject`,
+  const r = await fetchJson<{ docs?: { key: string; title?: string; author_name?: string[]; first_publish_year?: number; cover_i?: number; subject?: string[]; first_sentence?: string[] }[] }>(
+    `https://openlibrary.org/search.json?offset=${offset}&q=${encodeURIComponent(q)}&limit=${limit}&fields=key,title,author_name,first_publish_year,cover_i,subject,first_sentence`,
     {},
     8000,
     0,
@@ -121,7 +121,7 @@ export async function searchOpenLibrary(q: string, limit = 6, offset = 0): Promi
       subtitle: d.author_name?.slice(0, 2).join(", "),
       year: d.first_publish_year,
       externalIds: { openlibrary: d.key.replace("/works/", "") },
-      attributes: { author: d.author_name?.[0] ?? null, isBook: true, source: `https://openlibrary.org${d.key}` },
+      attributes: { author: d.author_name?.[0] ?? null, isBook: true, firstSentence: Array.isArray(d.first_sentence) ? d.first_sentence[0]?.slice(0,250) : undefined, source: `https://openlibrary.org${d.key}` },
       tags: (d.subject ?? []).slice(0, 4),
       coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : undefined,
       provider: "openlibrary",
