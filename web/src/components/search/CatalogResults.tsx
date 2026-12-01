@@ -4,6 +4,7 @@ import { useShell } from "@/components/shell/ShellContext";
 import { api } from "@/lib/client";
 import type { Tile } from "@/lib/palette";
 import Link from "next/link";
+import { rankCatalog } from "@/lib/catalog-rank";
 import { visualIntent } from "@/lib/visual-intent";
 import { VisualPanel } from "@/components/gallery/VisualPanel";
 import { PaletteTiles } from "@/components/home/HomeWall";
@@ -27,22 +28,21 @@ export function CatalogResults({query}:{query:string}) {
     return ()=>controller.abort();
   },[query]);
   const groups=sources.filter(([key])=>filter==="all"||key===filter);
-  const seen=new Set<string>();
-  const prioritize=filter==="all" && preset.length>0;
-  const context=results.context??[];
-  const ordered=Object.entries(results).filter(([key])=>key!=="context" || (!prioritize && filter==="all"));
-  const entries=prioritize ? (!results.context && !failures.includes("context")?[]:[["context",context] as const,...ordered]) : (filter==="images" && context.length?[["images",context] as const,...ordered]:ordered);
-  const selected=entries.filter(([key])=>filter==="all"||key===filter);
-  const normalize=(v:string)=>v.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
-  const aliases=[normalize(query),normalize(canonical)];
-  const musicProfile=results.music?.find(it=>it.candidate.kind==="artist" && aliases.includes(normalize(it.candidate.title)));
-  const items=selected.flatMap(([source,tiles])=>filter==="all" && source==="music"?tiles.slice(0,4):tiles).flatMap(it=>{
-    const c=it.candidate;
-    if(["person","artist"].includes(c.kind) && aliases.includes(normalize(c.title)) && musicProfile)it=musicProfile;
-    const key=it.candidate.kind+":"+normalize(it.candidate.title);
-    if(seen.has(key))return [];seen.add(key);return [it];
-  });
-  const waiting=(prioritize && !results.context && !failures.includes("context")) || groups.some(([s])=>!results[s]&&!failures.includes(s));
+  const [wall,setWall]=useState<Tile[]>([]);
+  const [windowOpen,setWindowOpen]=useState(false);
+  useEffect(()=>{
+    if(!Object.keys(results).length || windowOpen)return;
+    const timer=setTimeout(()=>setWindowOpen(true),450);
+    return ()=>clearTimeout(timer);
+  },[Boolean(Object.keys(results).length),windowOpen]);
+  useEffect(()=>{
+    if(!windowOpen || (preset.length && !results.context && !failures.includes("context")))return;
+    const outstanding=sources.some(([s])=>!(s in results) && !failures.includes(s)) || !("context" in results) && !failures.includes("context");
+    const batch=outstanding?Object.fromEntries(Object.entries(results).map(([key,tiles])=>[key,key==="context"?tiles:tiles.slice(0,3)])):results;
+    setWall(previous=>rankCatalog(batch,query,canonical,Boolean(results.context?.length),previous));
+  },[results,query,canonical,windowOpen,failures,preset.length]);
+  const items=filter==="all"?wall:rankCatalog(filter==="images"?{images:results.images??[],context:results.context??[]}:{[filter]:results[filter]??[]},query,canonical,false);
+  const waiting=groups.some(([s])=>!results[s]&&!failures.includes(s)) || (filter==="all" && (!windowOpen && Object.keys(results).length>0 || !results.context && !failures.includes("context")));
   return <section className="mt-7"><div className="mb-4 flex flex-wrap gap-2">
     {([["all","전체"],...sources] as const).map(([id,label])=><button key={id} aria-pressed={id===filter} className="chip" onClick={()=>setFilter(id)}>{label}</button>)}</div>
     {facets.length>0 && <nav aria-label="연관 스타일" className="mb-5 flex flex-wrap gap-2">{facets.map(([label,term])=><Link className="chip bg-surface-2" href={"/w/search?q="+encodeURIComponent(term)} key={term}>{label} ↗</Link>)}</nav>}

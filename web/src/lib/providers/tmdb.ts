@@ -62,3 +62,19 @@ export async function searchFilms(query: string, limit = 5): Promise<EntityCandi
   }
   return out;
 }
+export async function searchScreen(query:string,locale:string):Promise<EntityCandidate[]> {
+  const token=process.env.TMDB_API_KEY;
+  if(!token)return [];
+  type Hit={media_type:"movie"|"tv"|"person";id:number;title?:string;name?:string;original_title?:string;original_name?:string;poster_path?:string;profile_path?:string;overview?:string;first_air_date?:string;release_date?:string};
+  const params=new URLSearchParams({query,language:locale==="ko"?"ko-KR":"en-US",include_adult:"false"});
+  const headers:Record<string,string>={};
+  if(/^[a-f\d]{32}$/i.test(token))params.set("api_key",token);else headers.Authorization="Bearer "+token;
+  const r=await fetchJson<{results:Hit[]}>(BASE+"/search/multi?"+params,{headers},4500,0);
+  return r.results.slice(0,8).flatMap(h=>{
+    const title=h.title||h.name, cover=h.poster_path||h.profile_path;
+    if(!title)return [];
+    return [{kind:h.media_type==="movie"?"film":h.media_type==="person"?"person":"video",title,description:h.overview,
+      year:parseInt(h.release_date||h.first_air_date||"")||undefined,coverUrl:cover?IMG+cover:undefined,provider:"tmdb",providerUrl:"https://www.themoviedb.org/"+h.media_type+"/"+h.id,
+      externalIds:{[h.media_type==="movie"?"tmdb":"tmdb_"+h.media_type]:String(h.id)},attributes:{mediaType:h.media_type},tags:[h.original_title||h.original_name||title],confidence:0.8}];
+  });
+}

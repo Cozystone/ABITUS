@@ -1,5 +1,7 @@
 import { withUser, ApiError } from "@/lib/api";
-import { searchWikidata, searchFilms } from "@/lib/providers";
+import {getLocale} from "@/lib/i18n-server";
+import {searchScreen} from "@/lib/providers/tmdb";
+import { searchWikidata } from "@/lib/providers";
 import { listEntities } from "@/lib/services/workspace";
 import { linkedPosts, articlePhotos } from "@/lib/providers/article-photos";
 import { searchScenes } from "@/lib/search-scenes";
@@ -57,7 +59,7 @@ export async function GET(req:Request) {
       case "video": rows=await collect([archiveVideos(term),searchYouTube(user.workspaceId,{q:term},4)]);break;
       case "images": rows=await collect([articlePhotos(q),...(q!==term?[articlePhotos(term)]:[]),openPictures(term,5)]);break;
       case "reading": rows=await collect([searchOpenLibrary(term,6),searchWikipedia(q,6)]);break;
-      case "works": rows=await collect([searchWikidata(q,6),searchFilms(term,4)]);break;
+      case "works": rows=await collect([searchWikidata(q,6),searchScreen(q,await getLocale())]);break;
       default:throw new ApiError(400,"Unknown collection");
     }
     return {canonical:term,items:rows.filter(c=>relevant(c,names) && !/^\d{1,2}월 \d{1,2}일$/.test(c.title)).map(catalogTile)};
