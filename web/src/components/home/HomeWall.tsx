@@ -22,13 +22,47 @@ function selection(items: Suggestion[], kept: string[]) {
   return [groups.picture.shift(), groups.music.shift(), groups.picture.shift(), groups.writing.shift(), ...groups.picture, ...groups.writing, ...groups.music].filter((item): item is Suggestion => !!item).slice(0, 16);
 }
 
+// Partition the ordered tiles into complete rows, including the last one.
+function rowWidths(ratios: number[], width: number) {
+  const target = width < 550 ? 137 : width < 900 ? 180 : 215;
+  const cost = new Array<number>(ratios.length + 1).fill(Infinity);
+  const next = new Array<number>(ratios.length);
+  cost[ratios.length] = 0;
+  for (let start = ratios.length - 1; start >= 0; start--) {
+    let sum = 0;
+    for (let end = start; end < ratios.length; end++) {
+      sum += ratios[end];
+      const height = (width - (end - start) * 8) / sum;
+      if (height <= 0) break;
+      const penalty = Math.log(height / target) ** 2 + cost[end + 1];
+      if (penalty < cost[start]) { cost[start] = penalty; next[start] = end + 1; }
+    }
+  }
+  const sizes: number[] = [];
+  for (let start = 0; start < ratios.length; start = next[start]) {
+    const row = ratios.slice(start, next[start]);
+    const height = (width - (row.length - 1) * 8) / row.reduce((a, b) => a + b, 0);
+    sizes.push(...row.map(ratio => Math.floor(height * ratio * 10) / 10));
+  }
+  return sizes;
+}
+
 export function HomeWall({ initial, kept }: { initial: Suggestion[]; kept: string[] }) {
   const { locale } = useT();
   const { bump } = useShell();
   const ko = locale === "ko";
+  const wall = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!wall.current) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(wall.current);
+    return () => observer.disconnect();
+  }, []);
   const [items, setItems] = useState(initial);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState<Set<string>>(new Set());
+  const [ratios, setRatios] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const request = useRef<Promise<{ items: Suggestion[] }> | null>(null);
@@ -58,19 +92,33 @@ export function HomeWall({ initial, kept }: { initial: Suggestion[]; kept: strin
   }
 
   const shown = selection(items.filter(item => !failed.has(item.id)), kept);
+  const aspects = shown.map(({id, candidate: c}) => {
+    const w = Number(c.attributes.width), h = Number(c.attributes.height);
+    return ratios[id] ?? (w > 0 && h > 0 ? w / h : 1);
+  });
+  const sizes = width ? rowWidths(aspects, width) : [];
   return <section aria-label={ko ? "취향 추천" : "For you"}>
-    <div className="columns-2 gap-3 md:columns-3 xl:columns-4">
-      {shown.map(({ id, candidate: c }) => {
+    <div ref={wall} className="flex flex-wrap items-start gap-2">
+      {shown.map(({ id, candidate: c }, index) => {
+        const ratio = aspects[index];
+        const captureSize = (img: HTMLImageElement) => {
+          if (!img.naturalWidth || !img.naturalHeight) return;
+          const measured = img.naturalWidth / img.naturalHeight;
+          setRatios(prev => prev[id] === measured ? prev : { ...prev, [id]: measured });
+        };
         const text = c.description || c.title;
         const credit = String(c.attributes.credit || c.subtitle || c.provider);
         const source = c.providerUrl && /^https?:\/\//.test(c.providerUrl) ? c.providerUrl : undefined;
-        return <figure key={id} className="group relative mb-3 inline-block w-full break-inside-avoid overflow-hidden rounded-xl bg-surface-2 align-top">
-          <a href={source} target="_blank" rel="noreferrer" aria-label={c.title} title={c.title}>
+        return <figure key={id} style={{ width: sizes[index] ?? "calc(50% - 4px)", aspectRatio: ratio }}
+          className="group relative min-w-0 max-w-full overflow-hidden rounded-lg bg-surface-2">
+          <a className="block h-full w-full" href={source} target="_blank" rel="noreferrer" aria-label={c.title} title={c.title}>
             {c.coverUrl ? <img src={c.coverUrl} alt={c.title} referrerPolicy="no-referrer"
-              ref={node => { if (node?.complete && !node.naturalWidth) setFailed(prev => prev.has(id) ? prev : new Set(prev).add(id)); }}
+              ref={node => { if (node?.complete && node.naturalWidth) captureSize(node);
+                else if (node?.complete && !node.naturalWidth) setFailed(prev => prev.has(id) ? prev : new Set(prev).add(id)); }}
+              onLoad={event => captureSize(event.currentTarget)}
               onError={() => setFailed(prev => new Set(prev).add(id))}
-              className="block max-h-[440px] min-h-24 w-full object-cover" /> :
-              <blockquote className="serif px-5 py-9 text-xl leading-snug"><span className="line-clamp-6">{text}</span></blockquote>}
+              className="block h-full w-full object-contain" /> :
+              <blockquote className="serif flex h-full items-center overflow-hidden p-4 text-base leading-snug md:text-xl"><span className="line-clamp-6">{text}</span></blockquote>}
           </a>
           <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-7 text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <span className="block truncate text-sm font-medium">{c.title}</span>
