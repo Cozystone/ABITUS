@@ -41,7 +41,7 @@ export function CatalogResults({query}:{query:string}) {
     const batch=outstanding?Object.fromEntries(Object.entries(results).map(([key,tiles])=>[key,key==="context"?tiles:tiles.slice(0,3)])):results;
     setWall(previous=>rankCatalog(batch,query,canonical,Boolean(results.context?.length),previous));
   },[results,query,canonical,windowOpen,failures,preset.length]);
-  const items=filter==="all"?wall:rankCatalog(filter==="images"?{images:results.images??[],context:results.context??[]}:{[filter]:results[filter]??[]},query,canonical,false);
+  const items=filter==="all"?wall:rankCatalog(filter==="images"?{images:results.images??[],context:results.context??[]}:{[filter]:results[filter]??[]},query,canonical,false,[],false);
   const waiting=groups.some(([s])=>!results[s]&&!failures.includes(s)) || (filter==="all" && (!windowOpen && Object.keys(results).length>0 || !results.context && !failures.includes("context")));
   return <section className="mt-7"><div className="mb-4 flex flex-wrap gap-2">
     {([["all","전체"],...sources] as const).map(([id,label])=><button key={id} aria-pressed={id===filter} className="chip" onClick={()=>setFilter(id)}>{label}</button>)}</div>

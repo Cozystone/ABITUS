@@ -2,7 +2,7 @@ import type { Tile } from "./palette";
 
 const norm=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 type Group={source:string;tile:Tile};
-export function rankCatalog(results:Record<string,Tile[]>,query:string,canonical:string,visual:boolean,previous:Tile[]=[]){
+export function rankCatalog(results:Record<string,Tile[]>,query:string,canonical:string,visual:boolean,previous:Tile[]=[], diversifyArtwork=true){
   const names=new Set([norm(query),norm(canonical)]);
   const identity=(t:Tile)=>{
     const c=t.candidate,title=norm(c.title);
@@ -17,9 +17,14 @@ export function rankCatalog(results:Record<string,Tile[]>,query:string,canonical
     const key=identity(tile),entry={source,tile},old=unique.get(key);
     if(!old || score(entry)>score(old))unique.set(key,entry);
   }
+  const displayedCovers=new Set<string>();
   const placed:Tile[]=[],counts=new Map<string,number>();
   function add(key:string,g:Group){
-    placed.push(g.tile);unique.delete(key);counts.set(g.source,(counts.get(g.source)??0)+1);
+    unique.delete(key);
+    const cover=g.tile.candidate.coverUrl?.split("?")[0];
+    if(diversifyArtwork && cover && displayedCovers.has(cover))return;
+    if(cover)displayedCovers.add(cover);
+    placed.push(g.tile);counts.set(g.source,(counts.get(g.source)??0)+1);
   }
   for(const t of previous){const key=identity(t),entry=unique.get(key);if(entry)add(key,entry);}
   while(unique.size){
