@@ -1,4 +1,16 @@
-# ABITUS — Status Report · 2026-11-14 (rev. 8, engine everywhere, assistant bar)
+# ABITUS — Status Report · 2026-12-02 (rev. 9, taste ranking measured on synthetic people)
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| Home ignored imported taste | **FIXED** | at `9dffe2c`, home and palette ranked by `picksOnly`, which excludes every row with `importJobId`; a YouTube-only archive had no effect on order. Ranking now uses everything kept, weighted. The library / picks separation on screen is unchanged. |
+| Synthetic-user simulator | **GREEN** | `lib/sim/`, `pnpm simulate:users`; 5,000 people in under a minute, no cost |
+| New ranker on home and palette | **GREEN (synthetic)** · **YELLOW (no real-person evaluation, owner's archive not tried)** | full home wall, top 12, held-out world: nDCG 54.5 → 66.3, interests covered 84.7 → 92.7%, works outside every interest 41.1 → 23.7%. Harsher world: 46.0 → 60.8, 82.2 → 91.2%, 49.6 → 28.7%. Without the unseen side: 71.5 / 64.4. |
+| Regression | **YELLOW** | unit 151/151; e2e ui + gates 23 of 24. GATE M fails: it expects the old search results, which `/w/search` no longer renders (`CatalogResults`). One pre-existing lint error in `app/w/home/page.tsx` (`Date.now()` in render). |
+| Not done | — | which words are asked of providers is unchanged (top 8 by weight, one per page); the home wall's unseen share is fixed at 15% and ignores the Discover slider; not pushed, not deployed |
+
+---
+
+# (previous) Status Report · 2026-11-14 (rev. 8, engine everywhere, assistant bar)
 
 ## CURRENT STATUS
 | Item | Verdict | Evidence |

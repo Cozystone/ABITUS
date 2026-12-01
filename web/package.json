@@ -11,7 +11,9 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
-    "simulate:taste": "tsx scripts/simulate-taste.ts"
+    "simulate:taste": "tsx scripts/simulate-taste.ts",
+    "simulate:users": "tsx scripts/simulate-users.ts",
+    "tune:taste": "tsx scripts/tune-taste.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.134.0",

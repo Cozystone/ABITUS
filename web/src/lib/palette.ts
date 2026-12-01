@@ -55,6 +55,51 @@ export function freshOpening(items:Tile[],hidden:Set<string>,seed:number,affinit
   let people=0;
   return mixed.filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2).slice(0,72);
 }
+/**
+ * Mix media without flattening the person: places go round the media present, but each medium's turn comes as often
+ * as the person keeps it, with a floor so pictures and writing still appear for someone who keeps neither.
+ * Order inside a medium is kept; repeats and unfit pictures are dropped as in balanceTiles.
+ */
+export function mixByTaste(items:Tile[],kept:string[],floor=0.5){
+  const fit=new Set(balanceTiles(items));
+  const buckets=new Map<string,Tile[]>(), rankOf=new Map<Tile,number>();
+  items.forEach((tile,i)=>{
+    if(!fit.delete(tile))return;
+    rankOf.set(tile,i);
+    const m=paletteCategory(tile.candidate);
+    const list=buckets.get(m);
+    if(list)list.push(tile); else buckets.set(m,[tile]);
+  });
+  const share=new Map<string,number>();
+  for(const k of kept)share.set(k,(share.get(k)??0)+1/kept.length);
+  const present=Math.max(1,buckets.size);
+  const weight=(m:string)=>floor/present+(1-floor)*(share.get(m)??0);
+  const credit=new Map<string,number>(), out:Tile[]=[];
+  while(buckets.size){
+    let total=0;
+    for(const m of buckets.keys()){credit.set(m,(credit.get(m)??0)+weight(m));total+=weight(m);}
+    let best="",high=-Infinity;
+    for(const [m,list] of buckets){
+      // with equal credit, the medium whose next work ranks higher goes first
+      const v=credit.get(m)!-rankOf.get(list[0])!*1e-6;
+      if(v>high){high=v;best=m;}
+    }
+    credit.set(best,credit.get(best)!-total);
+    const list=buckets.get(best)!;
+    out.push(list.shift()!);
+    if(!list.length)buckets.delete(best);
+  }
+  return out;
+}
+/** The home opening from a ranked pool: each visit moves works a few places, never from the bottom to the top. */
+export function tasteOpening(ranked:Tile[],hidden:Set<string>,seed:number,kept:string[],freshness=6){
+  let state=seed>>>0;
+  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  const pool=ranked.map((tile,i)=>({tile,at:i+random()*freshness+(tile.candidate.coverUrl?0:8)}))
+    .sort((a,b)=>a.at-b.at).map(r=>r.tile).filter(t=>!hidden.has(t.candidate.title.toLowerCase().trim()));
+  let people=0;
+  return mixByTaste(pool,kept).filter(t=>paletteCategory(t.candidate)!=="person" || ++people<=2).slice(0,72);
+}
 export const openingBooks:Tile[]=[
   ["9780141439518","Pride and Prejudice","Jane Austen"],
   ["9780141439471","Frankenstein","Mary Shelley"],

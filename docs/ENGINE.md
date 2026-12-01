@@ -38,6 +38,21 @@ Connecting an account pours in hundreds of things at once. They are the person's
 ## Trends (`lib/engine/trends.ts`)
 The last 30 days against the 180 before, by the day kept and by weight. Rising: a thread's share grew by at least 8 points and 1.6 times, or it is new, with at least two things. Fading: it was at least 10% of the earlier stretch and fell to a third or less. With fewer than four things in either window nothing is claimed. Shown on Insights as two short lists; an import made today moves nothing.
 
+## Ranking what comes from outside (`lib/engine/taste-rank.ts`)
+Used by the home wall and the palette API. Every kept thing is a voter, imports included, as loud as keeping it says (provenance), faded gently by age (half-life 225 days, never below 65%).
+- A candidate is scored by how loudly the person's own things carry its words and makers, and how close it is to the archive as a whole. A maker counts 2.4 times a word.
+- The order is built one place at a time; a voter already answered counts for less, so the first places spread over the person's interests in proportion.
+- Boards lend words between things placed together. Resemblance to a refusal counts against, gently.
+- One of a numbered series, and at most two works by one maker, among the first places.
+- The unseen side: at most 15% of places on the home wall (ceiling 40%) go to works nothing kept speaks for, chosen by seed only, never resembling a refusal.
+- `mixByTaste` / `tasteOpening` (`lib/palette.ts`) mix media in the person's proportions with a floor, and move works only a few places between visits.
+
+### How the constants were set
+`pnpm simulate:users` measures ranking rules on thousands of synthetic people (`lib/sim/`), in memory: no network, database, model or accounts. `pnpm tune:taste` searches the constants on two tuning worlds; results are read on seeds never tuned on, including a harsher one. Synthetic people only set global constants; nothing about one person enters another's ranking.
+- Worth most: familiarity with the person's own words and makers, the proportional build, weighing makers.
+- Not measurable there: boards, the maker-repeat penalty, recency, the refusal penalty. They are kept low for reasons outside the score. Two ideas that measured as nothing were removed (hearing a candidate through its nearest neighbours only; distrusting weak keeping beyond its weight).
+- **What this does not show**: that real people agree. The generator's assumptions are mine; a rule can look good there and be wrong about a person.
+
 ## Where it runs
 - Search (`lib/search`): words and meaning choose the hits, resonance spreads from them, relevance decides the set and the mirror arranges it. Results mix kinds; text, people and places appear beside images.
 - The assistant uses the same search for questions and for what a new item touches.
